@@ -1,0 +1,258 @@
+<?php
+/**
+ * Local internal-link inventory for Open SEO Toolkit.
+ *
+ * @package Open_SEO_Toolkit
+ * @license GPL-2.0-or-later
+ */
+
+if ( ! defined( 'ABSPATH' ) ) { exit; }
+
+final class OST_Internal_Link_Index {
+	const DB_VERSION = 1;
+	const BATCH_SIZE = 5;
+	const MAX_LINKS_PER_POST = 100;
+	const REBUILD_ACTION = 'ost_rebuild_internal_link_index';
+	private static $target_cache = array();
+
+	public static function init() {
+		add_action( 'plugins_loaded', array( __CLASS__, 'maybe_upgrade' ), 6 );
+		add_action( 'admin_menu', array( __CLASS__, 'add_menu' ), 100 );
+		add_action( 'admin_post_' . self::REBUILD_ACTION, array( __CLASS__, 'start_rebuild' ) );
+		add_action( 'ost_internal_links_scan_batch', array( __CLASS__, 'scan_batch' ) );
+		add_action( 'ost_internal_links_index_post', array( __CLASS__, 'index_saved_post_async' ) );
+		add_action( 'save_post', array( __CLASS__, 'index_saved_post' ), 20, 3 );
+		add_action( 'before_delete_post', array( __CLASS__, 'remove_deleted_post' ) );
+	}
+
+	public static function activate() {
+		global $wpdb;
+		require_once ABSPATH . 'wp-admin/includes/upgrade.php';
+		$table = self::table_name();
+		$charset_collate = $wpdb->get_charset_collate();
+		$sql = "CREATE TABLE {$table} (
+			source_id bigint(20) unsigned NOT NULL,
+			target_id bigint(20) unsigned NOT NULL,
+			link_count int(10) unsigned NOT NULL DEFAULT 1,
+			updated_at datetime NOT NULL,
+			PRIMARY KEY  (source_id,target_id),
+			KEY target_id (target_id)
+		) {$charset_collate};";
+		dbDelta( $sql );
+		update_option( 'ost_internal_link_db_version', self::DB_VERSION, false );
+	}
+
+	public static function maybe_upgrade() {
+		if ( (int) get_option( 'ost_internal_link_db_version', 0 ) < self::DB_VERSION ) { self::activate(); }
+		if ( 'running' === get_option( 'ost_internal_link_scan_status' ) && ! wp_next_scheduled( 'ost_internal_links_scan_batch' ) ) {
+			wp_schedule_single_event( time() + 5, 'ost_internal_links_scan_batch' );
+		}
+	}
+
+	private static function table_name() {
+		global $wpdb;
+		return $wpdb->prefix . 'ost_internal_links';
+	}
+
+	private static function public_post_types() {
+		$types = array_values( get_post_types( array( 'public' => true ), 'names' ) );
+		return array_values( array_diff( $types, array( 'attachment' ) ) );
+	}
+
+	private static function normalize_host( $host ) {
+		$host = strtolower( (string) $host );
+		return preg_replace( '/^www\./', '', $host );
+	}
+
+	private static function internal_target_id( $href, $source_url, $site_host ) {
+		$href = trim( html_entity_decode( (string) $href, ENT_QUOTES | ENT_HTML5, get_option( 'blog_charset' ) ? get_option( 'blog_charset' ) : 'UTF-8' ) );
+		if ( '' === $href || preg_match( '/^(?:#|mailto:|tel:|javascript:|data:)/i', $href ) ) { return 0; }
+		if ( 0 === strpos( $href, '//' ) ) { $href = wp_parse_url( home_url( '/' ), PHP_URL_SCHEME ) . ':' . $href; }
+		$parts = wp_parse_url( $href );
+		if ( false === $parts ) { return 0; }
+		if ( ! empty( $parts['host'] ) ) {
+			if ( self::normalize_host( $parts['host'] ) !== $site_host ) { return 0; }
+			$url = $href;
+		} elseif ( isset( $href[0] ) && '/' === $href[0] ) {
+			$url = home_url( $href );
+		} else {
+			return 0;
+		}
+		$cache_key = strtolower( $url );
+		if ( array_key_exists( $cache_key, self::$target_cache ) ) { return self::$target_cache[ $cache_key ]; }
+		$target_id = url_to_postid( $url );
+		if ( ! $target_id && untrailingslashit( $url ) === untrailingslashit( home_url( '/' ) ) ) { $target_id = absint( get_option( 'page_on_front' ) ); }
+		if ( ! $target_id ) { self::$target_cache[ $cache_key ] = 0; return 0; }
+		$target = get_post( $target_id );
+		if ( ! $target || 'publish' !== $target->post_status || ! is_post_type_viewable( $target->post_type ) ) { self::$target_cache[ $cache_key ] = 0; return 0; }
+		self::$target_cache[ $cache_key ] = (int) $target_id;
+		return (int) $target_id;
+	}
+
+	private static function extract_targets( $post ) {
+		$targets = array();
+		$content = substr( (string) $post->post_content, 0, 1000000 );
+		if ( ! preg_match_all( '/<a\b[^>]*\bhref\s*=\s*(?:"([^"]*)"|\'([^\']*)\'|([^\s>]+))/is', $content, $matches, PREG_SET_ORDER ) ) { return $targets; }
+		$site_host = self::normalize_host( wp_parse_url( home_url( '/' ), PHP_URL_HOST ) );
+		$source_url = get_permalink( $post );
+		if ( ! $source_url || ! $site_host ) { return $targets; }
+		$considered = 0;
+		foreach ( $matches as $match ) {
+			if ( $considered >= self::MAX_LINKS_PER_POST ) { break; }
+			++$considered;
+			$href = '';
+			foreach ( array( 1, 2, 3 ) as $index ) { if ( isset( $match[ $index ] ) && '' !== $match[ $index ] ) { $href = $match[ $index ]; break; } }
+			$target_id = self::internal_target_id( $href, $source_url, $site_host );
+			if ( $target_id && $target_id !== (int) $post->ID ) {
+				if ( ! isset( $targets[ $target_id ] ) ) { $targets[ $target_id ] = 0; }
+				++$targets[ $target_id ];
+			}
+		}
+		return $targets;
+	}
+
+	private static function index_post( $post ) {
+		global $wpdb;
+		$post = $post instanceof WP_Post ? $post : get_post( $post );
+		if ( ! $post ) { return; }
+		$table = self::table_name();
+		$wpdb->delete( $table, array( 'source_id' => (int) $post->ID ), array( '%d' ) );
+		if ( 'publish' !== $post->post_status || ! is_post_type_viewable( $post->post_type ) || 'attachment' === $post->post_type ) { return; }
+		$now = current_time( 'mysql', true );
+		foreach ( self::extract_targets( $post ) as $target_id => $link_count ) {
+			$wpdb->insert( $table, array( 'source_id' => (int) $post->ID, 'target_id' => (int) $target_id, 'link_count' => (int) $link_count, 'updated_at' => $now ), array( '%d', '%d', '%d', '%s' ) );
+		}
+	}
+
+	public static function index_saved_post( $post_id, $post, $update ) {
+		if ( wp_is_post_revision( $post_id ) || wp_is_post_autosave( $post_id ) ) { return; }
+		$args = array( (int) $post_id );
+		if ( ! wp_next_scheduled( 'ost_internal_links_index_post', $args ) ) { wp_schedule_single_event( time() + 5, 'ost_internal_links_index_post', $args ); }
+	}
+
+	public static function index_saved_post_async( $post_id ) {
+		self::index_post( (int) $post_id );
+	}
+
+	public static function remove_deleted_post( $post_id ) {
+		global $wpdb;
+		$table = self::table_name();
+		wp_clear_scheduled_hook( 'ost_internal_links_index_post', array( (int) $post_id ) );
+		$wpdb->query( $wpdb->prepare( "DELETE FROM {$table} WHERE source_id = %d OR target_id = %d", (int) $post_id, (int) $post_id ) );
+	}
+
+	public static function start_rebuild() {
+		if ( ! current_user_can( 'manage_options' ) ) { wp_die( esc_html__( 'You do not have permission to rebuild this index.', 'open-seo-toolkit' ) ); }
+		check_admin_referer( self::REBUILD_ACTION );
+		global $wpdb;
+		$wpdb->query( 'DELETE FROM ' . self::table_name() );
+		update_option( 'ost_internal_link_scan_cursor', 0, false );
+		update_option( 'ost_internal_link_scan_status', 'running', false );
+		wp_clear_scheduled_hook( 'ost_internal_links_scan_batch' );
+		wp_schedule_single_event( time() + 5, 'ost_internal_links_scan_batch' );
+		wp_safe_redirect( admin_url( 'admin.php?page=ost-internal-links&ost_scan=started' ) );
+		exit;
+	}
+
+	private static function next_batch_ids( $after_id ) {
+		global $wpdb;
+		$types = self::public_post_types();
+		if ( ! $types ) { return array(); }
+		$placeholders = implode( ', ', array_fill( 0, count( $types ), '%s' ) );
+		$args = array_merge( array( (int) $after_id ), $types );
+		$sql = $wpdb->prepare( "SELECT ID FROM {$wpdb->posts} WHERE ID > %d AND post_type IN ({$placeholders}) AND post_status = 'publish' ORDER BY ID ASC LIMIT " . self::BATCH_SIZE, $args );
+		return array_map( 'intval', $wpdb->get_col( $sql ) );
+	}
+
+	public static function scan_batch() {
+		if ( 'running' !== get_option( 'ost_internal_link_scan_status' ) ) { return; }
+		$ids = self::next_batch_ids( (int) get_option( 'ost_internal_link_scan_cursor', 0 ) );
+		if ( ! $ids ) {
+			update_option( 'ost_internal_link_scan_status', 'complete', false );
+			wp_clear_scheduled_hook( 'ost_internal_links_scan_batch' );
+			return;
+		}
+		foreach ( $ids as $post_id ) { self::index_post( $post_id ); }
+		update_option( 'ost_internal_link_scan_cursor', max( $ids ), false );
+		if ( count( $ids ) < self::BATCH_SIZE ) {
+			update_option( 'ost_internal_link_scan_status', 'complete', false );
+			wp_clear_scheduled_hook( 'ost_internal_links_scan_batch' );
+			return;
+		}
+		wp_clear_scheduled_hook( 'ost_internal_links_scan_batch' );
+		wp_schedule_single_event( time() + 5, 'ost_internal_links_scan_batch' );
+	}
+
+	public static function counts( $post_id ) {
+		global $wpdb;
+		$table = self::table_name();
+		$row = $wpdb->get_row( $wpdb->prepare( "SELECT COALESCE((SELECT SUM(link_count) FROM {$table} WHERE target_id = %d), 0) AS inbound, COALESCE((SELECT SUM(link_count) FROM {$table} WHERE source_id = %d), 0) AS outbound", (int) $post_id, (int) $post_id ), ARRAY_A );
+		return array( 'inbound' => $row ? (int) $row['inbound'] : 0, 'outbound' => $row ? (int) $row['outbound'] : 0 );
+	}
+
+	public static function add_menu() {
+		add_submenu_page( 'open-seo-toolkit', __( 'Internal links', 'open-seo-toolkit' ), __( 'Internal links', 'open-seo-toolkit' ), 'manage_options', 'ost-internal-links', array( __CLASS__, 'render_page' ) );
+	}
+
+	public static function render_page() {
+		if ( ! current_user_can( 'manage_options' ) ) { wp_die( esc_html__( 'You do not have permission to view this page.', 'open-seo-toolkit' ) ); }
+		$status = get_option( 'ost_internal_link_scan_status', 'not_started' );
+		?>
+		<div class="wrap">
+			<h1><?php esc_html_e( 'Internal links', 'open-seo-toolkit' ); ?></h1>
+			<p><?php esc_html_e( 'This local report counts absolute and root-relative links between saved content on this site. It does not crawl rendered pages or inspect links added only by a theme, shortcode, or external service. Each post stores at most 100 links; the report lists up to 100 items. Background progress depends on WordPress scheduled events.', 'open-seo-toolkit' ); ?></p>
+			<?php if ( 'running' === $status ) : ?>
+				<div class="notice notice-info inline"><p><?php printf( esc_html__( 'The background scan is running. It has reached content ID %d; this page may be refreshed to see progress.', 'open-seo-toolkit' ), absint( get_option( 'ost_internal_link_scan_cursor', 0 ) ) ); ?></p></div>
+			<?php elseif ( 'complete' === $status ) : ?>
+				<div class="notice notice-success inline"><p><?php esc_html_e( 'The link index is ready and will refresh as published content is saved.', 'open-seo-toolkit' ); ?></p></div>
+			<?php else : ?>
+				<p><?php esc_html_e( 'Build the index to scan existing published posts, pages, products, and other public content types.', 'open-seo-toolkit' ); ?></p>
+			<?php endif; ?>
+			<p class="description"><?php esc_html_e( 'Rebuilding clears the current derived index first. The report stays hidden until the background scan is complete.', 'open-seo-toolkit' ); ?></p>
+			<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
+				<input type="hidden" name="action" value="<?php echo esc_attr( self::REBUILD_ACTION ); ?>">
+				<?php wp_nonce_field( self::REBUILD_ACTION ); ?>
+				<?php submit_button( __( 'Build or rebuild link index', 'open-seo-toolkit' ), 'secondary', 'submit', false ); ?>
+			</form>
+			<?php if ( 'complete' === $status ) : self::render_report(); endif; ?>
+		</div>
+		<?php
+	}
+
+	private static function render_report() {
+		global $wpdb;
+		$types = self::public_post_types();
+		if ( ! $types ) { echo '<p>' . esc_html__( 'No public content types are available.', 'open-seo-toolkit' ) . '</p>'; return; }
+		$placeholders = implode( ', ', array_fill( 0, count( $types ), '%s' ) );
+		$table = self::table_name();
+		$sql = $wpdb->prepare(
+			"SELECT p.ID, p.post_title, p.post_type, p.post_modified_gmt, COALESCE(incoming.total, 0) AS inbound, COALESCE(outgoing.total, 0) AS outbound, COALESCE(cornerstone.flag, 0) AS cornerstone
+			FROM {$wpdb->posts} p
+			LEFT JOIN ( SELECT target_id, SUM(link_count) AS total FROM {$table} GROUP BY target_id ) incoming ON incoming.target_id = p.ID
+			LEFT JOIN ( SELECT source_id, SUM(link_count) AS total FROM {$table} GROUP BY source_id ) outgoing ON outgoing.source_id = p.ID
+			LEFT JOIN ( SELECT post_id, 1 AS flag FROM {$wpdb->postmeta} WHERE meta_key = '_ost_cornerstone' AND meta_value = '1' GROUP BY post_id ) cornerstone ON cornerstone.post_id = p.ID
+			WHERE p.post_status = 'publish' AND p.post_type IN ({$placeholders})
+			ORDER BY inbound ASC, p.post_modified_gmt ASC LIMIT 100",
+			$types
+		);
+		$rows = $wpdb->get_results( $sql );
+		if ( ! $rows ) { echo '<p>' . esc_html__( 'No published content is available for this report.', 'open-seo-toolkit' ) . '</p>'; return; }
+		?>
+		<h2><?php esc_html_e( 'Content with the fewest inbound links', 'open-seo-toolkit' ); ?></h2>
+		<p><?php esc_html_e( 'Possible orphans appear first. Counts exclude self-links and use the latest indexed post content.', 'open-seo-toolkit' ); ?></p>
+		<table class="widefat striped"><thead><tr><th><?php esc_html_e( 'Content', 'open-seo-toolkit' ); ?></th><th><?php esc_html_e( 'Type', 'open-seo-toolkit' ); ?></th><th><?php esc_html_e( 'Inbound', 'open-seo-toolkit' ); ?></th><th><?php esc_html_e( 'Outbound', 'open-seo-toolkit' ); ?></th><th><?php esc_html_e( 'Cornerstone', 'open-seo-toolkit' ); ?></th><th><?php esc_html_e( 'Last updated', 'open-seo-toolkit' ); ?></th><th><?php esc_html_e( 'Action', 'open-seo-toolkit' ); ?></th></tr></thead><tbody>
+		<?php foreach ( $rows as $row ) : ?>
+			<tr>
+				<td><?php echo esc_html( $row->post_title ? $row->post_title : __( '(no title)', 'open-seo-toolkit' ) ); ?><?php if ( 0 === (int) $row->inbound ) : ?> <strong><?php esc_html_e( 'Possible orphan', 'open-seo-toolkit' ); ?></strong><?php endif; ?></td>
+				<td><?php echo esc_html( $row->post_type ); ?></td>
+				<td><?php echo absint( $row->inbound ); ?></td>
+				<td><?php echo absint( $row->outbound ); ?></td>
+				<td><?php echo (int) $row->cornerstone ? esc_html__( 'Yes', 'open-seo-toolkit' ) : esc_html__( 'No', 'open-seo-toolkit' ); ?></td>
+				<td><?php echo esc_html( mysql2date( get_option( 'date_format' ), $row->post_modified_gmt, true ) ); ?></td>
+				<td><a href="<?php echo esc_url( get_edit_post_link( $row->ID ) ); ?>"><?php esc_html_e( 'Edit', 'open-seo-toolkit' ); ?></a></td>
+			</tr>
+		<?php endforeach; ?>
+		</tbody></table>
+		<?php
+	}
+}

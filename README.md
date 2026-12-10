@@ -1,0 +1,139 @@
+# Open SEO Toolkit
+
+An independent, free WordPress SEO plugin. Yoast and SureRank are referenced only to describe metadata import compatibility; their names belong to their respective owners.
+
+## Version 0.44.0
+
+Redirect settings can now ask an administrator before creating a redirect after a published post URL changes. The default remains an automatic 301. Pending prompts show the old and new paths, allow the target to be edited, and expire after one day.
+
+## Version 0.43.0
+
+Google Search Console now shows accessible daily clicks and impressions charts for the selected period and the immediately preceding equal-length period. The lines align by day offset, so the two ranges can be compared directly. Missing daily rows are plotted as zero; the source is Google's returned data and may omit low-volume information.
+
+## Version 0.42.0
+
+Google Search Console now supports custom date ranges within the latest 16 months. The report compares the selected period with the immediately preceding period of equal length, and the same dates are used in CSV exports. The date picker stops three days before the current Pacific date to account for the usual reporting delay; Google may still lag or omit rows.
+
+## Version 0.41.0
+
+Google Search Console reports now support web, web multimodal, image, video, News tab, Discover, and Google News results. The generative AI performance scope is available for web, web multimodal, and Discover. Optional query and page URL substring filters also apply to displayed reports and CSV exports. Average position is omitted where Search Console does not return it, including Discover, Google News, and the generative AI scope. Date-range controls, charts, report history, and complete datasets remain future work.
+
+## Version 0.40.0
+
+When a public item is trashed or permanently deleted, an administrator sees a one day notice with its old path and can add a same-site 301 redirect, return 410 Gone, or dismiss the notice. Items restored from Trash clear the notice for the same administrator.
+
+## Version 0.39.0
+
+Redirects can import supported Yoast SEO Premium rules found in the site's local options. The importer adds same-site rules as disabled entries for review, keeps the source data intact, and reports duplicate and invalid entries. It skips unsupported formats and query-based matching.
+
+## Version 0.38.0
+
+WooCommerce cart, checkout, and account pages are omitted from XML and HTML sitemaps and receive noindex when Open SEO owns SEO output. Query-string filter URLs are not generated as sitemap entries; other faceted URL controls remain to be added.
+
+## Version 0.37.0
+
+Open SEO → Archive robots can add noindex to search, author, and date archives, plus selected public post type archives. Existing post and term controls remain in effect, and archive rules follow Open SEO's SEO-output ownership checks.
+
+## Version 0.36.0
+
+Redirects can now be enabled, disabled, or deleted in bulk from the current filtered page. Bulk enabling still applies the 500 enabled regular-expression rule cap and checks exact-path loop protection; rules that fail either check are skipped and reported.
+
+## Version 0.35.0
+
+Open SEO → Schema Builder now manages up to 10 reusable JSON-LD templates. Each template has a Schema.org type, a JSON properties object, default public post types, and per-item default, disabled, or selected modes. Templates support post, author, date, image, and WooCommerce placeholders. The builder checks JSON syntax, property-key shape, supported placeholders, and duplicate types within a content type; it does not validate Schema.org vocabularies or rich-result eligibility.
+
+## Version 0.34.0
+
+Public taxonomy term editors now show live search-result and social-card previews. The preview uses the saved taxonomy title and description template and follows changes to the term name and description. This also covers WooCommerce product categories.
+
+## Version 0.33.0
+
+Editors can enter up to 10 focus-keyphrase word forms. Local placement checks count the focus phrase or one of its supplied forms in the title, description, introduction, headings, and slug. The plugin does not infer forms automatically; add the forms that fit the content's language.
+
+## Version 0.32.0
+
+Search Console's returned top-query and top-landing-page rows can be exported to CSV. The file includes the selected property, web-search type, date range, clicks, impressions, click-through rate, and average position. Google still omits low-volume rows, so this is not a complete export.
+
+## Version 0.31.0
+
+The optional Google Search Console screen connects with a site-owner-supplied Google OAuth web-client ID and secret. It requests read-only access and shows clicks, impressions, CTR, average position, top queries, and top landing pages for the latest 28 completed days compared with the preceding 28 days. Google may omit low-volume rows. The report uses the web search type and caches results locally for up to 10 minutes. Disconnecting or uninstalling clears stored credentials, access tokens, and tracked report caches.
+
+## Version 0.30.0
+
+The Internal links screen can build a local index of saved content in small background batches. It reports inbound and outbound counts, likely orphan pages, cornerstone status, and last update dates for up to 100 items. Saving published content schedules a refresh of that source page's links. The index is based on absolute and root-relative links in saved post content, capped at 100 links per post; it does not crawl rendered pages or include links supplied only by themes, shortcodes, or external services. Background progress depends on WordPress scheduled events. The link table is derived data and is removed when the plugin is uninstalled.
+
+The content checks now include WooCommerce product short descriptions and saved alt text for featured, gallery, and up to 100 variation images. This is a count-based check; it does not assess image quality or provide a separate bulk product-image editor.
+
+## Version 0.29.0
+
+Site settings now include optional LocalBusiness structured data for the homepage. The business node links to the configured publisher and can include type, public address/contact details, geographic coordinates, opening hours, areas served, price range, and the existing publisher logo. Opening-hour lines must use forms such as `Mo-Fr 09:00-17:00`. These fields are published only when the owner enables the feature.
+
+## Version 0.28.0
+
+Add `[open_seo_html_sitemap]` to a page to show a paged HTML sitemap. It uses the selected public post types and taxonomies and the per-ID exclusions from XML sitemap settings, and omits noindex items and items with custom canonicals. The `per_page` attribute can be set from 10 to 200 (default 100), for example `[open_seo_html_sitemap per_page="50"]`.
+
+## Version 0.27.0
+
+The new SEO Audit screen checks WordPress search visibility, HTTPS, permalink settings, supported SEO-plugin conflicts, saved media-library alt text, and custom meta-description coverage. It uses local settings and metadata, links findings to relevant admin screens, and does not change settings automatically. It does not crawl links, validate rich results, or measure page speed.
+
+## Version 0.26.0
+
+Redirect management now includes optional local 404 path logging for sites using pretty permalinks. It is off by default, retains at most 500 distinct paths, expires paths 30 days after their last hit, and does not store query strings, IP addresses, user agents, or referrers. Admins can use a logged path to create a 301 redirect or clear the log. The plugin adds a privacy-policy suggestion while logging is enabled.
+
+## Version 0.25.0
+
+WooCommerce product and variation schema now reads GTIN/EAN/UPC values from matching product attributes. Variation attributes can also supply brand, manufacturer, color, size, material, pattern, model, and MPN values for their Product variant nodes.
+
+## Version 0.24.0
+
+The metadata importer now supports front-page defaults and common per-post and per-taxonomy SEO fields from Yoast SEO and SureRank, including titles, descriptions, canonicals, social fields, post focus keyphrases, and supported robots directives. Known template tokens are converted and expanded. It preserves source data and skips existing Open SEO values.
+
+## Version 0.23.0
+
+Redirects can now use anchored regular-expression source paths with `$1`, `$2`, and later capture references in the target. Matching is bounded, exact rules take precedence, and runtime loop checks prevent a detected redirect cycle. Up to 500 regex rules can be enabled. Redirect CSV now exports the query-forwarding and regex flags in matching columns; earlier CSV formats still import.
+
+## Version 0.22.0
+
+SEO title and description templates can now be set separately for each public, queryable taxonomy, including WooCommerce product categories. Product templates also support live product price, SKU, brand, and category tokens.
+
+## Version 0.21.0
+
+This release adds XML sitemap controls for public post types and taxonomies, up to 500 excluded post IDs and 500 excluded term IDs, and image sitemap entries for featured images, embedded content images, and WooCommerce galleries. Existing sites default to including all eligible public types until the owner saves a selection.
+
+The post editor now includes live search-result and social-card previews that follow the SEO and Open Graph title, description, and image fields. The previews are illustrative; search engines and social platforms control final display.
+
+WooCommerce product schema now reads matching existing product attributes automatically and includes gallery images. Product category and product taxonomy archives expose their current-page catalog items as an `ItemList` when products are visible.
+
+The Open SEO admin menu now includes a paginated bulk editor for SEO titles, meta descriptions, social titles, and social descriptions. Each field is opt-in per item, and clearing a selected field removes its custom override.
+
+Redirect rules can now opt in to forwarding incoming query parameters. Exact path matching and dropping query parameters remain the defaults; this behavior is preserved in CSV import/export.
+
+Post and taxonomy editors can now set `nofollow` independently from `noindex`; both settings feed WordPress’s robots metadata, and the sitemap continues to omit noindex objects.
+
+The Open SEO menu also has a paginated image alt-text editor with per-image updates and a search filter, so editors can review and correct existing values without running the filename helper.
+
+This release adds opt-in IndexNow URL notifications, with a generated verification key, automatic submissions for eligible published content, an editor request button, and a short local response history. It also includes optional, owner-keyed OpenAI metadata suggestions that return as editable drafts. The AI setting is off by default, content is sent only after an editor clicks the request button, and the request asks the API not to store the response.
+
+It also adds optional root-level `llms.txt` output and Markdown views for selected public post types. This is disabled by default; the owner chooses which public content types to expose, and the feature stays on the site.
+
+Optional image helpers can create a basic missing alt label from an uploaded filename and parent content title, with an explicit batch action for existing images. They never overwrite a non-empty alt value and do not inspect image pixels. With AI enabled and a user-supplied key, an editor can request a single image-aware alt-text draft and choose whether to save it.
+
+Content checks now accept one focus keyphrase, up to four related keyphrases, and up to ten synonyms. Placement checks remain exact-match heuristics; language-aware stemming and word-form analysis are not included.
+
+Structured data connects site identity, web pages, breadcrumbs, blog posts, and WooCommerce products in JSON-LD. Product schema includes current price and stock, aggregate ratings when available, optional catalog facts, and variation-specific price, stock, SKU, identifiers, and selected-option URLs.
+
+When a supported SEO plugin is active, Open SEO avoids duplicate SEO tags, sitemap, and product schema output where it can detect a conflict. The importer copies supported front-page defaults and Yoast/SureRank post and term metadata into `_ost_*` fields and leaves all source metadata untouched. Existing Open SEO values are never overwritten. Other global settings, schemas, and redirect data are not imported yet. Deactivate the other SEO plugin when ready to let Open SEO manage page output.
+
+## Current limitations
+
+- The sitemap index is `/open-seo-sitemap.xml`; child maps contain up to 1,000 URLs each, with owner-selected post types and taxonomies. Up to 500 post IDs and 500 term IDs can be excluded. Noindex and explicitly canonicalized items are omitted. Post maps include featured, embedded, and WooCommerce gallery image URLs when available.
+- The HTML sitemap is opt-in through the shortcode and uses the same selected content types, per-ID exclusions, noindex rules, and custom-canonical exclusions. It paginates at up to 200 items per section; it does not provide separate News or Video sitemap formats.
+- Redirects require pretty permalinks. Exact rules take precedence over anchored regex rules; incoming queries are ignored for matching and dropped by default, with per-rule forwarding available. CSV imports are limited to 1,000 rows and 1 MB. External redirect converters, deleted-content redirects, and query-based matching remain on the roadmap. Optional 404 logging is disabled by default; request paths may contain personal information, so disclose it when enabling the feature.
+- AI usage is optional and may be billed by OpenAI. The site owner supplies and stores the API key in WordPress; the plugin does not encrypt it. Content checks are heuristic and do not infer language-specific word forms; editors can enter forms manually. Custom schema validates JSON syntax but not Schema.org meaning or rich-result eligibility. The local SEO audit does not crawl links, validate rich results, or assess performance. Search Console reports cover seven search types, supported generative AI scope, optional query/page substring filtering, daily clicks/impressions charts, and Google's returned top rows for selectable periods in the latest 16 months; report history and complete query/page datasets remain on the roadmap. Broader variation-attribute mapping, bulk AI generation, and image alt-quality checks also remain. IndexNow is optional and sends only eligible same-host URLs when enabled.
+- Rewrite rules are flushed on activation; use the admin action after changing routes.
+- Host, CDN, or page-cache layers may require a separate purge.
+- Full feature coverage tracked by [`docs/feature-parity-roadmap.md`](docs/feature-parity-roadmap.md) is in progress.
+
+## Development and release
+
+The plugin entry point is `open-seo-toolkit.php`; `readme.txt` follows the WordPress.org plugin directory format. The code is GPL-2.0-or-later.
