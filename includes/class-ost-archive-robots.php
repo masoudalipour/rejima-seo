@@ -51,7 +51,7 @@ final class OST_Archive_Robots {
 		?>
 		<div class="wrap">
 			<h1><?php esc_html_e( 'Archive robots', 'open-seo-toolkit' ); ?></h1>
-			<p><?php esc_html_e( 'Choose archive views that should include a noindex directive. Existing per-post and per-term controls continue to apply. Open SEO only adds these directives while it owns SEO output; if another supported SEO plugin is active, its robots settings take precedence.', 'open-seo-toolkit' ); ?></p>
+			<p><?php esc_html_e( 'Choose archive views that should include a noindex directive. Existing per-post and per-term controls continue to apply. Rejima SEO only adds these directives while it owns SEO output; if another supported SEO plugin is active, its robots settings take precedence.', 'open-seo-toolkit' ); ?></p>
 			<?php if ( 'saved' === $notice ) : ?><div class="notice notice-success is-dismissible"><p><?php esc_html_e( 'Archive robots settings saved.', 'open-seo-toolkit' ); ?></p></div><?php endif; ?>
 			<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
 				<input type="hidden" name="action" value="<?php echo esc_attr( self::SAVE_ACTION ); ?>">

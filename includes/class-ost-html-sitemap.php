@@ -1,6 +1,6 @@
 <?php
 /**
- * Owner-placed HTML sitemap shortcode for Open SEO Toolkit.
+ * Owner-placed HTML sitemap shortcode for Rejima SEO.
  *
  * @package Open_SEO_Toolkit
  * @license GPL-2.0-or-later

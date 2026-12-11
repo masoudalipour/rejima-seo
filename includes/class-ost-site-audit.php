@@ -1,6 +1,6 @@
 <?php
 /**
- * Local WordPress SEO health checks for Open SEO Toolkit.
+ * Local WordPress SEO health checks for Rejima SEO.
  *
  * @package Open_SEO_Toolkit
  * @license GPL-2.0-or-later
@@ -70,7 +70,7 @@ final class OST_Site_Audit {
 		$findings[] = array(
 			'tone' => $pretty ? 'good' : 'warning',
 			'label' => __( 'Readable permalink structure', 'open-seo-toolkit' ),
-			'detail' => $pretty ? __( 'Pretty permalinks are enabled. Open SEO redirects and path-based 404 logging can work.', 'open-seo-toolkit' ) : __( 'Plain permalinks are enabled. Open SEO path redirects and 404 logging need pretty permalinks.', 'open-seo-toolkit' ),
+			'detail' => $pretty ? __( 'Pretty permalinks are enabled. Rejima SEO redirects and path-based 404 logging can work.', 'open-seo-toolkit' ) : __( 'Plain permalinks are enabled. Rejima SEO path redirects and 404 logging need pretty permalinks.', 'open-seo-toolkit' ),
 			'action' => __( 'Review Permalink settings', 'open-seo-toolkit' ),
 			'url' => admin_url( 'options-permalink.php' ),
 		);
@@ -80,7 +80,7 @@ final class OST_Site_Audit {
 		$findings[] = array(
 			'tone' => $single_owner ? 'good' : 'warning',
 			'label' => __( 'SEO output owner', 'open-seo-toolkit' ),
-			'detail' => $single_owner ? __( 'No other supported SEO plugin was detected.', 'open-seo-toolkit' ) : __( 'Another supported SEO plugin is active. Open SEO suppresses output where it detects conflicts, but choose one plugin to own SEO output after importing your settings.', 'open-seo-toolkit' ),
+			'detail' => $single_owner ? __( 'No other supported SEO plugin was detected.', 'open-seo-toolkit' ) : __( 'Another supported SEO plugin is active. Rejima SEO suppresses output where it detects conflicts, but choose one plugin to own SEO output after importing your settings.', 'open-seo-toolkit' ),
 			'action' => __( 'Review installed plugins', 'open-seo-toolkit' ),
 			'url' => admin_url( 'plugins.php' ),
 		);

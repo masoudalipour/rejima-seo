@@ -1,6 +1,6 @@
 # Feature parity roadmap
 
-Reviewed 2026-12-10. This is the working scope for Open SEO Toolkit. Feature names below describe capabilities, not copied implementation or branding. The plugin will use original code and its own interface.
+Reviewed 2026-12-10. This is the working scope for Rejima SEO, renamed from Open SEO Toolkit starting in v0.44.0. Feature names below describe capabilities, not copied implementation or branding. The plugin will use original code and its own interface.
 
 ## Product rules
 
@@ -9,7 +9,7 @@ Reviewed 2026-12-10. This is the working scope for Open SEO Toolkit. Feature nam
 - SEO output is generated locally by default. Any optional external request must be visible and configurable.
 - Migration imports copy data and preserve the source plugin's data until the site owner removes it.
 - When another SEO plugin owns page output, prevent duplicate title, metadata, schema, and sitemap output where practical.
-- Publish under the Open SEO Toolkit name, without competitor logos, copied text, or claims of affiliation.
+- Publish under the Rejima SEO name, without competitor logos, copied text, or claims of affiliation. Earlier release notes retain the former name.
 
 ## Full parity scope
 

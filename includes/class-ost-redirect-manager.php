@@ -1,6 +1,6 @@
 <?php
 /**
- * Local path and regular-expression redirects for Open SEO Toolkit.
+ * Local path and regular-expression redirects for Rejima SEO.
  *
  * @package Open_SEO_Toolkit
  * @license GPL-2.0-or-later
@@ -337,7 +337,7 @@ final class OST_Redirect_Manager {
 			<?php if ( 'bulk_enabled' === $notice ) : ?><div class="notice notice-info is-dismissible"><p><?php printf( esc_html__( '%1$d redirect rules enabled. %2$d were skipped because of redirect limits or loop protection.', 'open-seo-toolkit' ), isset( $_GET['ost_redirect_updated'] ) ? absint( wp_unslash( $_GET['ost_redirect_updated'] ) ) : 0, isset( $_GET['ost_redirect_skipped'] ) ? absint( wp_unslash( $_GET['ost_redirect_skipped'] ) ) : 0 ); ?></p></div><?php endif; ?>
 			<?php if ( 'bulk_disabled' === $notice ) : ?><div class="notice notice-success is-dismissible"><p><?php printf( esc_html__( '%d redirect rules disabled.', 'open-seo-toolkit' ), isset( $_GET['ost_redirect_updated'] ) ? absint( wp_unslash( $_GET['ost_redirect_updated'] ) ) : 0 ); ?></p></div><?php endif; ?>
 			<?php if ( 'imported' === $notice && is_array( $report ) ) : ?><div class="notice notice-info"><p><?php printf( esc_html__( 'Import finished: %1$d added, %2$d skipped, %3$d invalid.', 'open-seo-toolkit' ), absint( $report['added'] ), absint( $report['skipped'] ), absint( $report['invalid'] ) ); ?></p></div><?php endif; ?>
-			<?php if ( 'import_error' === $notice ) : ?><div class="notice notice-error"><p><?php esc_html_e( 'The CSV file could not be read. Use the Open SEO Toolkit redirect CSV format and try again.', 'open-seo-toolkit' ); ?></p></div><?php endif; ?>
+			<?php if ( 'import_error' === $notice ) : ?><div class="notice notice-error"><p><?php esc_html_e( 'The CSV file could not be read. Use the Rejima SEO redirect CSV format and try again.', 'open-seo-toolkit' ); ?></p></div><?php endif; ?>
 			<?php if ( 'yoast_imported' === $notice && is_array( $yoast_report ) ) : ?><div class="notice notice-info"><p><?php printf( esc_html__( 'Yoast redirect import finished: %1$d added as disabled rules for review, %2$d duplicates skipped, %3$d invalid rules skipped.', 'open-seo-toolkit' ), absint( $yoast_report['added'] ), absint( $yoast_report['skipped'] ), absint( $yoast_report['invalid'] ) ); ?></p></div><?php endif; ?>
 			<?php if ( 'yoast_empty' === $notice ) : ?><div class="notice notice-warning"><p><?php esc_html_e( 'No supported Yoast redirect data was found in the local options.', 'open-seo-toolkit' ); ?></p></div><?php endif; ?>
 			<?php if ( '404_settings_saved' === $notice ) : ?><div class="notice notice-success is-dismissible"><p><?php esc_html_e( '404 logging settings saved.', 'open-seo-toolkit' ); ?></p></div><?php endif; ?>
@@ -451,7 +451,7 @@ final class OST_Redirect_Manager {
 				<p class="description"><?php esc_html_e( 'Imports up to 1,000 rules from a CSV exported here (maximum file size 1 MB). Older CSV files without regex columns remain supported. Existing source rules are skipped; no more than 500 regex rules can be enabled.', 'open-seo-toolkit' ); ?></p>
 			</form>
 			<h3><?php esc_html_e( 'Import Yoast SEO Premium redirects', 'open-seo-toolkit' ); ?></h3>
-			<p><?php esc_html_e( 'Read the local Yoast redirect options and copy up to 5,000 supported same-site rules into Open SEO as disabled rules. Review them before enabling. The import leaves Yoast data unchanged; source query matching and unsupported rule formats are skipped.', 'open-seo-toolkit' ); ?></p>
+			<p><?php esc_html_e( 'Read the local Yoast redirect options and copy up to 5,000 supported same-site rules into Rejima SEO as disabled rules. Review them before enabling. The import leaves Yoast data unchanged; source query matching and unsupported rule formats are skipped.', 'open-seo-toolkit' ); ?></p>
 			<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
 				<input type="hidden" name="action" value="<?php echo esc_attr( self::YOAST_IMPORT_ACTION ); ?>">
 				<?php wp_nonce_field( self::YOAST_IMPORT_ACTION ); ?>
@@ -692,8 +692,8 @@ final class OST_Redirect_Manager {
 
 	public static function add_privacy_policy_content() {
 		if ( ! function_exists( 'wp_add_privacy_policy_content' ) || ! get_option( 'ost_404_logging_enabled', 0 ) ) { return; }
-		$content = '<p>' . esc_html__( 'Open SEO Toolkit can optionally log paths that return a 404 response. When enabled, it stores up to 500 distinct request paths and hit counts locally. A path expires 30 days after its last hit. It does not store query strings, IP addresses, user agents, or referrers. Request paths may contain personal information. Site administrators can view and clear the log under Open SEO → Redirects.', 'open-seo-toolkit' ) . '</p>';
-		wp_add_privacy_policy_content( __( 'Open SEO Toolkit', 'open-seo-toolkit' ), $content );
+		$content = '<p>' . esc_html__( 'Rejima SEO can optionally log paths that return a 404 response. When enabled, it stores up to 500 distinct request paths and hit counts locally. A path expires 30 days after its last hit. It does not store query strings, IP addresses, user agents, or referrers. Request paths may contain personal information. Site administrators can view and clear the log under Rejima SEO → Redirects.', 'open-seo-toolkit' ) . '</p>';
+		wp_add_privacy_policy_content( __( 'Rejima SEO', 'open-seo-toolkit' ), $content );
 	}
 
 	private static function cleanup_not_found_log() {
@@ -892,7 +892,7 @@ final class OST_Redirect_Manager {
 			wp_parse_str( wp_unslash( $_SERVER['QUERY_STRING'] ), $query_args );
 			if ( $query_args ) { $destination = add_query_arg( $query_args, $destination ); }
 		}
-		wp_safe_redirect( $destination, $status, 'Open SEO Toolkit' );
+		wp_safe_redirect( $destination, $status, 'Rejima SEO' );
 		exit;
 	}
 }

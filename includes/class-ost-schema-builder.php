@@ -106,7 +106,7 @@ final class OST_Schema_Builder {
 				<label style="display:block"><input type="checkbox" name="_ost_schema_template_ids[]" value="<?php echo esc_attr( $template['id'] ); ?>" <?php checked( in_array( $template['id'], $selected, true ) ); ?>> <?php echo esc_html( $template['name'] . ' (' . $template['type'] . ')' ); ?></label>
 			<?php endforeach; ?>
 		<?php else : ?>
-			<p class="description"><?php esc_html_e( 'Create a reusable template in Open SEO → Schema Builder first.', 'open-seo-toolkit' ); ?></p>
+			<p class="description"><?php esc_html_e( 'Create a reusable template in Rejima SEO → Schema Builder first.', 'open-seo-toolkit' ); ?></p>
 		<?php endif; ?>
 		<p class="description"><?php esc_html_e( 'Custom schema is added alongside the toolkit graph. Check the rendered page for duplicates from themes or other plugins.', 'open-seo-toolkit' ); ?></p>
 		<?php

@@ -1,6 +1,6 @@
 <?php
 /**
- * Plugin Name: Open SEO Toolkit
+ * Plugin Name: Rejima SEO
  * Description: A free, privacy-friendly SEO toolkit with metadata, sitemaps, redirects, and WooCommerce schema.
  * Version: 0.44.0
  * Requires at least: 6.4
@@ -608,10 +608,10 @@ final class Open_SEO_Toolkit {
 		$post_types = get_post_types( array( 'public' => true ), 'names' );
 		unset( $post_types['attachment'] );
 		foreach ( $post_types as $type ) {
-			add_meta_box( 'ost-seo', __( 'Open SEO', 'open-seo-toolkit' ), array( __CLASS__, 'render_meta_box' ), $type, 'normal', 'default' );
-			add_meta_box( 'ost-analysis', __( 'Open SEO content checks', 'open-seo-toolkit' ), array( __CLASS__, 'render_analysis_box' ), $type, 'normal', 'low' );
+			add_meta_box( 'ost-seo', __( 'Rejima SEO', 'open-seo-toolkit' ), array( __CLASS__, 'render_meta_box' ), $type, 'normal', 'default' );
+			add_meta_box( 'ost-analysis', __( 'Rejima SEO content checks', 'open-seo-toolkit' ), array( __CLASS__, 'render_analysis_box' ), $type, 'normal', 'low' );
 		}
-		add_meta_box( 'ost-image-alt', __( 'Open SEO image alt text', 'open-seo-toolkit' ), array( __CLASS__, 'render_image_alt_meta_box' ), 'attachment', 'normal', 'default' );
+		add_meta_box( 'ost-image-alt', __( 'Rejima SEO image alt text', 'open-seo-toolkit' ), array( __CLASS__, 'render_image_alt_meta_box' ), 'attachment', 'normal', 'default' );
 	}
 
 	public static function enqueue_editor_preview( $hook_suffix ) {
@@ -777,7 +777,7 @@ final class Open_SEO_Toolkit {
 		wp_nonce_field( 'ost_save_metadata', 'ost_metadata_nonce' );
 		$indexnow_notice = isset( $_GET['ost_indexnow_submit'] ) && is_string( $_GET['ost_indexnow_submit'] ) ? sanitize_key( wp_unslash( $_GET['ost_indexnow_submit'] ) ) : '';
 		if ( 'accepted' === $indexnow_notice ) { echo '<div class="notice notice-success inline"><p>' . esc_html__( 'IndexNow accepted the URL for processing.', 'open-seo-toolkit' ) . '</p></div>'; }
-		if ( 'failed' === $indexnow_notice ) { echo '<div class="notice notice-error inline"><p>' . esc_html__( 'IndexNow did not accept the URL. Check the key file, site host, and recent submissions in Open SEO settings.', 'open-seo-toolkit' ) . '</p></div>'; }
+		if ( 'failed' === $indexnow_notice ) { echo '<div class="notice notice-error inline"><p>' . esc_html__( 'IndexNow did not accept the URL. Check the key file, site host, and recent submissions in Rejima SEO settings.', 'open-seo-toolkit' ) . '</p></div>'; }
 		$ai_draft = get_transient( self::ai_draft_key( $post->ID ) );
 		if ( is_array( $ai_draft ) && 'success' === ( $ai_draft['status'] ?? '' ) ) { echo '<div class="notice notice-info inline"><p>' . esc_html__( 'AI suggestions are drafts. Review them below, then update the post to save.', 'open-seo-toolkit' ) . '</p></div>'; }
 		if ( is_array( $ai_draft ) && 'error' === ( $ai_draft['status'] ?? '' ) ) { echo '<div class="notice notice-error inline"><p>' . esc_html__( 'The AI request failed. Check the key, model, and API account, then try again.', 'open-seo-toolkit' ) . '</p></div>'; }
@@ -860,7 +860,7 @@ final class Open_SEO_Toolkit {
 		}
 		$settings = self::settings();
 		if ( ! $settings['ai_enabled'] || ! get_option( 'ost_ai_api_key', '' ) ) {
-			echo '<p class="description">' . esc_html__( 'Enable AI suggestions and save an API key in Open SEO settings to request an image-aware suggestion.', 'open-seo-toolkit' ) . '</p>';
+			echo '<p class="description">' . esc_html__( 'Enable AI suggestions and save an API key in Rejima SEO settings to request an image-aware suggestion.', 'open-seo-toolkit' ) . '</p>';
 			return;
 		}
 		echo '<p><button type="submit" form="ost-ai-alt-request-form" class="button button-secondary">' . esc_html__( 'Suggest alt text with AI', 'open-seo-toolkit' ) . '</button></p>';
@@ -1170,7 +1170,7 @@ final class Open_SEO_Toolkit {
 	public static function output_metadata() {
 		if ( ! self::toolkit_owns_output() || is_feed() || is_robots() ) { return; }
 		$data = self::current_metadata();
-		echo "\n<!-- Open SEO Toolkit -->\n";
+		echo "\n<!-- Rejima SEO -->\n";
 		echo '<meta name="description" content="' . esc_attr( $data['description'] ) . '">' . "\n";
 		echo '<link rel="canonical" href="' . esc_url( $data['canonical'] ) . '">' . "\n";
 		echo '<meta property="og:type" content="' . ( is_singular( 'product' ) ? 'product' : 'website' ) . '">' . "\n";
@@ -1780,21 +1780,21 @@ final class Open_SEO_Toolkit {
 		echo '<script type="application/ld+json">' . wp_json_encode( $node, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT ) . '</script>' . "\n";
 	}
 
-	public static function add_admin_menu() { add_menu_page( __( 'Open SEO Toolkit', 'open-seo-toolkit' ), __( 'Open SEO', 'open-seo-toolkit' ), 'manage_options', 'open-seo-toolkit', array( __CLASS__, 'render_dashboard' ), 'dashicons-chart-line', 81 ); }
+	public static function add_admin_menu() { add_menu_page( __( 'Rejima SEO', 'open-seo-toolkit' ), __( 'Rejima SEO', 'open-seo-toolkit' ), 'manage_options', 'open-seo-toolkit', array( __CLASS__, 'render_dashboard' ), 'dashicons-chart-line', 81 ); }
 	public static function render_dashboard() {
 		if ( ! current_user_can( 'manage_options' ) ) { wp_die( esc_html__( 'You do not have permission to view this page.', 'open-seo-toolkit' ) ); }
 		$s = self::settings(); ?>
-		<div class="wrap"><h1><?php esc_html_e( 'Open SEO Toolkit', 'open-seo-toolkit' ); ?></h1>
-		<?php if ( ! self::toolkit_owns_output() ) : ?><div class="notice notice-warning"><p><?php esc_html_e( 'Another SEO plugin is active. Open SEO suppresses its metadata, sitemap, and product schema output where it can detect a conflict. Import your data where supported, then deactivate the other SEO plugin to let Open SEO manage output.', 'open-seo-toolkit' ); ?></p></div><?php endif; ?>
+		<div class="wrap"><h1><?php esc_html_e( 'Rejima SEO', 'open-seo-toolkit' ); ?></h1>
+		<?php if ( ! self::toolkit_owns_output() ) : ?><div class="notice notice-warning"><p><?php esc_html_e( 'Another SEO plugin is active. Rejima SEO suppresses its metadata, sitemap, and product schema output where it can detect a conflict. Import your data where supported, then deactivate the other SEO plugin to let Rejima SEO manage output.', 'open-seo-toolkit' ); ?></p></div><?php endif; ?>
 		<h2><?php esc_html_e( 'Site defaults', 'open-seo-toolkit' ); ?></h2><form method="post" action="options.php"><?php settings_fields( 'ost_settings' ); ?>
 		<table class="form-table"><tr><th><label for="ost-site-title">Site title</label></th><td><input class="regular-text" id="ost-site-title" name="ost_settings[site_title]" value="<?php echo esc_attr( $s['site_title'] ); ?>"></td></tr><tr><th><label for="ost-description">Default description</label></th><td><textarea class="large-text" rows="3" id="ost-description" name="ost_settings[description]"><?php echo esc_textarea( $s['description'] ); ?></textarea></td></tr><tr><th><label for="ost-image">Default social image URL</label></th><td><input class="regular-text" type="url" id="ost-image" name="ost_settings[social_image]" value="<?php echo esc_attr( $s['social_image'] ); ?>"></td></tr></table><?php self::render_schema_settings( $s ); ?><?php self::render_sitemap_settings( $s ); ?><?php self::render_ai_settings( $s ); ?><?php self::render_indexnow_settings( $s ); ?><?php self::render_llms_settings( $s ); ?><?php self::render_image_settings( $s ); ?><?php self::render_template_settings( $s['templates'] ); ?><?php submit_button(); ?></form>
 		<?php self::render_ai_key_settings(); ?>
 		<h2><?php esc_html_e( 'IndexNow setup', 'open-seo-toolkit' ); ?></h2><?php self::render_indexnow_tools(); ?>
 		<?php self::render_image_alt_tools(); ?>
 		<?php if ( isset( $_GET['ost_imported'], $_GET['ost_skipped'] ) && is_scalar( $_GET['ost_imported'] ) && is_scalar( $_GET['ost_skipped'] ) ) : ?><div class="notice notice-success is-dismissible"><p><?php printf( esc_html__( 'Metadata import finished: %1$d fields copied, %2$d fields left unchanged or empty.', 'open-seo-toolkit' ), absint( wp_unslash( $_GET['ost_imported'] ) ), absint( wp_unslash( $_GET['ost_skipped'] ) ) ); ?></p></div><?php endif; ?>
-		<h2><?php esc_html_e( 'Import metadata', 'open-seo-toolkit' ); ?></h2><p><?php esc_html_e( 'Copy supported front-page, post, and taxonomy metadata from Yoast SEO or SureRank. Source data is retained. Existing Open SEO values are never overwritten.', 'open-seo-toolkit' ); ?></p>
+		<h2><?php esc_html_e( 'Import metadata', 'open-seo-toolkit' ); ?></h2><p><?php esc_html_e( 'Copy supported front-page, post, and taxonomy metadata from Yoast SEO or SureRank. Source data is retained. Existing Rejima SEO values are never overwritten.', 'open-seo-toolkit' ); ?></p>
 		<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>"><input type="hidden" name="action" value="<?php echo esc_attr( self::IMPORT_ACTION ); ?>"><?php wp_nonce_field( self::IMPORT_ACTION ); ?><label for="ost-migration-source"><?php esc_html_e( 'Source plugin', 'open-seo-toolkit' ); ?></label> <select id="ost-migration-source" name="source_plugin"><option value="yoast"><?php esc_html_e( 'Yoast SEO', 'open-seo-toolkit' ); ?></option><option value="surerank"><?php esc_html_e( 'SureRank', 'open-seo-toolkit' ); ?></option></select> <?php submit_button( __( 'Import missing fields', 'open-seo-toolkit' ), 'secondary', 'submit', false ); ?></form>
-		<h2><?php esc_html_e( 'Sitemap checks', 'open-seo-toolkit' ); ?></h2><p><?php esc_html_e( 'Toolkit sitemap: open-seo-sitemap.xml. WordPress core sitemap: wp-sitemap.xml. Yoast sitemap: sitemap_index.xml (when Yoast is active). Check each response for status, redirects, and content. External caches may serve stale copies.', 'open-seo-toolkit' ); ?></p><ul><li><a target="_blank" rel="noopener noreferrer" href="<?php echo esc_url( self::sitemap_url() ); ?>">Open SEO sitemap</a></li><li><a target="_blank" rel="noopener noreferrer" href="<?php echo esc_url( home_url( '/wp-sitemap.xml' ) ); ?>">WordPress sitemap</a></li><li><a target="_blank" rel="noopener noreferrer" href="<?php echo esc_url( home_url( '/sitemap_index.xml' ) ); ?>">Common SEO sitemap index</a></li></ul>
+		<h2><?php esc_html_e( 'Sitemap checks', 'open-seo-toolkit' ); ?></h2><p><?php esc_html_e( 'Rejima SEO sitemap: open-seo-sitemap.xml. WordPress core sitemap: wp-sitemap.xml. Yoast sitemap: sitemap_index.xml (when Yoast is active). Check each response for status, redirects, and content. External caches may serve stale copies.', 'open-seo-toolkit' ); ?></p><ul><li><a target="_blank" rel="noopener noreferrer" href="<?php echo esc_url( self::sitemap_url() ); ?>">Rejima SEO sitemap</a></li><li><a target="_blank" rel="noopener noreferrer" href="<?php echo esc_url( home_url( '/wp-sitemap.xml' ) ); ?>">WordPress sitemap</a></li><li><a target="_blank" rel="noopener noreferrer" href="<?php echo esc_url( home_url( '/sitemap_index.xml' ) ); ?>">Common SEO sitemap index</a></li></ul>
 		<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>"><input type="hidden" name="action" value="<?php echo esc_attr( self::REFRESH_ACTION ); ?>"><?php wp_nonce_field( self::REFRESH_ACTION ); ?><?php submit_button( __( 'Refresh rewrite rules', 'open-seo-toolkit' ), 'secondary', 'submit', false ); ?></form></div><?php
 	}
 

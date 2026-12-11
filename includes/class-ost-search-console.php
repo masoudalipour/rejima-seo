@@ -1,6 +1,6 @@
 <?php
 /**
- * Read-only Google Search Console reports for Open SEO Toolkit.
+ * Read-only Google Search Console reports for Rejima SEO.
  *
  * @package Open_SEO_Toolkit
  * @license GPL-2.0-or-later
@@ -106,7 +106,7 @@ final class OST_Search_Console {
 			'state' => $state,
 		), self::OAUTH_URL );
 		add_filter( 'allowed_redirect_hosts', array( __CLASS__, 'allow_google_oauth_host' ) );
-		wp_safe_redirect( $authorization_url, 302, 'Open SEO Toolkit' );
+		wp_safe_redirect( $authorization_url, 302, 'Rejima SEO' );
 		remove_filter( 'allowed_redirect_hosts', array( __CLASS__, 'allow_google_oauth_host' ) );
 		exit;
 	}

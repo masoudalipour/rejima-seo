@@ -1,6 +1,6 @@
 <?php
 /**
- * Local internal-link inventory for Open SEO Toolkit.
+ * Local internal-link inventory for Rejima SEO.
  *
  * @package Open_SEO_Toolkit
  * @license GPL-2.0-or-later
