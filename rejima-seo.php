@@ -1183,8 +1183,10 @@ final class Rejima_SEO {
 			$context['date'] = get_the_archive_title();
 			$context['title'] = $context['date'];
 		} elseif ( is_post_type_archive() ) {
-			$post_type = get_queried_object();
-			if ( $post_type instanceof WP_Post_Type ) {
+			// WooCommerce can expose the configured shop page as the queried object.
+			$post_types = (array) get_query_var( 'post_type' );
+			$post_type = get_post_type_object( reset( $post_types ) );
+			if ( $post_type ) {
 				$template_key = 'archive:' . $post_type->name;
 				$context['post_type'] = $post_type;
 			}
