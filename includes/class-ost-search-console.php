@@ -399,6 +399,7 @@ final class OST_Search_Console {
 		nocache_headers();
 		header( 'Content-Type: text/csv; charset=utf-8' );
 		header( 'Content-Disposition: attachment; filename="' . $filename . '"' );
+		// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fopen -- php://output is the CSV download response stream.
 		$output = fopen( 'php://output', 'w' );
 		if ( false === $output ) { wp_die( esc_html__( 'The CSV report could not be created.', 'open-seo-toolkit' ) ); }
 		fputcsv( $output, array( 'Property', self::csv_safe_text( $site_url ) ) );
@@ -415,6 +416,7 @@ final class OST_Search_Console {
 			if ( $has_position ) { $csv_row[] = self::metric_value( $row, 'position' ); }
 			fputcsv( $output, $csv_row );
 		}
+		// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fclose -- Closes the php://output CSV response stream.
 		fclose( $output );
 		exit;
 	}
@@ -565,7 +567,14 @@ final class OST_Search_Console {
 			<figcaption><strong><?php echo esc_html( $heading ); ?></strong></figcaption>
 			<svg role="img" aria-labelledby="<?php echo esc_attr( $id ); ?>-title <?php echo esc_attr( $id ); ?>-description" viewBox="0 0 800 220" style="width:100%;height:auto">
 				<title id="<?php echo esc_attr( $id ); ?>-title"><?php echo esc_html( $heading ); ?></title>
-				<desc id="<?php echo esc_attr( $id ); ?>-description"><?php printf( esc_html__( 'Daily values by day offset. Blue line: %1$s through %2$s. Gray line: %3$s through %4$s.', 'open-seo-toolkit' ), esc_html( $ranges['current_start'] ), esc_html( $ranges['current_end'] ), esc_html( $ranges['previous_start'] ), esc_html( $ranges['previous_end'] ) ); ?></desc>
+				<desc id="<?php echo esc_attr( $id ); ?>-description"><?php printf(
+					/* translators: %1$s and %2$s are the selected period dates; %3$s and %4$s are the previous period dates. */
+					esc_html__( 'Daily values by day offset. Blue line: %1$s through %2$s. Gray line: %3$s through %4$s.', 'open-seo-toolkit' ),
+					esc_html( $ranges['current_start'] ),
+					esc_html( $ranges['current_end'] ),
+					esc_html( $ranges['previous_start'] ),
+					esc_html( $ranges['previous_end'] )
+			); ?></desc>
 				<line x1="36" y1="30" x2="784" y2="30" stroke="#dcdcde" />
 				<line x1="36" y1="110" x2="784" y2="110" stroke="#dcdcde" />
 				<line x1="36" y1="190" x2="784" y2="190" stroke="#8c8f94" />
@@ -577,8 +586,18 @@ final class OST_Search_Console {
 				<text x="730" y="212" font-size="12"><?php esc_html_e( 'Last day', 'open-seo-toolkit' ); ?></text>
 			</svg>
 			<ul style="display:flex;gap:1.5em;list-style:none;margin:0;padding:0">
-				<li><span aria-hidden="true" style="display:inline-block;width:12px;height:3px;background:#2271b1;vertical-align:middle;margin-right:5px"></span><?php printf( esc_html__( 'Selected: %1$s to %2$s', 'open-seo-toolkit' ), esc_html( $ranges['current_start'] ), esc_html( $ranges['current_end'] ) ); ?></li>
-				<li><span aria-hidden="true" style="display:inline-block;width:12px;height:3px;background:#787c82;vertical-align:middle;margin-right:5px"></span><?php printf( esc_html__( 'Previous: %1$s to %2$s', 'open-seo-toolkit' ), esc_html( $ranges['previous_start'] ), esc_html( $ranges['previous_end'] ) ); ?></li>
+				<li><span aria-hidden="true" style="display:inline-block;width:12px;height:3px;background:#2271b1;vertical-align:middle;margin-right:5px"></span><?php printf(
+					/* translators: %1$s and %2$s are the start and end dates of the selected period. */
+					esc_html__( 'Selected: %1$s to %2$s', 'open-seo-toolkit' ),
+					esc_html( $ranges['current_start'] ),
+					esc_html( $ranges['current_end'] )
+				); ?></li>
+				<li><span aria-hidden="true" style="display:inline-block;width:12px;height:3px;background:#787c82;vertical-align:middle;margin-right:5px"></span><?php printf(
+					/* translators: %1$s and %2$s are the start and end dates of the previous period. */
+					esc_html__( 'Previous: %1$s to %2$s', 'open-seo-toolkit' ),
+					esc_html( $ranges['previous_start'] ),
+					esc_html( $ranges['previous_end'] )
+				); ?></li>
 			</ul>
 		</figure>
 		<?php
@@ -593,7 +612,16 @@ final class OST_Search_Console {
 		$has_position = ! in_array( $search_type, array( 'discover', 'googleNews' ), true ) && 'generativeAi' !== $scope;
 		?>
 		<h2><?php esc_html_e( 'Search performance', 'open-seo-toolkit' ); ?></h2>
-		<p><?php printf( esc_html__( '%1$s (%2$s), %3$s through %4$s compared with %5$s through %6$s.', 'open-seo-toolkit' ), esc_html( self::search_types()[ $search_type ] ), esc_html( 'generativeAi' === $scope ? __( 'Generative AI features', 'open-seo-toolkit' ) : __( 'Overall performance', 'open-seo-toolkit' ) ), esc_html( $ranges['current_start'] ), esc_html( $ranges['current_end'] ), esc_html( $ranges['previous_start'] ), esc_html( $ranges['previous_end'] ) ); ?></p>
+		<p><?php printf(
+			/* translators: %1$s is the search type; %2$s is the report scope; %3$s and %4$s are the selected period dates; %5$s and %6$s are the previous period dates. */
+			esc_html__( '%1$s (%2$s), %3$s through %4$s compared with %5$s through %6$s.', 'open-seo-toolkit' ),
+			esc_html( self::search_types()[ $search_type ] ),
+			esc_html( 'generativeAi' === $scope ? __( 'Generative AI features', 'open-seo-toolkit' ) : __( 'Overall performance', 'open-seo-toolkit' ) ),
+			esc_html( $ranges['current_start'] ),
+			esc_html( $ranges['current_end'] ),
+			esc_html( $ranges['previous_start'] ),
+			esc_html( $ranges['previous_end'] )
+		); ?></p>
 		<table class="widefat striped" style="max-width:900px"><thead><tr><th><?php esc_html_e( 'Metric', 'open-seo-toolkit' ); ?></th><th><?php esc_html_e( 'Selected period', 'open-seo-toolkit' ); ?></th><th><?php esc_html_e( 'Previous period', 'open-seo-toolkit' ); ?></th></tr></thead><tbody>
 			<tr><th><?php esc_html_e( 'Clicks', 'open-seo-toolkit' ); ?></th><td><?php echo esc_html( number_format_i18n( self::metric_value( $current, 'clicks' ) ) ); ?></td><td><?php echo esc_html( number_format_i18n( self::metric_value( $previous, 'clicks' ) ) ); ?></td></tr>
 			<tr><th><?php esc_html_e( 'Impressions', 'open-seo-toolkit' ); ?></th><td><?php echo esc_html( number_format_i18n( self::metric_value( $current, 'impressions' ) ) ); ?></td><td><?php echo esc_html( number_format_i18n( self::metric_value( $previous, 'impressions' ) ) ); ?></td></tr>

@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Rejima SEO
  * Description: A free, privacy-friendly SEO toolkit with metadata, sitemaps, redirects, and WooCommerce schema.
- * Version: 0.44.0
+ * Version: 0.44.1
  * Requires at least: 6.4
  * Requires PHP: 7.4
  * License: GPL-2.0-or-later
@@ -22,7 +22,7 @@ require_once __DIR__ . '/includes/class-ost-schema-builder.php';
 require_once __DIR__ . '/includes/class-ost-archive-robots.php';
 
 final class Open_SEO_Toolkit {
-	const VERSION = '0.44.0';
+	const VERSION = '0.44.1';
 	const META_TITLE = '_ost_seo_title';
 	const META_DESCRIPTION = '_ost_meta_description';
 	const META_CANONICAL = '_ost_canonical_url';
@@ -148,7 +148,7 @@ final class Open_SEO_Toolkit {
 	private static function term_preview_data( $taxonomy, $term_id ) {
 		$term = $term_id ? get_term( $term_id, $taxonomy ) : null;
 		$name = $term instanceof WP_Term ? $term->name : '';
-		$description = $term instanceof WP_Term ? wp_strip_all_tags( term_description( $term_id, $taxonomy ) ) : '';
+		$description = $term instanceof WP_Term ? wp_strip_all_tags( term_description( $term_id ) ) : '';
 		$url = $term instanceof WP_Term ? get_term_link( $term ) : home_url( '/' );
 		if ( is_wp_error( $url ) ) { $url = home_url( '/' ); }
 		$context = array( 'title' => $name, 'term_title' => $name, 'description' => $description, 'term_description' => $description, 'url' => $url );
@@ -463,7 +463,11 @@ final class Open_SEO_Toolkit {
 			'%%product_brand%%' => $context['product_brand'] ?? '',
 			'%%product_category%%' => $context['product_category'] ?? '',
 			'%%sep%%' => get_option( 'document_title_separator', '-' ),
-			'%%page%%' => is_paged() ? sprintf( __( 'Page %d', 'open-seo-toolkit' ), max( 1, absint( get_query_var( 'paged' ) ) ) ) : '',
+			'%%page%%' => is_paged() ? sprintf(
+				/* translators: %d is the current page number. */
+				__( 'Page %d', 'open-seo-toolkit' ),
+				max( 1, absint( get_query_var( 'paged' ) ) )
+			) : '',
 		);
 		$value = strtr( (string) $template, $replacements );
 		$value = preg_replace( '/\\s+/u', ' ', wp_strip_all_tags( $value ) );
@@ -476,7 +480,11 @@ final class Open_SEO_Toolkit {
 			if ( ! isset( $labels[ $key ] ) ) {
 				if ( 0 === strpos( $key, 'taxonomy_' ) ) {
 					$taxonomy = get_taxonomy( substr( $key, 9 ) );
-					$labels[ $key ] = $taxonomy ? sprintf( __( '%s archive', 'open-seo-toolkit' ), $taxonomy->labels->name ) : $key;
+					$labels[ $key ] = $taxonomy ? sprintf(
+							/* translators: %s is the registered taxonomy name. */
+							__( '%s archive', 'open-seo-toolkit' ),
+							sanitize_text_field( $taxonomy->labels->name )
+						) : $key;
 				} else {
 					$post_type = get_post_type_object( $key );
 					$labels[ $key ] = $post_type ? $post_type->labels->name : $key;
@@ -716,7 +724,13 @@ final class Open_SEO_Toolkit {
 		$count = isset( $_GET['ost_alt_filled'] ) && is_scalar( $_GET['ost_alt_filled'] ) ? absint( wp_unslash( $_GET['ost_alt_filled'] ) ) : null;
 		?>
 		<h3><?php esc_html_e( 'Existing images', 'open-seo-toolkit' ); ?></h3>
-		<?php if ( null !== $count ) : ?><div class="notice notice-info inline"><p><?php printf( esc_html__( 'Added filename-based alt text to %d images. Run another batch to continue through the remaining blank images.', 'open-seo-toolkit' ), $count ); ?></p></div><?php endif; ?>
+		<?php if ( null !== $count ) : ?><div class="notice notice-info inline"><p><?php
+			printf(
+				/* translators: %d is the number of images updated in this batch. */
+				esc_html__( 'Added filename-based alt text to %d images. Run another batch to continue through the remaining blank images.', 'open-seo-toolkit' ),
+				esc_html( (string) absint( $count ) )
+			);
+		?></p></div><?php endif; ?>
 		<p><?php esc_html_e( 'Use this action to fill up to 100 existing image records that have no alt text. Review generated labels for accuracy and accessibility.', 'open-seo-toolkit' ); ?></p>
 		<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
 			<input type="hidden" name="action" value="<?php echo esc_attr( self::FILL_ALT_ACTION ); ?>">
@@ -1341,7 +1355,15 @@ final class Open_SEO_Toolkit {
 			$date_url = is_day() ? get_day_link( get_query_var( 'year' ), get_query_var( 'monthnum' ), get_query_var( 'day' ) ) : ( is_month() ? get_month_link( get_query_var( 'year' ), get_query_var( 'monthnum' ) ) : get_year_link( get_query_var( 'year' ) ) );
 			self::add_breadcrumb( $items, get_the_archive_title(), $date_url );
 		} elseif ( is_search() ) {
-			self::add_breadcrumb( $items, sprintf( __( 'Search results for %s', 'open-seo-toolkit' ), get_search_query( false ) ), $data['canonical'] );
+			self::add_breadcrumb(
+				$items,
+				sprintf(
+					/* translators: %s is the visitor's search phrase. */
+					__( 'Search results for %s', 'open-seo-toolkit' ),
+					sanitize_text_field( get_search_query( false ) )
+				),
+				$data['canonical']
+			);
 		}
 		return $items;
 	}
@@ -1381,7 +1403,7 @@ final class Open_SEO_Toolkit {
 		status_header( 200 );
 		header( 'Content-Type: text/plain; charset=utf-8' );
 		header( 'X-Content-Type-Options: nosniff' );
-		echo $key;
+		echo esc_html( $key );
 		exit;
 	}
 
@@ -1454,6 +1476,7 @@ final class Open_SEO_Toolkit {
 		status_header( 200 );
 		header( 'Content-Type: text/plain; charset=utf-8' );
 		header( 'X-Content-Type-Options: nosniff' );
+		// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- This is a plain-text Markdown response, not HTML.
 		echo $body;
 		exit;
 	}
@@ -1470,6 +1493,7 @@ final class Open_SEO_Toolkit {
 		header( 'Content-Type: text/markdown; charset=utf-8' );
 		header( 'X-Content-Type-Options: nosniff' );
 		header( 'Link: <' . esc_url_raw( self::llms_txt_url() ) . '>; rel=describedby' );
+		// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- This is a text/markdown response, not HTML.
 		echo $body;
 		exit;
 	}
@@ -1791,7 +1815,14 @@ final class Open_SEO_Toolkit {
 		<?php self::render_ai_key_settings(); ?>
 		<h2><?php esc_html_e( 'IndexNow setup', 'open-seo-toolkit' ); ?></h2><?php self::render_indexnow_tools(); ?>
 		<?php self::render_image_alt_tools(); ?>
-		<?php if ( isset( $_GET['ost_imported'], $_GET['ost_skipped'] ) && is_scalar( $_GET['ost_imported'] ) && is_scalar( $_GET['ost_skipped'] ) ) : ?><div class="notice notice-success is-dismissible"><p><?php printf( esc_html__( 'Metadata import finished: %1$d fields copied, %2$d fields left unchanged or empty.', 'open-seo-toolkit' ), absint( wp_unslash( $_GET['ost_imported'] ) ), absint( wp_unslash( $_GET['ost_skipped'] ) ) ); ?></p></div><?php endif; ?>
+		<?php if ( isset( $_GET['ost_imported'], $_GET['ost_skipped'] ) && is_scalar( $_GET['ost_imported'] ) && is_scalar( $_GET['ost_skipped'] ) ) : ?><div class="notice notice-success is-dismissible"><p><?php
+			printf(
+				/* translators: %1$d is the count of copied fields; %2$d is the count left unchanged or empty. */
+				esc_html__( 'Metadata import finished: %1$d fields copied, %2$d fields left unchanged or empty.', 'open-seo-toolkit' ),
+				esc_html( (string) absint( wp_unslash( $_GET['ost_imported'] ) ) ),
+				esc_html( (string) absint( wp_unslash( $_GET['ost_skipped'] ) ) )
+			);
+		?></p></div><?php endif; ?>
 		<h2><?php esc_html_e( 'Import metadata', 'open-seo-toolkit' ); ?></h2><p><?php esc_html_e( 'Copy supported front-page, post, and taxonomy metadata from Yoast SEO or SureRank. Source data is retained. Existing Rejima SEO values are never overwritten.', 'open-seo-toolkit' ); ?></p>
 		<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>"><input type="hidden" name="action" value="<?php echo esc_attr( self::IMPORT_ACTION ); ?>"><?php wp_nonce_field( self::IMPORT_ACTION ); ?><label for="ost-migration-source"><?php esc_html_e( 'Source plugin', 'open-seo-toolkit' ); ?></label> <select id="ost-migration-source" name="source_plugin"><option value="yoast"><?php esc_html_e( 'Yoast SEO', 'open-seo-toolkit' ); ?></option><option value="surerank"><?php esc_html_e( 'SureRank', 'open-seo-toolkit' ); ?></option></select> <?php submit_button( __( 'Import missing fields', 'open-seo-toolkit' ), 'secondary', 'submit', false ); ?></form>
 		<h2><?php esc_html_e( 'Sitemap checks', 'open-seo-toolkit' ); ?></h2><p><?php esc_html_e( 'Rejima SEO sitemap: open-seo-sitemap.xml. WordPress core sitemap: wp-sitemap.xml. Yoast sitemap: sitemap_index.xml (when Yoast is active). Check each response for status, redirects, and content. External caches may serve stale copies.', 'open-seo-toolkit' ); ?></p><ul><li><a target="_blank" rel="noopener noreferrer" href="<?php echo esc_url( self::sitemap_url() ); ?>">Rejima SEO sitemap</a></li><li><a target="_blank" rel="noopener noreferrer" href="<?php echo esc_url( home_url( '/wp-sitemap.xml' ) ); ?>">WordPress sitemap</a></li><li><a target="_blank" rel="noopener noreferrer" href="<?php echo esc_url( home_url( '/sitemap_index.xml' ) ); ?>">Common SEO sitemap index</a></li></ul>
@@ -1939,7 +1970,7 @@ final class Open_SEO_Toolkit {
 	public static function save_ai_key() {
 		if ( ! current_user_can( 'manage_options' ) ) { wp_die( esc_html__( 'You do not have permission to change AI settings.', 'open-seo-toolkit' ) ); }
 		check_admin_referer( self::AI_KEY_SAVE_ACTION );
-		$key = isset( $_POST['ost_ai_api_key'] ) && is_string( $_POST['ost_ai_api_key'] ) ? trim( wp_unslash( $_POST['ost_ai_api_key'] ) ) : '';
+		$key = isset( $_POST['ost_ai_api_key'] ) && is_string( $_POST['ost_ai_api_key'] ) ? sanitize_text_field( wp_unslash( $_POST['ost_ai_api_key'] ) ) : '';
 		$key = preg_replace( '/\s+/', '', $key );
 		if ( '' !== $key && strlen( $key ) <= 512 ) { update_option( 'ost_ai_api_key', $key, false ); $notice = 'saved'; }
 		else { $notice = 'empty'; }

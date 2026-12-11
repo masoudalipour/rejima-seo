@@ -55,7 +55,12 @@ final class OST_HTML_Sitemap {
 			$previous = add_query_arg( array( 'ost_html_page' => $page - 1, 'ost_html_type' => $section_key ), $base_url );
 			$items[] = '<a rel="prev" href="' . esc_url( $previous ) . '">' . esc_html__( 'Previous', 'open-seo-toolkit' ) . '</a>';
 		}
-		$items[] = '<span>' . sprintf( esc_html__( 'Page %1$d of %2$d', 'open-seo-toolkit' ), absint( $page ), absint( $total_pages ) ) . '</span>';
+		$items[] = '<span>' . sprintf(
+			/* translators: %1$d is the current sitemap page; %2$d is the total number of pages. */
+			esc_html__( 'Page %1$d of %2$d', 'open-seo-toolkit' ),
+			esc_html( (string) absint( $page ) ),
+			esc_html( (string) absint( $total_pages ) )
+		) . '</span>';
 		if ( $page < $total_pages ) {
 			$next = add_query_arg( array( 'ost_html_page' => $page + 1, 'ost_html_type' => $section_key ), $base_url );
 			$items[] = '<a rel="next" href="' . esc_url( $next ) . '">' . esc_html__( 'Next', 'open-seo-toolkit' ) . '</a>';

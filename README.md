@@ -4,6 +4,10 @@ An independent, free WordPress SEO plugin. Yoast and SureRank are referenced onl
 
 Formerly Open SEO Toolkit. Starting with v0.44.0, the plugin is named Rejima SEO. The existing WordPress plugin folder, text domain, and stored identifiers remain stable for in-place updates.
 
+## Version 0.44.1
+
+Maintenance release: prepare plugin-table queries, escape displayed counts, clarify translated placeholders, and remove a deprecated WordPress parameter. The readme now records compatibility through WordPress 7.2.
+
 ## Version 0.44.0
 
 This is the first release under the Rejima SEO name; versions 0.1.0 through 0.43.0 were named Open SEO Toolkit.

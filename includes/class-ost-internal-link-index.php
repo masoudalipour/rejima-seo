@@ -138,14 +138,14 @@ final class OST_Internal_Link_Index {
 		global $wpdb;
 		$table = self::table_name();
 		wp_clear_scheduled_hook( 'ost_internal_links_index_post', array( (int) $post_id ) );
-		$wpdb->query( $wpdb->prepare( "DELETE FROM {$table} WHERE source_id = %d OR target_id = %d", (int) $post_id, (int) $post_id ) );
+		$wpdb->query( $wpdb->prepare( 'DELETE FROM %i WHERE source_id = %d OR target_id = %d', $table, (int) $post_id, (int) $post_id ) );
 	}
 
 	public static function start_rebuild() {
 		if ( ! current_user_can( 'manage_options' ) ) { wp_die( esc_html__( 'You do not have permission to rebuild this index.', 'open-seo-toolkit' ) ); }
 		check_admin_referer( self::REBUILD_ACTION );
 		global $wpdb;
-		$wpdb->query( 'DELETE FROM ' . self::table_name() );
+		$wpdb->query( $wpdb->prepare( 'DELETE FROM %i', self::table_name() ) );
 		update_option( 'ost_internal_link_scan_cursor', 0, false );
 		update_option( 'ost_internal_link_scan_status', 'running', false );
 		wp_clear_scheduled_hook( 'ost_internal_links_scan_batch' );
@@ -159,9 +159,17 @@ final class OST_Internal_Link_Index {
 		$types = self::public_post_types();
 		if ( ! $types ) { return array(); }
 		$placeholders = implode( ', ', array_fill( 0, count( $types ), '%s' ) );
-		$args = array_merge( array( (int) $after_id ), $types );
-		$sql = $wpdb->prepare( "SELECT ID FROM {$wpdb->posts} WHERE ID > %d AND post_type IN ({$placeholders}) AND post_status = 'publish' ORDER BY ID ASC LIMIT " . self::BATCH_SIZE, $args );
-		return array_map( 'intval', $wpdb->get_col( $sql ) );
+		$args = array_merge( array( $wpdb->posts, (int) $after_id ), $types, array( self::BATCH_SIZE ) );
+		return array_map(
+			'intval',
+			$wpdb->get_col(
+				$wpdb->prepare(
+					/* phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- The generated list contains only %s tokens; post type values are bound separately. */
+					"SELECT ID FROM %i WHERE ID > %d AND post_type IN ({$placeholders}) AND post_status = 'publish' ORDER BY ID ASC LIMIT %d",
+					...$args
+				)
+			)
+		);
 	}
 
 	public static function scan_batch() {
@@ -186,7 +194,7 @@ final class OST_Internal_Link_Index {
 	public static function counts( $post_id ) {
 		global $wpdb;
 		$table = self::table_name();
-		$row = $wpdb->get_row( $wpdb->prepare( "SELECT COALESCE((SELECT SUM(link_count) FROM {$table} WHERE target_id = %d), 0) AS inbound, COALESCE((SELECT SUM(link_count) FROM {$table} WHERE source_id = %d), 0) AS outbound", (int) $post_id, (int) $post_id ), ARRAY_A );
+		$row = $wpdb->get_row( $wpdb->prepare( "SELECT COALESCE((SELECT SUM(link_count) FROM %i WHERE target_id = %d), 0) AS inbound, COALESCE((SELECT SUM(link_count) FROM %i WHERE source_id = %d), 0) AS outbound", $table, (int) $post_id, $table, (int) $post_id ), ARRAY_A );
 		return array( 'inbound' => $row ? (int) $row['inbound'] : 0, 'outbound' => $row ? (int) $row['outbound'] : 0 );
 	}
 
@@ -202,7 +210,11 @@ final class OST_Internal_Link_Index {
 			<h1><?php esc_html_e( 'Internal links', 'open-seo-toolkit' ); ?></h1>
 			<p><?php esc_html_e( 'This local report counts absolute and root-relative links between saved content on this site. It does not crawl rendered pages or inspect links added only by a theme, shortcode, or external service. Each post stores at most 100 links; the report lists up to 100 items. Background progress depends on WordPress scheduled events.', 'open-seo-toolkit' ); ?></p>
 			<?php if ( 'running' === $status ) : ?>
-				<div class="notice notice-info inline"><p><?php printf( esc_html__( 'The background scan is running. It has reached content ID %d; this page may be refreshed to see progress.', 'open-seo-toolkit' ), absint( get_option( 'ost_internal_link_scan_cursor', 0 ) ) ); ?></p></div>
+				<div class="notice notice-info inline"><p><?php printf(
+					/* translators: %d is the highest content ID processed by the background scan. */
+					esc_html__( 'The background scan is running. It has reached content ID %d; this page may be refreshed to see progress.', 'open-seo-toolkit' ),
+					esc_html( (string) absint( get_option( 'ost_internal_link_scan_cursor', 0 ) ) )
+				); ?></p></div>
 			<?php elseif ( 'complete' === $status ) : ?>
 				<div class="notice notice-success inline"><p><?php esc_html_e( 'The link index is ready and will refresh as published content is saved.', 'open-seo-toolkit' ); ?></p></div>
 			<?php else : ?>
@@ -225,17 +237,20 @@ final class OST_Internal_Link_Index {
 		if ( ! $types ) { echo '<p>' . esc_html__( 'No public content types are available.', 'open-seo-toolkit' ) . '</p>'; return; }
 		$placeholders = implode( ', ', array_fill( 0, count( $types ), '%s' ) );
 		$table = self::table_name();
-		$sql = $wpdb->prepare(
-			"SELECT p.ID, p.post_title, p.post_type, p.post_modified_gmt, COALESCE(incoming.total, 0) AS inbound, COALESCE(outgoing.total, 0) AS outbound, COALESCE(cornerstone.flag, 0) AS cornerstone
-			FROM {$wpdb->posts} p
-			LEFT JOIN ( SELECT target_id, SUM(link_count) AS total FROM {$table} GROUP BY target_id ) incoming ON incoming.target_id = p.ID
-			LEFT JOIN ( SELECT source_id, SUM(link_count) AS total FROM {$table} GROUP BY source_id ) outgoing ON outgoing.source_id = p.ID
-			LEFT JOIN ( SELECT post_id, 1 AS flag FROM {$wpdb->postmeta} WHERE meta_key = '_ost_cornerstone' AND meta_value = '1' GROUP BY post_id ) cornerstone ON cornerstone.post_id = p.ID
-			WHERE p.post_status = 'publish' AND p.post_type IN ({$placeholders})
-			ORDER BY inbound ASC, p.post_modified_gmt ASC LIMIT 100",
-			$types
+		$args = array_merge( array( $wpdb->posts, $table, $table, $wpdb->postmeta ), $types );
+		$rows = $wpdb->get_results(
+			$wpdb->prepare(
+				/* phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- The generated list contains only %s tokens; post type values are bound separately. */
+				"SELECT p.ID, p.post_title, p.post_type, p.post_modified_gmt, COALESCE(incoming.total, 0) AS inbound, COALESCE(outgoing.total, 0) AS outbound, COALESCE(cornerstone.flag, 0) AS cornerstone
+				FROM %i p
+				LEFT JOIN ( SELECT target_id, SUM(link_count) AS total FROM %i GROUP BY target_id ) incoming ON incoming.target_id = p.ID
+				LEFT JOIN ( SELECT source_id, SUM(link_count) AS total FROM %i GROUP BY source_id ) outgoing ON outgoing.source_id = p.ID
+				LEFT JOIN ( SELECT post_id, 1 AS flag FROM %i WHERE meta_key = '_ost_cornerstone' AND meta_value = '1' GROUP BY post_id ) cornerstone ON cornerstone.post_id = p.ID
+				WHERE p.post_status = 'publish' AND p.post_type IN ({$placeholders})
+				ORDER BY inbound ASC, p.post_modified_gmt ASC LIMIT 100",
+				...$args
+			)
 		);
-		$rows = $wpdb->get_results( $sql );
 		if ( ! $rows ) { echo '<p>' . esc_html__( 'No published content is available for this report.', 'open-seo-toolkit' ) . '</p>'; return; }
 		?>
 		<h2><?php esc_html_e( 'Content with the fewest inbound links', 'open-seo-toolkit' ); ?></h2>

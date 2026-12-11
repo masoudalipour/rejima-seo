@@ -39,7 +39,11 @@ final class OST_Bulk_Editor {
 		<div class="wrap">
 			<h1><?php esc_html_e( 'Bulk SEO editor', 'open-seo-toolkit' ); ?></h1>
 			<p><?php esc_html_e( 'Update SEO titles and meta descriptions for several posts or products at once. Check a field’s Update box to apply it; unchecked fields are left alone. Selecting Update with a blank value removes that custom value and lets the template apply.', 'open-seo-toolkit' ); ?></p>
-			<?php if ( null !== $notice ) : ?><div class="notice notice-success is-dismissible"><p><?php printf( esc_html__( 'Updated SEO metadata on %d items.', 'open-seo-toolkit' ), $notice ); ?></p></div><?php endif; ?>
+			<?php if ( null !== $notice ) : ?><div class="notice notice-success is-dismissible"><p><?php printf(
+					/* translators: %d is the number of content items updated. */
+					esc_html__( 'Updated SEO metadata on %d items.', 'open-seo-toolkit' ),
+					esc_html( (string) absint( $notice ) )
+				); ?></p></div><?php endif; ?>
 			<form method="get" action="<?php echo esc_url( admin_url( 'admin.php' ) ); ?>">
 				<input type="hidden" name="page" value="ost-bulk-editor">
 				<label for="ost-bulk-type"><?php esc_html_e( 'Content type', 'open-seo-toolkit' ); ?></label>
@@ -153,7 +157,11 @@ final class OST_Bulk_Editor {
 		<div class="wrap">
 			<h1><?php esc_html_e( 'Bulk image alt editor', 'open-seo-toolkit' ); ?></h1>
 			<p><?php esc_html_e( 'Review and edit alt text for existing images. Check Update for each image you want to change. Selecting Update with a blank value clears its alt text; use an empty value only for decorative images.', 'open-seo-toolkit' ); ?></p>
-			<?php if ( null !== $updated ) : ?><div class="notice notice-success is-dismissible"><p><?php printf( esc_html__( 'Updated alt text on %d images.', 'open-seo-toolkit' ), $updated ); ?></p></div><?php endif; ?>
+			<?php if ( null !== $updated ) : ?><div class="notice notice-success is-dismissible"><p><?php printf(
+					/* translators: %d is the number of images updated. */
+					esc_html__( 'Updated alt text on %d images.', 'open-seo-toolkit' ),
+					esc_html( (string) absint( $updated ) )
+				); ?></p></div><?php endif; ?>
 			<form method="get" action="<?php echo esc_url( admin_url( 'admin.php' ) ); ?>">
 				<input type="hidden" name="page" value="ost-image-alt-editor">
 				<label for="ost-image-alt-search" class="screen-reader-text"><?php esc_html_e( 'Search images', 'open-seo-toolkit' ); ?></label>

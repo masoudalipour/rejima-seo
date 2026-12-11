@@ -34,15 +34,25 @@ final class OST_Site_Audit {
 		$post_types = array_values( array_diff( get_post_types( array( 'public' => true ), 'names' ), array( 'attachment' ) ) );
 		if ( ! $post_types ) { return 0; }
 		$placeholders = implode( ', ', array_fill( 0, count( $post_types ), '%s' ) );
-		$sql = "SELECT COUNT(DISTINCT p.ID) FROM {$wpdb->posts} p LEFT JOIN {$wpdb->postmeta} m ON p.ID = m.post_id AND m.meta_key = %s WHERE p.post_status = 'publish' AND p.post_type IN ({$placeholders}) AND (m.meta_id IS NULL OR TRIM(m.meta_value) = '')";
-		$args = array_merge( array( '_ost_meta_description' ), $post_types );
-		return (int) $wpdb->get_var( $wpdb->prepare( $sql, $args ) );
+		$args = array_merge( array( $wpdb->posts, $wpdb->postmeta, '_ost_meta_description' ), $post_types );
+		return (int) $wpdb->get_var(
+			$wpdb->prepare(
+				"SELECT COUNT(DISTINCT p.ID) FROM %i p LEFT JOIN %i m ON p.ID = m.post_id AND m.meta_key = %s WHERE p.post_status = 'publish' AND p.post_type IN ({$placeholders}) AND (m.meta_id IS NULL OR TRIM(m.meta_value) = '')",
+				$args
+			)
+		);
 	}
 
 	private static function count_images_without_alt() {
 		global $wpdb;
-		$sql = "SELECT COUNT(DISTINCT p.ID) FROM {$wpdb->posts} p LEFT JOIN {$wpdb->postmeta} m ON p.ID = m.post_id AND m.meta_key = '_wp_attachment_image_alt' WHERE p.post_type = 'attachment' AND p.post_status = 'inherit' AND p.post_mime_type LIKE 'image/%' AND (m.meta_id IS NULL OR TRIM(m.meta_value) = '')";
-		return (int) $wpdb->get_var( $sql );
+		return (int) $wpdb->get_var(
+			$wpdb->prepare(
+				"SELECT COUNT(DISTINCT p.ID) FROM %i p LEFT JOIN %i m ON p.ID = m.post_id AND m.meta_key = '_wp_attachment_image_alt' WHERE p.post_type = 'attachment' AND p.post_status = 'inherit' AND p.post_mime_type LIKE %s AND (m.meta_id IS NULL OR TRIM(m.meta_value) = '')",
+				$wpdb->posts,
+				$wpdb->postmeta,
+				'image/%'
+			)
+		);
 	}
 
 	private static function findings() {
@@ -89,7 +99,16 @@ final class OST_Site_Audit {
 		$findings[] = array(
 			'tone' => $missing_alt ? 'info' : 'good',
 			'label' => __( 'Media library alt text', 'open-seo-toolkit' ),
-			'detail' => $missing_alt ? sprintf( _n( '%s image has no saved alt text. It may be decorative, so review before adding text.', '%s images have no saved alt text. Some may be decorative, so review before adding text.', $missing_alt, 'open-seo-toolkit' ), number_format_i18n( $missing_alt ) ) : __( 'Every image attachment has saved alt text.', 'open-seo-toolkit' ),
+			'detail' => $missing_alt ? sprintf(
+				/* translators: %s is the localized number of image attachments without saved alt text. */
+				_n(
+					'%s image has no saved alt text. It may be decorative, so review before adding text.',
+					'%s images have no saved alt text. Some may be decorative, so review before adding text.',
+					$missing_alt,
+					'open-seo-toolkit'
+				),
+				number_format_i18n( $missing_alt )
+			) : __( 'Every image attachment has saved alt text.', 'open-seo-toolkit' ),
 			'action' => __( 'Review image alt text', 'open-seo-toolkit' ),
 			'url' => admin_url( 'admin.php?page=ost-image-alt-editor' ),
 		);
@@ -98,7 +117,16 @@ final class OST_Site_Audit {
 		$findings[] = array(
 			'tone' => $missing_descriptions ? 'info' : 'good',
 			'label' => __( 'Custom meta descriptions', 'open-seo-toolkit' ),
-			'detail' => $missing_descriptions ? sprintf( _n( '%s published item uses the generated description instead of a saved custom description. Review important landing pages; generated descriptions remain available.', '%s published items use generated descriptions instead of saved custom descriptions. Review important landing pages; generated descriptions remain available.', $missing_descriptions, 'open-seo-toolkit' ), number_format_i18n( $missing_descriptions ) ) : __( 'Every published public item has a saved custom meta description.', 'open-seo-toolkit' ),
+			'detail' => $missing_descriptions ? sprintf(
+				/* translators: %s is the localized number of published items without a saved custom description. */
+				_n(
+					'%s published item uses the generated description instead of a saved custom description. Review important landing pages; generated descriptions remain available.',
+					'%s published items use generated descriptions instead of saved custom descriptions. Review important landing pages; generated descriptions remain available.',
+					$missing_descriptions,
+					'open-seo-toolkit'
+				),
+				number_format_i18n( $missing_descriptions )
+			) : __( 'Every published public item has a saved custom meta description.', 'open-seo-toolkit' ),
 			'action' => __( 'Review metadata', 'open-seo-toolkit' ),
 			'url' => admin_url( 'admin.php?page=ost-bulk-editor' ),
 		);

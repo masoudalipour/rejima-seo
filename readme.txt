@@ -3,7 +3,8 @@ Contributors: masoudalipour
 Tags: seo, sitemap, woocommerce, schema
 Requires at least: 6.4
 Requires PHP: 7.4
-Stable tag: 0.44.0
+Tested up to: 7.2
+Stable tag: 0.44.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -80,6 +81,11 @@ When Rejima SEO owns SEO output, moving a public item to Trash or permanently de
 When an administrator enables the ask-before-redirecting option, a published post URL change creates a site-local transient containing the post ID, title, old path, and new path. It expires after one day and can be dismissed; no redirect is created unless an administrator confirms it. This information is not sent to an external service.
 
 == Changelog ==
+
+= 0.44.1 =
+* Fix dynamic plugin-table queries by preparing table identifiers and all redirect filters.
+* Escape numeric output, add translator context, and remove a deprecated WordPress parameter.
+* Declare compatibility through WordPress 7.2 after testing the release package.
 
 = 0.44.0 =
 * Rename the plugin from Open SEO Toolkit to Rejima SEO starting in this release; keep the existing plugin folder, text domain, stored metadata keys, and shortcode stable for in-place updates.

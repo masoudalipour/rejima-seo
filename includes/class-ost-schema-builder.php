@@ -257,7 +257,10 @@ final class OST_Schema_Builder {
 				$properties_json = wp_json_encode( $properties_for_editor, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE );
 				?>
 					<fieldset style="margin:20px 0;padding:16px;border:1px solid #c3c4c7;max-width:1100px">
-						<legend><strong><?php printf( esc_html__( 'Template %d', 'open-seo-toolkit' ), $index + 1 ); ?></strong></legend>
+						<legend><strong><?php
+							/* translators: %d is the one-based template number. */
+							printf( esc_html__( 'Template %d', 'open-seo-toolkit' ), esc_html( (string) ( absint( $index ) + 1 ) ) );
+						?></strong></legend>
 						<input type="hidden" name="templates[<?php echo esc_attr( (string) $index ); ?>][id]" value="<?php echo esc_attr( $template['id'] ); ?>">
 						<p><label><strong><?php esc_html_e( 'Template name', 'open-seo-toolkit' ); ?></strong><br><input class="regular-text" name="templates[<?php echo esc_attr( (string) $index ); ?>][name]" value="<?php echo esc_attr( $template['name'] ); ?>" maxlength="100"></label></p>
 						<p><label><strong><?php esc_html_e( 'Schema.org type', 'open-seo-toolkit' ); ?></strong><br><input class="regular-text" name="templates[<?php echo esc_attr( (string) $index ); ?>][type]" value="<?php echo esc_attr( $template['type'] ); ?>" placeholder="FAQPage" maxlength="64"></label></p>
@@ -357,6 +360,7 @@ final class OST_Schema_Builder {
 		if ( ! $nodes ) { return; }
 		$json = wp_json_encode( array( '@context' => 'https://schema.org', '@graph' => $nodes ), JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT );
 		if ( ! is_string( $json ) ) { return; }
+		// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- JSON_HEX flags escape HTML-sensitive characters in the encoded JSON-LD.
 		echo '<script type="application/ld+json">' . $json . '</script>' . "\n";
 	}
 }

@@ -200,7 +200,11 @@ final class OST_Redirect_Manager {
 			$nonce_key = substr( hash( 'sha256', $item['source_path'] ), 0, 12 );
 			?>
 			<div class="notice notice-warning">
-				<p><strong><?php printf( esc_html__( 'The published URL for “%s” changed.', 'open-seo-toolkit' ), esc_html( $item['title'] ) ); ?></strong> <?php esc_html_e( 'Create a 301 redirect from the old path to the new path, or dismiss. This prompt expires after one day.', 'open-seo-toolkit' ); ?></p>
+				<p><strong><?php printf(
+					/* translators: %s is the title of the published item whose URL changed. */
+					esc_html__( 'The published URL for “%s” changed.', 'open-seo-toolkit' ),
+					esc_html( $item['title'] )
+				); ?></strong> <?php esc_html_e( 'Create a 301 redirect from the old path to the new path, or dismiss. This prompt expires after one day.', 'open-seo-toolkit' ); ?></p>
 				<p><code><?php echo esc_html( $item['source_path'] ); ?></code> &rarr; <code><?php echo esc_html( $item['target_path'] ); ?></code></p>
 				<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" style="display:inline-block;margin-right:8px">
 					<input type="hidden" name="action" value="<?php echo esc_attr( self::ADD_ACTION ); ?>"><input type="hidden" name="source_path" value="<?php echo esc_attr( $item['source_path'] ); ?>"><input type="hidden" name="status_code" value="301"><input type="hidden" name="preserve_query" value="0"><input type="hidden" name="is_regex" value="0"><input type="hidden" name="pending_type" value="slug">
@@ -237,7 +241,7 @@ final class OST_Redirect_Manager {
 		$source = self::normalize_path( get_permalink( $post ) );
 		if ( ! $source || '/' === $source ) { return; }
 		global $wpdb;
-		$existing_source = $wpdb->get_var( $wpdb->prepare( 'SELECT id FROM ' . self::table_name() . ' WHERE source_hash = %s LIMIT 1', hash( 'sha256', $source ) ) );
+		$existing_source = $wpdb->get_var( $wpdb->prepare( 'SELECT id FROM %i WHERE source_hash = %s LIMIT 1', self::table_name(), hash( 'sha256', $source ) ) );
 		if ( $existing_source ) { self::remove_pending_redirect( $post->ID ); return; }
 		$items = self::pending_redirects();
 		$items = array_values( array_filter( $items, function( $item ) use ( $post_id ) { return (int) $item['post_id'] !== absint( $post_id ); } ) );
@@ -250,7 +254,11 @@ final class OST_Redirect_Manager {
 		$items = self::pending_redirects();
 		foreach ( $items as $item ) : ?>
 			<div class="notice notice-warning">
-				<p><strong><?php printf( esc_html__( 'A public item, “%s”, was moved to Trash or deleted.', 'open-seo-toolkit' ), esc_html( $item['title'] ) ); ?></strong> <?php esc_html_e( 'Choose whether its old URL should redirect to another page or return a 410 Gone response.', 'open-seo-toolkit' ); ?></p>
+				<p><strong><?php printf(
+					/* translators: %s is the title of the public item that was moved to Trash or deleted. */
+					esc_html__( 'A public item, “%s”, was moved to Trash or deleted.', 'open-seo-toolkit' ),
+					esc_html( $item['title'] )
+				); ?></strong> <?php esc_html_e( 'Choose whether its old URL should redirect to another page or return a 410 Gone response.', 'open-seo-toolkit' ); ?></p>
 				<p><code><?php echo esc_html( $item['source_path'] ); ?></code></p>
 				<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" style="display:inline-block;margin-right:8px">
 					<input type="hidden" name="action" value="<?php echo esc_attr( self::ADD_ACTION ); ?>"><input type="hidden" name="source_path" value="<?php echo esc_attr( $item['source_path'] ); ?>"><input type="hidden" name="status_code" value="301"><input type="hidden" name="preserve_query" value="0"><input type="hidden" name="is_regex" value="0"><input type="hidden" name="pending_id" value="<?php echo esc_attr( (string) $item['post_id'] ); ?>">
@@ -296,21 +304,51 @@ final class OST_Redirect_Manager {
 		if ( ! in_array( $status_filter, $valid_statuses, true ) ) { $status_filter = 0; }
 		$current_page = max( 1, isset( $_GET['redirect_page'] ) && is_scalar( $_GET['redirect_page'] ) ? absint( wp_unslash( $_GET['redirect_page'] ) ) : 1 );
 		$per_page = 100;
-		$where = array();
-		$where_args = array();
-		if ( '' !== $search ) { $like = '%' . $wpdb->esc_like( $search ) . '%'; $where[] = '(source_path LIKE %s OR target_path LIKE %s)'; $where_args[] = $like; $where_args[] = $like; }
-		if ( $status_filter ) { $where[] = 'status_code = %d'; $where_args[] = $status_filter; }
-		$where_sql = $where ? ' WHERE ' . implode( ' AND ', $where ) : '';
-		$count_sql = 'SELECT COUNT(*) FROM ' . self::table_name() . $where_sql;
-		$total = (int) $wpdb->get_var( $where_args ? $wpdb->prepare( $count_sql, $where_args ) : $count_sql );
-		$list_sql = 'SELECT id, source_path, target_path, status_code, auto_created, enabled, preserve_query, is_regex, hits, last_hit FROM ' . self::table_name() . $where_sql . ' ORDER BY updated_at DESC LIMIT %d OFFSET %d';
-		$list_args = array_merge( $where_args, array( $per_page, ( $current_page - 1 ) * $per_page ) );
-		$redirects = $wpdb->get_results( $wpdb->prepare( $list_sql, $list_args ), ARRAY_A );
+		$has_search = '' !== $search ? 1 : 0;
+		$like = $has_search ? '%' . $wpdb->esc_like( $search ) . '%' : '';
+		$has_status = $status_filter ? 1 : 0;
+		$total = (int) $wpdb->get_var(
+			$wpdb->prepare(
+				'SELECT COUNT(*) FROM %i WHERE ( %d = 0 OR source_path LIKE %s OR target_path LIKE %s ) AND ( %d = 0 OR status_code = %d )',
+				self::table_name(),
+				$has_search,
+				$like,
+				$like,
+				$has_status,
+				$status_filter
+			)
+		);
+		$redirects = $wpdb->get_results(
+			$wpdb->prepare(
+				'SELECT id, source_path, target_path, status_code, auto_created, enabled, preserve_query, is_regex, hits, last_hit FROM %i WHERE ( %d = 0 OR source_path LIKE %s OR target_path LIKE %s ) AND ( %d = 0 OR status_code = %d ) ORDER BY updated_at DESC LIMIT %d OFFSET %d',
+				self::table_name(),
+				$has_search,
+				$like,
+				$like,
+				$has_status,
+				$status_filter,
+				$per_page,
+				( $current_page - 1 ) * $per_page
+			),
+			ARRAY_A
+		);
 		$total_pages = (int) ceil( $total / $per_page );
 		if ( $total_pages > 0 && $current_page > $total_pages ) {
 			$current_page = $total_pages;
-			$list_args = array_merge( $where_args, array( $per_page, ( $current_page - 1 ) * $per_page ) );
-			$redirects = $wpdb->get_results( $wpdb->prepare( $list_sql, $list_args ), ARRAY_A );
+			$redirects = $wpdb->get_results(
+				$wpdb->prepare(
+					'SELECT id, source_path, target_path, status_code, auto_created, enabled, preserve_query, is_regex, hits, last_hit FROM %i WHERE ( %d = 0 OR source_path LIKE %s OR target_path LIKE %s ) AND ( %d = 0 OR status_code = %d ) ORDER BY updated_at DESC LIMIT %d OFFSET %d',
+					self::table_name(),
+					$has_search,
+					$like,
+					$like,
+					$has_status,
+					$status_filter,
+					$per_page,
+					( $current_page - 1 ) * $per_page
+				),
+				ARRAY_A
+			);
 		}
 		$notice    = isset( $_GET['ost_redirect_notice'] ) ? sanitize_key( wp_unslash( $_GET['ost_redirect_notice'] ) ) : '';
 		$report = get_transient( 'ost_redirect_import_' . get_current_user_id() );
@@ -319,7 +357,7 @@ final class OST_Redirect_Manager {
 		if ( false !== $yoast_report ) { delete_transient( 'ost_redirect_yoast_import_' . get_current_user_id() ); }
 		$logging_enabled = (bool) get_option( 'ost_404_logging_enabled', 0 );
 		$slug_prompt_enabled = (bool) get_option( 'ost_slug_redirect_prompt', 0 );
-		$not_found_rows = $wpdb->get_results( 'SELECT request_path, hits, first_seen, last_seen FROM ' . self::not_found_table_name() . ' ORDER BY last_seen DESC LIMIT 100', ARRAY_A );
+		$not_found_rows = $wpdb->get_results( $wpdb->prepare( 'SELECT request_path, hits, first_seen, last_seen FROM %i ORDER BY last_seen DESC LIMIT 100', self::not_found_table_name() ), ARRAY_A );
 		?>
 		<div class="wrap">
 			<h1><?php esc_html_e( 'Redirects', 'open-seo-toolkit' ); ?></h1>
@@ -333,12 +371,37 @@ final class OST_Redirect_Manager {
 			<?php if ( 'limit' === $notice ) : ?><div class="notice notice-error"><p><?php esc_html_e( 'The limit of 500 enabled regular-expression rules has been reached. Disable one before adding or enabling another.', 'open-seo-toolkit' ); ?></p></div><?php endif; ?>
 			<?php if ( 'enabled' === $notice ) : ?><div class="notice notice-success is-dismissible"><p><?php esc_html_e( 'Redirect enabled.', 'open-seo-toolkit' ); ?></p></div><?php endif; ?>
 			<?php if ( 'disabled' === $notice ) : ?><div class="notice notice-success is-dismissible"><p><?php esc_html_e( 'Redirect disabled.', 'open-seo-toolkit' ); ?></p></div><?php endif; ?>
-			<?php if ( 'bulk_deleted' === $notice ) : ?><div class="notice notice-success is-dismissible"><p><?php printf( esc_html__( '%d redirect rules deleted.', 'open-seo-toolkit' ), isset( $_GET['ost_redirect_updated'] ) ? absint( wp_unslash( $_GET['ost_redirect_updated'] ) ) : 0 ); ?></p></div><?php endif; ?>
-			<?php if ( 'bulk_enabled' === $notice ) : ?><div class="notice notice-info is-dismissible"><p><?php printf( esc_html__( '%1$d redirect rules enabled. %2$d were skipped because of redirect limits or loop protection.', 'open-seo-toolkit' ), isset( $_GET['ost_redirect_updated'] ) ? absint( wp_unslash( $_GET['ost_redirect_updated'] ) ) : 0, isset( $_GET['ost_redirect_skipped'] ) ? absint( wp_unslash( $_GET['ost_redirect_skipped'] ) ) : 0 ); ?></p></div><?php endif; ?>
-			<?php if ( 'bulk_disabled' === $notice ) : ?><div class="notice notice-success is-dismissible"><p><?php printf( esc_html__( '%d redirect rules disabled.', 'open-seo-toolkit' ), isset( $_GET['ost_redirect_updated'] ) ? absint( wp_unslash( $_GET['ost_redirect_updated'] ) ) : 0 ); ?></p></div><?php endif; ?>
-			<?php if ( 'imported' === $notice && is_array( $report ) ) : ?><div class="notice notice-info"><p><?php printf( esc_html__( 'Import finished: %1$d added, %2$d skipped, %3$d invalid.', 'open-seo-toolkit' ), absint( $report['added'] ), absint( $report['skipped'] ), absint( $report['invalid'] ) ); ?></p></div><?php endif; ?>
+			<?php if ( 'bulk_deleted' === $notice ) : ?><div class="notice notice-success is-dismissible"><p><?php printf(
+					/* translators: %d is the number of redirect rules deleted. */
+					esc_html__( '%d redirect rules deleted.', 'open-seo-toolkit' ),
+					esc_html( (string) ( isset( $_GET['ost_redirect_updated'] ) ? absint( wp_unslash( $_GET['ost_redirect_updated'] ) ) : 0 ) )
+				); ?></p></div><?php endif; ?>
+			<?php if ( 'bulk_enabled' === $notice ) : ?><div class="notice notice-info is-dismissible"><p><?php printf(
+					/* translators: %1$d is the count enabled; %2$d is the count skipped by limits or loop protection. */
+					esc_html__( '%1$d redirect rules enabled. %2$d were skipped because of redirect limits or loop protection.', 'open-seo-toolkit' ),
+					esc_html( (string) ( isset( $_GET['ost_redirect_updated'] ) ? absint( wp_unslash( $_GET['ost_redirect_updated'] ) ) : 0 ) ),
+					esc_html( (string) ( isset( $_GET['ost_redirect_skipped'] ) ? absint( wp_unslash( $_GET['ost_redirect_skipped'] ) ) : 0 ) )
+				); ?></p></div><?php endif; ?>
+			<?php if ( 'bulk_disabled' === $notice ) : ?><div class="notice notice-success is-dismissible"><p><?php printf(
+					/* translators: %d is the number of redirect rules disabled. */
+					esc_html__( '%d redirect rules disabled.', 'open-seo-toolkit' ),
+					esc_html( (string) ( isset( $_GET['ost_redirect_updated'] ) ? absint( wp_unslash( $_GET['ost_redirect_updated'] ) ) : 0 ) )
+				); ?></p></div><?php endif; ?>
+			<?php if ( 'imported' === $notice && is_array( $report ) ) : ?><div class="notice notice-info"><p><?php printf(
+					/* translators: %1$d is the count added; %2$d is the count skipped as duplicates; %3$d is the count rejected as invalid. */
+					esc_html__( 'Import finished: %1$d added, %2$d skipped, %3$d invalid.', 'open-seo-toolkit' ),
+					esc_html( (string) absint( $report['added'] ) ),
+					esc_html( (string) absint( $report['skipped'] ) ),
+					esc_html( (string) absint( $report['invalid'] ) )
+				); ?></p></div><?php endif; ?>
 			<?php if ( 'import_error' === $notice ) : ?><div class="notice notice-error"><p><?php esc_html_e( 'The CSV file could not be read. Use the Rejima SEO redirect CSV format and try again.', 'open-seo-toolkit' ); ?></p></div><?php endif; ?>
-			<?php if ( 'yoast_imported' === $notice && is_array( $yoast_report ) ) : ?><div class="notice notice-info"><p><?php printf( esc_html__( 'Yoast redirect import finished: %1$d added as disabled rules for review, %2$d duplicates skipped, %3$d invalid rules skipped.', 'open-seo-toolkit' ), absint( $yoast_report['added'] ), absint( $yoast_report['skipped'] ), absint( $yoast_report['invalid'] ) ); ?></p></div><?php endif; ?>
+			<?php if ( 'yoast_imported' === $notice && is_array( $yoast_report ) ) : ?><div class="notice notice-info"><p><?php printf(
+					/* translators: %1$d is the count added as disabled rules; %2$d is the duplicate count; %3$d is the invalid rule count. */
+					esc_html__( 'Yoast redirect import finished: %1$d added as disabled rules for review, %2$d duplicates skipped, %3$d invalid rules skipped.', 'open-seo-toolkit' ),
+					esc_html( (string) absint( $yoast_report['added'] ) ),
+					esc_html( (string) absint( $yoast_report['skipped'] ) ),
+					esc_html( (string) absint( $yoast_report['invalid'] ) )
+				); ?></p></div><?php endif; ?>
 			<?php if ( 'yoast_empty' === $notice ) : ?><div class="notice notice-warning"><p><?php esc_html_e( 'No supported Yoast redirect data was found in the local options.', 'open-seo-toolkit' ); ?></p></div><?php endif; ?>
 			<?php if ( '404_settings_saved' === $notice ) : ?><div class="notice notice-success is-dismissible"><p><?php esc_html_e( '404 logging settings saved.', 'open-seo-toolkit' ); ?></p></div><?php endif; ?>
 			<?php if ( '404_log_cleared' === $notice ) : ?><div class="notice notice-success is-dismissible"><p><?php esc_html_e( 'The 404 log was cleared.', 'open-seo-toolkit' ); ?></p></div><?php endif; ?>
@@ -378,7 +441,11 @@ final class OST_Redirect_Manager {
 						<tr><td><code><?php echo esc_html( $row['request_path'] ); ?></code></td><td><?php echo esc_html( number_format_i18n( (int) $row['hits'] ) ); ?></td><td><?php echo esc_html( $row['first_seen'] ); ?></td><td><?php echo esc_html( $row['last_seen'] ); ?></td><td><form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>"><input type="hidden" name="action" value="<?php echo esc_attr( self::ADD_ACTION ); ?>"><input type="hidden" name="source_path" value="<?php echo esc_attr( $row['request_path'] ); ?>"><input type="hidden" name="status_code" value="301"><input type="hidden" name="preserve_query" value="0"><input type="hidden" name="is_regex" value="0"><?php wp_nonce_field( self::ADD_ACTION ); ?><label class="screen-reader-text" for="ost-404-target-<?php echo esc_attr( substr( hash( 'sha256', $row['request_path'] ), 0, 12 ) ); ?>"><?php esc_html_e( 'Destination path', 'open-seo-toolkit' ); ?></label><input id="ost-404-target-<?php echo esc_attr( substr( hash( 'sha256', $row['request_path'] ), 0, 12 ) ); ?>" name="target_path" type="text" placeholder="/destination/" required><button class="button button-secondary" type="submit"><?php esc_html_e( 'Add 301', 'open-seo-toolkit' ); ?></button></form></td></tr>
 					<?php endforeach; ?>
 					</tbody></table>
-					<p class="description"><?php printf( esc_html__( 'Showing the %d most recently seen paths. Entries expire after 30 days without another hit, and the log retains at most 500 distinct paths.', 'open-seo-toolkit' ), count( $not_found_rows ) ); ?></p>
+					<p class="description"><?php printf(
+					/* translators: %d is the number of recently seen 404 paths displayed. */
+					esc_html__( 'Showing the %d most recently seen paths. Entries expire after 30 days without another hit, and the log retains at most 500 distinct paths.', 'open-seo-toolkit' ),
+					esc_html( (string) count( $not_found_rows ) )
+				); ?></p>
 			<?php else : ?>
 				<p><?php esc_html_e( 'No 404 paths have been recorded.', 'open-seo-toolkit' ); ?></p>
 			<?php endif; ?>
@@ -421,7 +488,13 @@ final class OST_Redirect_Manager {
 					<tbody>
 					<?php foreach ( $redirects as $redirect ) : ?>
 						<tr>
-							<td><input type="checkbox" form="ost-bulk-redirects" name="redirect_ids[]" value="<?php echo esc_attr( (string) $redirect['id'] ); ?>" aria-label="<?php echo esc_attr( sprintf( __( 'Select redirect from %s', 'open-seo-toolkit' ), $redirect['source_path'] ) ); ?>"></td>
+							<td><input type="checkbox" form="ost-bulk-redirects" name="redirect_ids[]" value="<?php echo esc_attr( (string) $redirect['id'] ); ?>" aria-label="<?php echo esc_attr(
+								sprintf(
+									/* translators: %s is the redirect source path. */
+									__( 'Select redirect from %s', 'open-seo-toolkit' ),
+									$redirect['source_path']
+								)
+							); ?>"></td>
 							<td><code><?php echo esc_html( $redirect['source_path'] ); ?></code></td>
 							<td><?php echo '' === $redirect['target_path'] ? '&mdash;' : '<code>' . esc_html( $redirect['target_path'] ) . '</code>'; // Escaped path; em dash is static. ?></td>
 							<td><?php echo esc_html( (string) $redirect['status_code'] ); ?><?php if ( ! $redirect['enabled'] ) : ?> <span class="description"><?php esc_html_e( '(disabled)', 'open-seo-toolkit' ); ?></span><?php endif; ?></td>
@@ -434,8 +507,18 @@ final class OST_Redirect_Manager {
 					<?php endforeach; ?>
 					</tbody>
 				</table>
-				<p class="description"><?php printf( esc_html__( 'Showing %1$d of %2$d rules. Redirects are checked on front-end requests only.', 'open-seo-toolkit' ), count( $redirects ), $total ); ?></p>
-				<?php if ( $total_pages > 1 ) : ?><p class="tablenav-pages"><?php if ( $current_page > 1 ) : ?><a class="button" href="<?php echo esc_url( add_query_arg( array( 'page' => 'ost-redirects', 'redirect_search' => $search, 'redirect_status' => $status_filter, 'redirect_page' => $current_page - 1 ), admin_url( 'admin.php' ) ) ); ?>"><?php esc_html_e( 'Previous', 'open-seo-toolkit' ); ?></a><?php endif; ?> <span><?php printf( esc_html__( 'Page %1$d of %2$d', 'open-seo-toolkit' ), $current_page, $total_pages ); ?></span> <?php if ( $current_page < $total_pages ) : ?><a class="button" href="<?php echo esc_url( add_query_arg( array( 'page' => 'ost-redirects', 'redirect_search' => $search, 'redirect_status' => $status_filter, 'redirect_page' => $current_page + 1 ), admin_url( 'admin.php' ) ) ); ?>"><?php esc_html_e( 'Next', 'open-seo-toolkit' ); ?></a><?php endif; ?></p><?php endif; ?>
+				<p class="description"><?php printf(
+					/* translators: %1$d is the number of rules shown; %2$d is the total number of matching rules. */
+					esc_html__( 'Showing %1$d of %2$d rules. Redirects are checked on front-end requests only.', 'open-seo-toolkit' ),
+					esc_html( (string) count( $redirects ) ),
+					esc_html( (string) absint( $total ) )
+				); ?></p>
+				<?php if ( $total_pages > 1 ) : ?><p class="tablenav-pages"><?php if ( $current_page > 1 ) : ?><a class="button" href="<?php echo esc_url( add_query_arg( array( 'page' => 'ost-redirects', 'redirect_search' => $search, 'redirect_status' => $status_filter, 'redirect_page' => $current_page - 1 ), admin_url( 'admin.php' ) ) ); ?>"><?php esc_html_e( 'Previous', 'open-seo-toolkit' ); ?></a><?php endif; ?> <span><?php printf(
+							/* translators: %1$d is the current results page; %2$d is the total number of results pages. */
+							esc_html__( 'Page %1$d of %2$d', 'open-seo-toolkit' ),
+							esc_html( (string) absint( $current_page ) ),
+							esc_html( (string) absint( $total_pages ) )
+						); ?></span> <?php if ( $current_page < $total_pages ) : ?><a class="button" href="<?php echo esc_url( add_query_arg( array( 'page' => 'ost-redirects', 'redirect_search' => $search, 'redirect_status' => $status_filter, 'redirect_page' => $current_page + 1 ), admin_url( 'admin.php' ) ) ); ?>"><?php esc_html_e( 'Next', 'open-seo-toolkit' ); ?></a><?php endif; ?></p><?php endif; ?>
 			<?php endif; ?>
 			<h2><?php esc_html_e( 'Import and export', 'open-seo-toolkit' ); ?></h2>
 			<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" style="display:inline-block;margin-right:12px">
@@ -486,7 +569,7 @@ final class OST_Redirect_Manager {
 		if ( ! $is_regex && $enabled && $target && self::would_loop( $source, $target ) ) { return 'loop'; }
 
 		global $wpdb;
-		if ( $is_regex && $enabled && (int) $wpdb->get_var( 'SELECT COUNT(*) FROM ' . self::table_name() . ' WHERE enabled = 1 AND is_regex = 1' ) >= self::MAX_ENABLED_REGEX_RULES ) { return 'limit'; }
+		if ( $is_regex && $enabled && (int) $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(*) FROM %i WHERE enabled = 1 AND is_regex = 1', self::table_name() ) ) >= self::MAX_ENABLED_REGEX_RULES ) { return 'limit'; }
 		$now = current_time( 'mysql', true );
 		$insert = $wpdb->insert(
 			self::table_name(),
@@ -502,14 +585,16 @@ final class OST_Redirect_Manager {
 		nocache_headers();
 		header( 'Content-Type: text/csv; charset=utf-8' );
 		header( 'Content-Disposition: attachment; filename="open-seo-redirects.csv"' );
+		// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fopen -- php://output is the CSV download response stream.
 		$output = fopen( 'php://output', 'w' );
 		fputcsv( $output, array( 'source_path', 'target_path', 'status_code', 'enabled', 'preserve_query', 'is_regex' ) );
 		$offset = 0;
 		do {
-			$redirects = $wpdb->get_results( $wpdb->prepare( 'SELECT source_path, target_path, status_code, enabled, preserve_query, is_regex FROM ' . self::table_name() . ' ORDER BY id ASC LIMIT %d OFFSET %d', 500, $offset ), ARRAY_A );
+			$redirects = $wpdb->get_results( $wpdb->prepare( 'SELECT source_path, target_path, status_code, enabled, preserve_query, is_regex FROM %i ORDER BY id ASC LIMIT %d OFFSET %d', self::table_name(), 500, $offset ), ARRAY_A );
 			foreach ( $redirects as $redirect ) { fputcsv( $output, array( $redirect['source_path'], $redirect['target_path'], (int) $redirect['status_code'], (int) $redirect['enabled'], (int) $redirect['preserve_query'], (int) $redirect['is_regex'] ) ); }
 			$offset += count( $redirects );
 		} while ( count( $redirects ) === 500 );
+		// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fclose -- Closes the php://output CSV response stream.
 		fclose( $output );
 		exit;
 	}
@@ -520,13 +605,22 @@ final class OST_Redirect_Manager {
 			self::redirect_to_page( 'import_error' );
 		}
 
+		// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fopen -- Reads the temporary file from a verified WordPress upload.
 		$handle = fopen( $_FILES['redirect_csv']['tmp_name'], 'rb' );
 		if ( false === $handle ) { self::redirect_to_page( 'import_error' ); }
 		$headers = fgetcsv( $handle, 4096, ',' );
-		if ( ! is_array( $headers ) ) { fclose( $handle ); self::redirect_to_page( 'import_error' ); }
+		if ( ! is_array( $headers ) ) {
+			// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fclose -- Closes the verified uploaded CSV after a parse error.
+			fclose( $handle );
+			self::redirect_to_page( 'import_error' );
+		}
 		$headers[0] = isset( $headers[0] ) ? preg_replace( '/^\xEF\xBB\xBF/', '', $headers[0] ) : '';
 		$columns = array_flip( array_map( 'sanitize_key', $headers ) );
-		if ( ! isset( $columns['source_path'], $columns['target_path'], $columns['status_code'] ) ) { fclose( $handle ); self::redirect_to_page( 'import_error' ); }
+		if ( ! isset( $columns['source_path'], $columns['target_path'], $columns['status_code'] ) ) {
+			// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fclose -- Closes the verified uploaded CSV after a header validation failure.
+			fclose( $handle );
+			self::redirect_to_page( 'import_error' );
+		}
 
 		$report = array( 'added' => 0, 'skipped' => 0, 'invalid' => 0 );
 		$row_count = 0;
@@ -549,6 +643,7 @@ final class OST_Redirect_Manager {
 			else { ++$report['invalid']; }
 		}
 		if ( $row_count >= 1000 && false !== fgetcsv( $handle, 4096, ',' ) ) { ++$report['invalid']; }
+		// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fclose -- Closes the verified uploaded CSV stream.
 		fclose( $handle );
 		set_transient( 'ost_redirect_import_' . get_current_user_id(), $report, MINUTE_IN_SECONDS );
 		self::redirect_to_page( 'imported' );
@@ -675,14 +770,14 @@ final class OST_Redirect_Manager {
 	public static function clear_404_log() {
 		self::require_admin_action( self::CLEAR_404_LOG_ACTION );
 		global $wpdb;
-		$wpdb->query( 'DELETE FROM ' . self::not_found_table_name() );
+		$wpdb->query( $wpdb->prepare( 'DELETE FROM %i', self::not_found_table_name() ) );
 		if ( ! get_option( 'ost_404_logging_enabled', 0 ) ) { wp_clear_scheduled_hook( 'ost_cleanup_404_log' ); }
 		self::redirect_to_page( '404_log_cleared' );
 	}
 
 	private static function has_not_found_rows() {
 		global $wpdb;
-		return (bool) $wpdb->get_var( 'SELECT id FROM ' . self::not_found_table_name() . ' LIMIT 1' );
+		return (bool) $wpdb->get_var( $wpdb->prepare( 'SELECT id FROM %i LIMIT 1', self::not_found_table_name() ) );
 	}
 
 	public static function cleanup_expired_not_found_log() {
@@ -700,7 +795,7 @@ final class OST_Redirect_Manager {
 		if ( get_transient( 'ost_404_log_cleanup' ) ) { return; }
 		global $wpdb;
 		$cutoff = gmdate( 'Y-m-d H:i:s', time() - self::NOT_FOUND_RETENTION_DAYS * DAY_IN_SECONDS );
-		$wpdb->query( $wpdb->prepare( 'DELETE FROM ' . self::not_found_table_name() . ' WHERE last_seen < %s', $cutoff ) );
+		$wpdb->query( $wpdb->prepare( 'DELETE FROM %i WHERE last_seen < %s', self::not_found_table_name(), $cutoff ) );
 		set_transient( 'ost_404_log_cleanup', 1, DAY_IN_SECONDS );
 	}
 
@@ -718,10 +813,10 @@ final class OST_Redirect_Manager {
 		$table = self::not_found_table_name();
 		$hash = hash( 'sha256', $path );
 		$now = current_time( 'mysql', true );
-		$wpdb->query( $wpdb->prepare( "INSERT INTO {$table} (path_hash, request_path, hits, first_seen, last_seen) VALUES (%s, %s, 1, %s, %s) ON DUPLICATE KEY UPDATE hits = hits + 1, last_seen = %s", $hash, $path, $now, $now, $now ) );
-		$count = (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$table}" );
+		$wpdb->query( $wpdb->prepare( 'INSERT INTO %i (path_hash, request_path, hits, first_seen, last_seen) VALUES (%s, %s, 1, %s, %s) ON DUPLICATE KEY UPDATE hits = hits + 1, last_seen = %s', $table, $hash, $path, $now, $now, $now ) );
+		$count = (int) $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(*) FROM %i', $table ) );
 		$overflow = max( 0, $count - self::MAX_404_PATHS );
-		if ( $overflow ) { $wpdb->query( $wpdb->prepare( "DELETE FROM {$table} ORDER BY last_seen ASC, id ASC LIMIT %d", $overflow ) ); }
+		if ( $overflow ) { $wpdb->query( $wpdb->prepare( 'DELETE FROM %i ORDER BY last_seen ASC, id ASC LIMIT %d', $table, $overflow ) ); }
 	}
 
 	private static function require_admin_action( $action ) {
@@ -797,11 +892,11 @@ final class OST_Redirect_Manager {
 	private static function find_redirect_for_path( $path ) {
 		global $wpdb;
 		$exact = $wpdb->get_row(
-			$wpdb->prepare( 'SELECT id, source_path, target_path, status_code, preserve_query, is_regex FROM ' . self::table_name() . ' WHERE source_hash = %s AND source_path = %s AND enabled = 1 AND is_regex = 0 LIMIT 1', hash( 'sha256', $path ), $path ),
+			$wpdb->prepare( 'SELECT id, source_path, target_path, status_code, preserve_query, is_regex FROM %i WHERE source_hash = %s AND source_path = %s AND enabled = 1 AND is_regex = 0 LIMIT 1', self::table_name(), hash( 'sha256', $path ), $path ),
 			ARRAY_A
 		);
 		if ( $exact ) { $exact['resolved_target'] = $exact['target_path']; return $exact; }
-		$regexes = $wpdb->get_results( 'SELECT id, source_path, target_path, status_code, preserve_query, is_regex FROM ' . self::table_name() . ' WHERE enabled = 1 AND is_regex = 1 ORDER BY id ASC LIMIT 500', ARRAY_A );
+		$regexes = $wpdb->get_results( $wpdb->prepare( 'SELECT id, source_path, target_path, status_code, preserve_query, is_regex FROM %i WHERE enabled = 1 AND is_regex = 1 ORDER BY id ASC LIMIT 500', self::table_name() ), ARRAY_A );
 		foreach ( $regexes as $regex ) {
 			$matches = array();
 			if ( 1 !== @preg_match( self::compiled_regex( $regex['source_path'] ), $path, $matches ) ) { continue; }
@@ -851,7 +946,7 @@ final class OST_Redirect_Manager {
 		}
 		if ( get_option( 'ost_slug_redirect_prompt', 0 ) ) {
 			global $wpdb;
-			$existing_source = $wpdb->get_var( $wpdb->prepare( 'SELECT id FROM ' . self::table_name() . ' WHERE source_hash = %s AND source_path = %s AND is_regex = 0 LIMIT 1', hash( 'sha256', $source ), $source ) );
+			$existing_source = $wpdb->get_var( $wpdb->prepare( 'SELECT id FROM %i WHERE source_hash = %s AND source_path = %s AND is_regex = 0 LIMIT 1', self::table_name(), hash( 'sha256', $source ), $source ) );
 			if ( ! $existing_source ) { self::queue_pending_slug_redirect( $post_id, $source, $target, get_the_title( $post_after ) ); }
 			return;
 		}
@@ -879,10 +974,11 @@ final class OST_Redirect_Manager {
 			return;
 		}
 
-		$status = (int) $redirect['status_code'];
-		$wpdb->query( $wpdb->prepare( 'UPDATE ' . self::table_name() . ' SET hits = hits + 1, last_hit = %s WHERE id = %d', current_time( 'mysql', true ), (int) $redirect['id'] ) );
+		$status = absint( $redirect['status_code'] );
+		$wpdb->query( $wpdb->prepare( 'UPDATE %i SET hits = hits + 1, last_hit = %s WHERE id = %d', self::table_name(), current_time( 'mysql', true ), (int) $redirect['id'] ) );
 		if ( in_array( $status, array( 410, 451 ), true ) ) {
-			wp_die( esc_html__( 'This URL is no longer available.', 'open-seo-toolkit' ), esc_html__( 'Content unavailable', 'open-seo-toolkit' ), array( 'response' => $status, 'back_link' => false ) );
+			// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- The validated status is wp_die() response metadata, not output content.
+			wp_die( esc_html__( 'This URL is no longer available.', 'open-seo-toolkit' ), esc_html__( 'Content unavailable', 'open-seo-toolkit' ), array( 'response' => absint( $status ), 'back_link' => false ) );
 		}
 
 		if ( ! $redirect['resolved_target'] || self::would_loop( $source, $redirect['resolved_target'] ) ) { return; }
