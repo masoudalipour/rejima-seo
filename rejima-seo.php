@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Rejima SEO
  * Description: A free, privacy-friendly SEO toolkit with metadata, sitemaps, redirects, and WooCommerce schema.
- * Version: 0.45.0
+ * Version: 0.46.0
  * Requires at least: 6.4
  * Requires PHP: 7.4
  * License: GPL-2.0-or-later
@@ -23,11 +23,12 @@ require_once __DIR__ . '/includes/class-rejima-seo-schema-builder.php';
 require_once __DIR__ . '/includes/class-rejima-seo-archive-robots.php';
 
 final class Rejima_SEO {
-	const VERSION = '0.45.0';
+	const VERSION = '0.46.0';
 	const META_TITLE = '_ost_seo_title';
 	const META_DESCRIPTION = '_ost_meta_description';
 	const META_CANONICAL = '_ost_canonical_url';
 	const IMPORT_ACTION = 'ost_import_metadata';
+	const TEMPLATE_TOKEN_PATTERN = '/%%[a-z0-9_.:-]+%%/i';
 	const REFRESH_ACTION = 'ost_refresh_rewrite_rules';
 	const AI_ACTION = 'ost_generate_ai_meta';
 	const AI_ALT_ACTION = 'ost_generate_ai_alt';
@@ -92,7 +93,7 @@ final class Rejima_SEO {
 
 	public static function register_meta() {
 		foreach ( array( self::META_TITLE, self::META_DESCRIPTION, self::META_CANONICAL ) as $key ) {
-			register_post_meta( '', $key, array( 'type' => 'string', 'single' => true, 'show_in_rest' => true, 'sanitize_callback' => $key === self::META_CANONICAL ? 'esc_url_raw' : 'sanitize_text_field', 'auth_callback' => function( $allowed, $meta_key, $post_id ) { return current_user_can( 'edit_post', $post_id ); } ) );
+			register_post_meta( '', $key, array( 'type' => 'string', 'single' => true, 'show_in_rest' => true, 'sanitize_callback' => $key === self::META_CANONICAL ? 'esc_url_raw' : array( __CLASS__, 'sanitize_template' ), 'auth_callback' => function( $allowed, $meta_key, $post_id ) { return current_user_can( 'edit_post', $post_id ); } ) );
 		}
 		register_post_meta( '', '_ost_focus_keyphrase', array( 'type' => 'string', 'single' => true, 'show_in_rest' => true, 'sanitize_callback' => 'sanitize_text_field', 'auth_callback' => function( $allowed, $meta_key, $post_id ) { return current_user_can( 'edit_post', $post_id ); } ) );
 		foreach ( array( '_ost_related_keyphrases' => 4, '_ost_keyphrase_synonyms' => 10, '_ost_keyphrase_forms' => 10 ) as $meta_key => $limit ) {
@@ -107,7 +108,7 @@ final class Rejima_SEO {
 		foreach ( get_taxonomies( array( 'public' => true ), 'names' ) as $taxonomy ) {
 			foreach ( array( self::META_TITLE, self::META_DESCRIPTION, self::META_CANONICAL, '_ost_noindex', '_ost_nofollow', '_ost_og_title', '_ost_og_description', '_ost_og_image', '_ost_twitter_title', '_ost_twitter_description', '_ost_twitter_image' ) as $key ) {
 				$type = in_array( $key, array( '_ost_noindex', '_ost_nofollow' ), true ) ? 'integer' : 'string';
-				register_term_meta( $taxonomy, $key, array( 'type' => $type, 'single' => true, 'show_in_rest' => true, 'sanitize_callback' => in_array( $key, array( '_ost_noindex', '_ost_nofollow' ), true ) ? function( $value ) { return is_scalar( $value ) && 1 === absint( $value ) ? 1 : 0; } : ( in_array( $key, array( self::META_CANONICAL, '_ost_og_image', '_ost_twitter_image' ), true ) ? 'esc_url_raw' : 'sanitize_text_field' ), 'auth_callback' => function( $allowed, $meta_key, $term_id ) { return current_user_can( 'edit_term', $term_id ); } ) );
+				register_term_meta( $taxonomy, $key, array( 'type' => $type, 'single' => true, 'show_in_rest' => true, 'sanitize_callback' => in_array( $key, array( '_ost_noindex', '_ost_nofollow' ), true ) ? function( $value ) { return is_scalar( $value ) && 1 === absint( $value ) ? 1 : 0; } : ( in_array( $key, array( self::META_CANONICAL, '_ost_og_image', '_ost_twitter_image' ), true ) ? 'esc_url_raw' : array( __CLASS__, 'sanitize_template' ) ), 'auth_callback' => function( $allowed, $meta_key, $term_id ) { return current_user_can( 'edit_term', $term_id ); } ) );
 			}
 		}
 	}
@@ -228,7 +229,7 @@ final class Rejima_SEO {
 			if ( ! isset( $_POST[ $key ] ) || ! is_scalar( $_POST[ $key ] ) ) { continue; }
 			$value = wp_unslash( $_POST[ $key ] );
 			if ( in_array( $key, array( '_ost_noindex', '_ost_nofollow' ), true ) ) { $value = '1' === (string) $value ? '1' : ''; }
-			else { $value = in_array( $key, array( self::META_CANONICAL, '_ost_og_image', '_ost_twitter_image' ), true ) ? esc_url_raw( $value ) : sanitize_text_field( $value ); }
+			else { $value = in_array( $key, array( self::META_CANONICAL, '_ost_og_image', '_ost_twitter_image' ), true ) ? esc_url_raw( $value ) : self::sanitize_template( $value ); }
 			if ( '' === $value ) { delete_term_meta( $term_id, $key ); } else { update_term_meta( $term_id, $key, $value ); }
 		}
 	}
@@ -279,7 +280,7 @@ final class Rejima_SEO {
 		foreach ( $defaults as $group => $group_defaults ) {
 			foreach ( $group_defaults as $key => $default_value ) {
 				if ( isset( $posted_templates[ $group ][ $key ] ) && is_scalar( $posted_templates[ $group ][ $key ] ) ) {
-					$templates[ $group ][ $key ] = sanitize_text_field( $posted_templates[ $group ][ $key ] );
+					$templates[ $group ][ $key ] = self::sanitize_template( $posted_templates[ $group ][ $key ] );
 				}
 			}
 		}
@@ -356,6 +357,7 @@ final class Rejima_SEO {
 			'search' => '%%searchphrase%% %%sep%% %%sitename%%',
 			'author' => '%%author%% %%sep%% %%sitename%%',
 			'date' => '%%date%% %%sep%% %%sitename%%',
+			'404' => '',
 		);
 		$description = array(
 			'front' => '%%description%%',
@@ -364,11 +366,16 @@ final class Rejima_SEO {
 			'search' => '',
 			'author' => '',
 			'date' => '',
+			'404' => '',
 		);
 		foreach ( get_post_types( array( 'public' => true ), 'objects' ) as $post_type ) {
 			if ( 'attachment' === $post_type->name ) { continue; }
 			$title[ $post_type->name ] = '%%title%% %%sep%% %%sitename%%';
 			$description[ $post_type->name ] = '%%excerpt%%';
+			if ( $post_type->has_archive ) {
+				$title[ 'archive:' . $post_type->name ] = '';
+				$description[ 'archive:' . $post_type->name ] = '';
+			}
 		}
 		foreach ( get_taxonomies( array( 'public' => true, 'publicly_queryable' => true ), 'objects' ) as $taxonomy ) {
 			$template_key = 'taxonomy_' . $taxonomy->name;
@@ -417,7 +424,7 @@ final class Rejima_SEO {
 		foreach ( $defaults as $group => $group_defaults ) {
 			if ( isset( $saved[ $group ] ) && is_array( $saved[ $group ] ) ) {
 				foreach ( array_intersect_key( $saved[ $group ], $group_defaults ) as $key => $value ) {
-					if ( is_scalar( $value ) ) { $settings['templates'][ $group ][ $key ] = sanitize_text_field( (string) $value ); }
+					if ( is_scalar( $value ) ) { $settings['templates'][ $group ][ $key ] = self::sanitize_template( $value ); }
 				}
 			}
 		}
@@ -435,9 +442,31 @@ final class Rejima_SEO {
 		return implode( ',', $ids );
 	}
 
-	private static function apply_template( $template, $context, $settings ) {
-		$replacements = array(
+	public static function sanitize_template( $value ) {
+		if ( ! is_scalar( $value ) ) {
+			return '';
+		}
+		$value = (string) $value;
+		if ( ! preg_match_all( self::TEMPLATE_TOKEN_PATTERN, $value, $matches ) ) {
+			return sanitize_text_field( $value );
+		}
+		// WordPress treats the first two hexadecimal letters in tokens like %%date%% as URL escapes.
+		$prefix = 'REJIMASEOTOKEN';
+		if ( false !== strpos( $value, $prefix ) ) {
+			$prefix .= wp_generate_uuid4();
+		}
+		$placeholders = array();
+		foreach ( array_unique( $matches[0] ) as $index => $token ) {
+			$placeholders[ $token ] = $prefix . $index . '_';
+		}
+		return strtr( sanitize_text_field( strtr( $value, $placeholders ) ), array_flip( $placeholders ) );
+	}
+
+	private static function template_replacements( $context, $settings ) {
+		return array(
 			'%%title%%' => $context['title'] ?? '',
+			'%%pt_single%%' => $context['post_type']->labels->singular_name ?? '',
+			'%%pt_plural%%' => $context['post_type']->labels->name ?? '',
 			'%%sitename%%' => get_bloginfo( 'name' ),
 			'%%site_title%%' => $settings['site_title'] ? $settings['site_title'] : get_bloginfo( 'name' ),
 			'%%tagline%%' => get_bloginfo( 'description' ),
@@ -472,22 +501,32 @@ final class Rejima_SEO {
 				max( 1, absint( get_query_var( 'paged' ) ) )
 			) : '',
 		);
-		$value = strtr( (string) $template, $replacements );
+	}
+
+	private static function apply_template( $template, $context, $settings ) {
+		$value = strtr( (string) $template, self::template_replacements( $context, $settings ) );
 		$value = preg_replace( '/\\s+/u', ' ', wp_strip_all_tags( $value ) );
 		return trim( is_string( $value ) ? $value : '' );
 	}
 
 	private static function render_template_settings( $templates ) {
-		$labels = array( 'front' => __( 'Front page', 'rejima-seo' ), 'archive' => __( 'Archives', 'rejima-seo' ), 'taxonomy' => __( 'Taxonomy archives', 'rejima-seo' ), 'search' => __( 'Search results', 'rejima-seo' ), 'author' => __( 'Author archives', 'rejima-seo' ), 'date' => __( 'Date archives', 'rejima-seo' ) );
+		$labels = array( 'front' => __( 'Front page', 'rejima-seo' ), 'archive' => __( 'Archives', 'rejima-seo' ), 'taxonomy' => __( 'Taxonomy archives', 'rejima-seo' ), 'search' => __( 'Search results', 'rejima-seo' ), 'author' => __( 'Author archives', 'rejima-seo' ), 'date' => __( 'Date archives', 'rejima-seo' ), '404' => __( '404 page', 'rejima-seo' ) );
 		foreach ( $templates['title'] as $key => $value ) {
 			if ( ! isset( $labels[ $key ] ) ) {
-				if ( 0 === strpos( $key, 'taxonomy_' ) ) {
+				if ( 0 === strpos( (string) $key, 'taxonomy_' ) ) {
 					$taxonomy = get_taxonomy( substr( $key, 9 ) );
 					$labels[ $key ] = $taxonomy ? sprintf(
 							/* translators: %s is the registered taxonomy name. */
 							__( '%s archive', 'rejima-seo' ),
 							sanitize_text_field( $taxonomy->labels->name )
 						) : $key;
+				} elseif ( 0 === strpos( (string) $key, 'archive:' ) ) {
+					$post_type = get_post_type_object( substr( $key, 8 ) );
+					$labels[ $key ] = $post_type ? sprintf(
+						/* translators: %s is the registered post type name. */
+						__( '%s archive', 'rejima-seo' ),
+						$post_type->labels->name
+					) : $key;
 				} else {
 					$post_type = get_post_type_object( $key );
 					$labels[ $key ] = $post_type ? $post_type->labels->name : $key;
@@ -496,15 +535,15 @@ final class Rejima_SEO {
 		}
 		?>
 		<h2><?php esc_html_e( 'SEO title templates', 'rejima-seo' ); ?></h2>
-		<p><?php esc_html_e( 'Available tokens: %%title%%, %%sitename%%, %%site_title%%, %%tagline%%, %%sep%%, %%excerpt%%, %%term_title%%, %%term_description%%, %%searchphrase%%, %%author%%, %%date%%, %%page%%, %%product_price%%, %%product_sku%%, %%product_brand%%, %%product_category%%.', 'rejima-seo' ); ?></p>
+		<p><?php esc_html_e( 'Available tokens: %%title%%, %%sitename%%, %%site_title%%, %%tagline%%, %%sep%%, %%excerpt%%, %%term_title%%, %%term_description%%, %%searchphrase%%, %%author%%, %%date%%, %%page%%, %%pt_single%%, %%pt_plural%%, %%product_price%%, %%product_sku%%, %%product_brand%%, %%product_category%%.', 'rejima-seo' ); ?></p>
 		<table class="form-table"><tbody>
-		<?php foreach ( $templates['title'] as $key => $value ) : $id = 'ost-title-template-' . sanitize_key( $key ); ?>
+		<?php foreach ( $templates['title'] as $key => $value ) : $id = 'ost-title-template-' . sanitize_key( str_replace( ':', '-', $key ) ); ?>
 			<tr><th scope="row"><label for="<?php echo esc_attr( $id ); ?>"><?php echo esc_html( $labels[ $key ] ); ?></label></th><td><input class="large-text" id="<?php echo esc_attr( $id ); ?>" name="ost_settings[templates][title][<?php echo esc_attr( $key ); ?>]" value="<?php echo esc_attr( $value ); ?>"></td></tr>
 		<?php endforeach; ?>
 		</tbody></table>
 		<h2><?php esc_html_e( 'Meta description templates', 'rejima-seo' ); ?></h2>
 		<table class="form-table"><tbody>
-		<?php foreach ( $templates['description'] as $key => $value ) : $id = 'ost-description-template-' . sanitize_key( $key ); ?>
+		<?php foreach ( $templates['description'] as $key => $value ) : $id = 'ost-description-template-' . sanitize_key( str_replace( ':', '-', $key ) ); ?>
 			<tr><th scope="row"><label for="<?php echo esc_attr( $id ); ?>"><?php echo esc_html( $labels[ $key ] ); ?></label></th><td><textarea class="large-text" rows="2" id="<?php echo esc_attr( $id ); ?>" name="ost_settings[templates][description][<?php echo esc_attr( $key ); ?>]"><?php echo esc_textarea( $value ); ?></textarea></td></tr>
 		<?php endforeach; ?>
 		</tbody></table>
@@ -893,7 +932,7 @@ final class Rejima_SEO {
 			if ( ! is_scalar( $value ) ) { continue; }
 			if ( in_array( $key, array( '_ost_noindex', '_ost_nofollow', '_ost_cornerstone', Rejima_SEO_News::EXCLUDE_META ), true ) ) { $value = '1' === (string) $value ? '1' : ''; }
 			elseif ( in_array( $key, array( '_ost_keyphrase_forms', '_ost_related_keyphrases', '_ost_keyphrase_synonyms' ), true ) ) { $value = self::sanitize_phrase_list( $value, '_ost_related_keyphrases' === $key ? 4 : 10 ); }
-			else { $value = in_array( $key, array( self::META_CANONICAL, '_ost_og_image', '_ost_twitter_image' ), true ) ? esc_url_raw( $value ) : sanitize_text_field( $value ); }
+			else { $value = in_array( $key, array( self::META_CANONICAL, '_ost_og_image', '_ost_twitter_image' ), true ) ? esc_url_raw( $value ) : self::sanitize_template( $value ); }
 			if ( '' === $value ) { delete_post_meta( $post_id, $key ); } else { update_post_meta( $post_id, $key, $value ); }
 		}
 		delete_transient( self::ai_draft_key( $post_id ) );
@@ -1093,6 +1132,7 @@ final class Rejima_SEO {
 		$context = array( 'title' => '', 'description' => '', 'term_title' => '', 'term_description' => '', 'author' => '', 'date' => '', 'modified' => '', 'url' => '', 'focuskw' => '', 'product_price' => '', 'product_sku' => '', 'product_brand' => '', 'product_category' => '' );
 		if ( $post_id ) {
 			$template_key = get_post_type( $post_id );
+			$context['post_type'] = get_post_type_object( $template_key );
 			$context['title'] = get_the_title( $post_id );
 			$context['description'] = get_the_excerpt( $post_id );
 			$context['author'] = get_the_author_meta( 'display_name', (int) get_post_field( 'post_author', $post_id ) );
@@ -1142,9 +1182,16 @@ final class Rejima_SEO {
 			$template_key = 'date';
 			$context['date'] = get_the_archive_title();
 			$context['title'] = $context['date'];
+		} elseif ( is_post_type_archive() ) {
+			$post_type = get_queried_object();
+			if ( $post_type instanceof WP_Post_Type ) {
+				$template_key = 'archive:' . $post_type->name;
+				$context['post_type'] = $post_type;
+			}
+			$context['title'] = post_type_archive_title( '', false );
 		} else {
-			$context['title'] = is_post_type_archive() ? post_type_archive_title( '', false ) : get_the_archive_title();
-			if ( ! $context['title'] ) { $context['title'] = wp_get_document_title(); }
+			$template_key = is_404() ? '404' : 'archive';
+			$context['title'] = get_the_archive_title();
 		}
 		if ( ! $context['url'] ) { $context['url'] = self::current_url(); }
 
@@ -1152,8 +1199,11 @@ final class Rejima_SEO {
 		if ( $title ) { $title = self::apply_template( $title, $context, $settings ); }
 		else {
 			$template = $settings['templates']['title'][ $template_key ] ?? $settings['templates']['title']['archive'];
+			if ( '' === $template && ( '404' === $template_key || is_post_type_archive() ) ) {
+				$template = $settings['templates']['title']['archive'];
+			}
 			$title = self::apply_template( $template, $context, $settings );
-			if ( ! $title ) { $title = wp_get_document_title(); }
+			if ( ! $title ) { $title = self::core_document_title(); }
 		}
 		$description = $post_id ? get_post_meta( $post_id, self::META_DESCRIPTION, true ) : ( $term_id ? get_term_meta( $term_id, self::META_DESCRIPTION, true ) : '' );
 		if ( $description ) { $description = self::apply_template( $description, $context, $settings ); }
@@ -1173,6 +1223,21 @@ final class Rejima_SEO {
 		$twitter_title = $object_id ? ( $meta( $object_id, '_ost_twitter_title', true ) ?: $title ) : $title;
 		$twitter_description = $object_id ? ( $meta( $object_id, '_ost_twitter_description', true ) ?: $description ) : $description;
 		return array( 'title' => wp_strip_all_tags( $title ), 'description' => wp_trim_words( wp_strip_all_tags( strip_shortcodes( $description ) ), 45, '' ), 'canonical' => $canonical, 'image' => $image, 'noindex' => $noindex, 'nofollow' => $nofollow, 'og_title' => self::apply_template( $og_title, $context, $settings ), 'og_description' => self::apply_template( $og_description, $context, $settings ), 'og_image' => $object_id ? ( $meta( $object_id, '_ost_og_image', true ) ?: $image ) : $image, 'twitter_title' => self::apply_template( $twitter_title, $context, $settings ), 'twitter_description' => self::apply_template( $twitter_description, $context, $settings ), 'twitter_image' => $object_id ? ( $meta( $object_id, '_ost_twitter_image', true ) ?: $image ) : $image );
+	}
+
+	private static function core_document_title() {
+		$filter = array( __CLASS__, 'filter_title' );
+		$priority = has_filter( 'pre_get_document_title', $filter );
+		if ( false !== $priority ) {
+			remove_filter( 'pre_get_document_title', $filter, $priority );
+		}
+		try {
+			return wp_get_document_title();
+		} finally {
+			if ( false !== $priority ) {
+				add_filter( 'pre_get_document_title', $filter, $priority );
+			}
+		}
 	}
 
 	private static function current_url() {
@@ -1829,8 +1894,27 @@ final class Rejima_SEO {
 				esc_html( (string) absint( wp_unslash( $_GET['ost_skipped'] ) ) )
 			);
 		?></p></div><?php endif; ?>
-		<h2><?php esc_html_e( 'Import metadata', 'rejima-seo' ); ?></h2><p><?php esc_html_e( 'Copy supported front-page, post, and taxonomy metadata from Yoast SEO or SureRank. Source data is retained. Existing Rejima SEO values are never overwritten.', 'rejima-seo' ); ?></p>
-		<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>"><input type="hidden" name="action" value="<?php echo esc_attr( self::IMPORT_ACTION ); ?>"><?php wp_nonce_field( self::IMPORT_ACTION ); ?><label for="ost-migration-source"><?php esc_html_e( 'Source plugin', 'rejima-seo' ); ?></label> <select id="ost-migration-source" name="source_plugin"><option value="yoast"><?php esc_html_e( 'Yoast SEO', 'rejima-seo' ); ?></option><option value="surerank"><?php esc_html_e( 'SureRank', 'rejima-seo' ); ?></option></select> <?php submit_button( __( 'Import missing fields', 'rejima-seo' ), 'secondary', 'submit', false ); ?></form>
+		<?php if ( ! empty( $_GET['ost_import_unsupported'] ) && is_scalar( $_GET['ost_import_unsupported'] ) ) : ?>
+			<div class="notice notice-warning"><p><?php
+			printf(
+				/* translators: %d is the count of templates using unsupported variables. */
+				esc_html__( '%d Yoast templates use unsupported variables and need manual review.', 'rejima-seo' ),
+				esc_html( (string) absint( wp_unslash( $_GET['ost_import_unsupported'] ) ) )
+			);
+			?></p></div>
+		<?php endif; ?>
+		<h2><?php esc_html_e( 'Import metadata', 'rejima-seo' ); ?></h2><p><?php esc_html_e( 'Copy supported SEO fields from Yoast SEO or SureRank. The Yoast importer also copies templates for posts, taxonomies, archives, search results, and the 404 page. The import preserves source data and custom Rejima SEO settings.', 'rejima-seo' ); ?></p>
+		<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
+			<input type="hidden" name="action" value="<?php echo esc_attr( self::IMPORT_ACTION ); ?>">
+			<?php wp_nonce_field( self::IMPORT_ACTION ); ?>
+			<label for="ost-migration-source"><?php esc_html_e( 'Source plugin', 'rejima-seo' ); ?></label>
+			<select id="ost-migration-source" name="source_plugin">
+				<option value="yoast"><?php esc_html_e( 'Yoast SEO', 'rejima-seo' ); ?></option>
+				<option value="surerank"><?php esc_html_e( 'SureRank', 'rejima-seo' ); ?></option>
+			</select>
+			<p><label><input type="checkbox" name="ost_import_default_templates" value="1"> <?php esc_html_e( 'When importing from Yoast, also replace saved templates that match Rejima SEO defaults', 'rejima-seo' ); ?></label></p>
+			<?php submit_button( __( 'Import metadata', 'rejima-seo' ), 'secondary', 'submit', false ); ?>
+		</form>
 		<h2><?php esc_html_e( 'Sitemap checks', 'rejima-seo' ); ?></h2><p><?php esc_html_e( 'Rejima SEO sitemap: open-seo-sitemap.xml. WordPress core sitemap: wp-sitemap.xml. Yoast sitemap: sitemap_index.xml (when Yoast is active). Check each response for status, redirects, and content. External caches may serve stale copies.', 'rejima-seo' ); ?></p><ul><li><a target="_blank" rel="noopener noreferrer" href="<?php echo esc_url( self::sitemap_url() ); ?>">Rejima SEO sitemap</a></li><li><a target="_blank" rel="noopener noreferrer" href="<?php echo esc_url( home_url( '/wp-sitemap.xml' ) ); ?>">WordPress sitemap</a></li><li><a target="_blank" rel="noopener noreferrer" href="<?php echo esc_url( home_url( '/sitemap_index.xml' ) ); ?>">Common SEO sitemap index</a></li></ul>
 		<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>"><input type="hidden" name="action" value="<?php echo esc_attr( self::REFRESH_ACTION ); ?>"><?php wp_nonce_field( self::REFRESH_ACTION ); ?><?php submit_button( __( 'Refresh rewrite rules', 'rejima-seo' ), 'secondary', 'submit', false ); ?></form></div><?php
 	}
@@ -1851,9 +1935,10 @@ final class Rejima_SEO {
 			),
 		);
 		$imported = 0; $skipped = 0; $page = 1;
-		self::import_global_settings( $source, $imported, $skipped );
+		$replace_defaults = isset( $_POST['ost_import_default_templates'] ) && is_string( $_POST['ost_import_default_templates'] ) && '1' === wp_unslash( $_POST['ost_import_default_templates'] );
+		$unsupported = self::import_global_settings( $source, $imported, $skipped, $replace_defaults );
 		do {
-			$query = new WP_Query( array( 'post_type' => get_post_types( array( 'public' => true ), 'names' ), 'post_status' => array( 'publish', 'draft', 'pending', 'private' ), 'posts_per_page' => 100, 'paged' => $page++, 'fields' => 'ids', 'no_found_rows' => false ) );
+			$query = new WP_Query( array( 'post_type' => get_post_types( array( 'public' => true ), 'names' ), 'post_status' => array( 'publish', 'draft', 'pending', 'private', 'future' ), 'posts_per_page' => 100, 'orderby' => 'ID', 'order' => 'ASC', 'paged' => $page++, 'fields' => 'ids', 'no_found_rows' => false ) );
 			foreach ( $query->posts as $post_id ) {
 				$source_meta = self::flatten_meta_values( get_post_meta( $post_id ) );
 				self::import_mapped_metadata( 'post', $post_id, $source_meta, $maps[ $source ]['post'], $source, $imported, $skipped );
@@ -1875,7 +1960,7 @@ final class Rejima_SEO {
 				$offset += count( $terms );
 			} while ( count( $terms ) === 100 );
 		}
-		wp_safe_redirect( add_query_arg( array( 'page' => 'rejima-seo', 'ost_imported' => $imported, 'ost_skipped' => $skipped ), admin_url( 'admin.php' ) ) ); exit;
+		wp_safe_redirect( add_query_arg( array( 'page' => 'rejima-seo', 'ost_imported' => $imported, 'ost_skipped' => $skipped, 'ost_import_unsupported' => $unsupported ), admin_url( 'admin.php' ) ) ); exit;
 	}
 
 	private static function flatten_meta_values( $meta ) {
@@ -1891,43 +1976,110 @@ final class Rejima_SEO {
 		return strtr( is_string( $value ) ? $value : '', array( '%%sitedesc%%' => '%%tagline%%', '%%primary_category%%' => '%%product_category%%' ) );
 	}
 
-	private static function import_global_settings( $source, &$imported, &$skipped ) {
-		$raw_settings = get_option( 'ost_settings', array() );
-		$raw_settings = is_array( $raw_settings ) ? $raw_settings : array();
-		$current = self::settings();
-		if ( 'yoast' === $source ) {
-			$source_settings = get_option( 'wpseo_titles', array() );
-			$source_settings = is_array( $source_settings ) ? $source_settings : array();
-			$source_title = $source_settings['title-home-wpseo'] ?? '';
-			$source_description = $source_settings['metadesc-home-wpseo'] ?? '';
+	private static function import_global_settings( $source, &$imported, &$skipped, $replace_defaults ) {
+		$raw = get_option( 'ost_settings', array() );
+		$raw = is_array( $raw ) ? $raw : array();
+		$updated = $raw;
+		$defaults = self::template_defaults();
+		$unsupported = 0;
+		$yoast = 'yoast' === $source;
+		$source_settings = get_option( $yoast ? 'wpseo_titles' : 'surerank_settings', array() );
+		$source_settings = is_array( $source_settings ) ? $source_settings : array();
+		if ( $yoast ) {
+			$suffixes = array(
+				'front' => 'home-wpseo',
+				'author' => 'author-wpseo',
+				'date' => 'archive-wpseo',
+				'search' => 'search-wpseo',
+				'404' => '404-wpseo',
+			);
+			foreach ( get_post_types( array( 'public' => true ), 'objects' ) as $post_type ) {
+				if ( 'attachment' === $post_type->name ) { continue; }
+				$suffixes[ $post_type->name ] = $post_type->name;
+				if ( $post_type->has_archive ) {
+					$suffixes[ 'archive:' . $post_type->name ] = 'ptarchive-' . $post_type->name;
+				}
+			}
+			foreach ( get_taxonomies( array( 'public' => true, 'publicly_queryable' => true ), 'names' ) as $taxonomy ) {
+				$suffixes[ 'taxonomy_' . $taxonomy ] = 'tax-' . $taxonomy;
+			}
+			$templates = array( 'title' => array(), 'description' => array() );
+			foreach ( $suffixes as $key => $suffix ) {
+				$templates['title'][ $key ] = $source_settings[ 'title-' . $suffix ] ?? '';
+				$templates['description'][ $key ] = $source_settings[ 'metadesc-' . $suffix ] ?? '';
+			}
 			$source_image = $source_settings['open_graph_frontpage_image'] ?? '';
+			$separator = $source_settings['separator'] ?? 'sc-dash';
+			$separators = array(
+				'sc-dash' => '-', 'sc-ndash' => '–', 'sc-mdash' => '—', 'sc-colon' => ':',
+				'sc-middot' => '·', 'sc-bull' => '•', 'sc-star' => '*', 'sc-smstar' => '⋆',
+				'sc-pipe' => '|', 'sc-tilde' => '~', 'sc-laquo' => '«', 'sc-raquo' => '»',
+				'sc-lt' => '&gt;', 'sc-gt' => '&lt;',
+			);
+			$tokens = array_keys( self::template_replacements( array(), self::settings() ) );
 		} else {
-			$source_settings = get_option( 'surerank_settings', array() );
-			$source_settings = is_array( $source_settings ) ? $source_settings : array();
-			$source_title = $source_settings['home_page_title'] ?? '';
-			$source_description = $source_settings['home_page_description'] ?? '';
+			$templates = array(
+				'title' => array( 'front' => $source_settings['home_page_title'] ?? '' ),
+				'description' => array( 'front' => $source_settings['home_page_description'] ?? '' ),
+			);
 			$source_image = ! empty( $source_settings['home_page_facebook_image_url'] ) ? $source_settings['home_page_facebook_image_url'] : ( $source_settings['fallback_image'] ?? '' );
 		}
-		$global_fields = array(
-			array( $source_title, 'templates', 'title', 'front', false ),
-			array( $source_description, 'templates', 'description', 'front', false ),
-			array( $source_image, 'social_image', '', '', true ),
-		);
-		foreach ( $global_fields as $field ) {
-			list( $value, $group, $subgroup, $key, $is_url ) = $field;
-			if ( ! is_scalar( $value ) || '' === trim( (string) $value ) ) { ++$skipped; continue; }
-			$saved_templates = isset( $raw_settings['templates'] ) && is_array( $raw_settings['templates'] ) ? $raw_settings['templates'] : array();
-			$exists = 'social_image' === $group
-				? array_key_exists( 'social_image', $raw_settings )
-				: ( isset( $saved_templates[ $subgroup ] ) && is_array( $saved_templates[ $subgroup ] ) && array_key_exists( $key, $saved_templates[ $subgroup ] ) );
-			if ( $exists ) { ++$skipped; continue; }
-			$value = $is_url ? esc_url_raw( (string) $value ) : sanitize_text_field( self::translate_import_template_tokens( (string) $value ) );
-			if ( '' === $value ) { ++$skipped; continue; }
-			if ( 'social_image' === $group ) { $current['social_image'] = $value; }
-			else { $current['templates'][ $subgroup ][ $key ] = $value; }
-			++$imported;
+
+		$saved_templates = isset( $raw['templates'] ) && is_array( $raw['templates'] ) ? $raw['templates'] : array();
+		foreach ( $templates as $group => $fields ) {
+			$saved = isset( $saved_templates[ $group ] ) && is_array( $saved_templates[ $group ] ) ? $saved_templates[ $group ] : array();
+			foreach ( $fields as $key => $value ) {
+				if ( ! is_scalar( $value ) || '' === trim( (string) $value ) ) { ++$skipped; continue; }
+				$default = $defaults[ $group ][ $key ];
+				$matches_default = in_array( $saved[ $key ] ?? null, array( $default, sanitize_text_field( $default ) ), true );
+				if ( array_key_exists( $key, $saved ) && ! ( $yoast && $replace_defaults && $matches_default ) ) {
+					++$skipped;
+					continue;
+				}
+				$value = self::sanitize_template( self::translate_import_template_tokens( $value ) );
+				if ( $yoast ) {
+					$aliases = array( '%%name%%' => '%%author%%', '%%tag_description%%' => '%%term_description%%', '%%category_description%%' => '%%term_description%%' );
+					if ( is_string( $separator ) && isset( $separators[ $separator ] ) ) {
+						$aliases['%%sep%%'] = $separators[ $separator ];
+					}
+					$value = strtr( $value, $aliases );
+					preg_match_all( '/%%[\\w.-]+%%/u', $value, $used_tokens );
+					if ( array_diff( $used_tokens[0], $tokens ) || ( ! isset( $aliases['%%sep%%'] ) && in_array( '%%sep%%', $used_tokens[0], true ) ) ) {
+						++$unsupported;
+						++$skipped;
+						continue;
+					}
+				}
+				if ( '' === $value || ( $saved[ $key ] ?? null ) === $value ) { ++$skipped; continue; }
+				$saved[ $key ] = $value;
+				$saved_templates[ $group ] = $saved;
+				$updated['templates'] = $saved_templates;
+				++$imported;
+			}
 		}
-		update_option( 'ost_settings', $current, false );
+		$image = is_scalar( $source_image ) ? esc_url_raw( (string) $source_image ) : '';
+		if ( $image && ! array_key_exists( 'social_image', $raw ) ) {
+			$updated['social_image'] = $image;
+			++$imported;
+		} else {
+			++$skipped;
+		}
+		if ( $updated !== $raw ) {
+			// These imported fields are already sanitized. Preserve the rest of the option as stored.
+			$filter = array( __CLASS__, 'sanitize_settings' );
+			$priority = has_filter( 'sanitize_option_ost_settings', $filter );
+			if ( false !== $priority ) {
+				remove_filter( 'sanitize_option_ost_settings', $filter, $priority );
+			}
+			try {
+				update_option( 'ost_settings', $updated, false );
+			} finally {
+				if ( false !== $priority ) {
+					add_filter( 'sanitize_option_ost_settings', $filter, $priority );
+				}
+			}
+		}
+		return $unsupported;
 	}
 
 	private static function import_mapped_metadata( $meta_type, $object_id, $source_meta, $mapping, $source, &$imported, &$skipped, $taxonomy = '' ) {
@@ -1943,10 +2095,9 @@ final class Rejima_SEO {
 			}
 			if ( ! is_scalar( $value ) || '' === trim( (string) $value ) || metadata_exists( $meta_type, $object_id, $target_key ) ) { ++$skipped; continue; }
 			if ( ! in_array( $target_key, array( self::META_CANONICAL, '_ost_og_image', '_ost_twitter_image' ), true ) ) { $value = self::translate_import_template_tokens( (string) $value ); }
-			$value = in_array( $target_key, array( self::META_CANONICAL, '_ost_og_image', '_ost_twitter_image' ), true ) ? esc_url_raw( (string) $value ) : sanitize_text_field( (string) $value );
+			$value = in_array( $target_key, array( self::META_CANONICAL, '_ost_og_image', '_ost_twitter_image' ), true ) ? esc_url_raw( (string) $value ) : self::sanitize_template( $value );
 			if ( '' === $value ) { ++$skipped; continue; }
-			if ( 'post' === $meta_type ) { update_post_meta( $object_id, $target_key, $value ); } else { update_term_meta( $object_id, $target_key, $value ); }
-			++$imported;
+			if ( add_metadata( $meta_type, $object_id, $target_key, wp_slash( $value ), true ) ) { ++$imported; } else { ++$skipped; }
 		}
 		$noindex = false; $nofollow = false;
 		if ( 'surerank' === $source ) {
@@ -1957,19 +2108,18 @@ final class Rejima_SEO {
 		} elseif ( 'post' === $meta_type ) {
 			$post_noindex = $source_meta['_yoast_wpseo_meta-robots-noindex'] ?? '';
 			$post_nofollow = $source_meta['_yoast_wpseo_meta-robots-nofollow'] ?? '';
-			$noindex = is_scalar( $post_noindex ) && ! empty( $post_noindex ) && ! in_array( (string) $post_noindex, array( '0', 'index' ), true );
-			$nofollow = is_scalar( $post_nofollow ) && ! empty( $post_nofollow ) && ! in_array( (string) $post_nofollow, array( '0', 'follow' ), true );
+			$noindex = is_scalar( $post_noindex ) && in_array( (string) $post_noindex, array( '1', 'noindex' ), true );
+			$nofollow = is_scalar( $post_nofollow ) && in_array( (string) $post_nofollow, array( '1', 'nofollow' ), true );
 		} else {
 			$term_robots = $source_meta['wpseo_noindex'] ?? ( $source_meta[ 'noindex-' . $taxonomy ] ?? '' );
-			$noindex = is_scalar( $term_robots ) && '' !== (string) $term_robots && ! in_array( (string) $term_robots, array( '0', 'index' ), true );
+			$noindex = is_scalar( $term_robots ) && in_array( (string) $term_robots, array( '1', 'noindex' ), true );
 			$term_nofollow = $source_meta['wpseo_nofollow'] ?? '';
-			$nofollow = is_scalar( $term_nofollow ) && ! in_array( (string) $term_nofollow, array( '', '0', 'follow' ), true );
+			$nofollow = is_scalar( $term_nofollow ) && in_array( (string) $term_nofollow, array( '1', 'nofollow' ), true );
 		}
 		foreach ( array( '_ost_noindex' => $noindex, '_ost_nofollow' => $nofollow ) as $target_key => $enabled ) {
 			if ( ! $enabled ) { continue; }
 			if ( metadata_exists( $meta_type, $object_id, $target_key ) ) { ++$skipped; continue; }
-			if ( 'post' === $meta_type ) { update_post_meta( $object_id, $target_key, '1' ); } else { update_term_meta( $object_id, $target_key, '1' ); }
-			++$imported;
+			if ( add_metadata( $meta_type, $object_id, $target_key, '1', true ) ) { ++$imported; } else { ++$skipped; }
 		}
 	}
 

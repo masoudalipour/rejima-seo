@@ -2,6 +2,10 @@
 
 An independent, free WordPress SEO plugin. Yoast and SureRank are referenced only to describe metadata import compatibility; their names belong to their respective owners.
 
+## Version 0.46.0
+
+The Yoast importer now copies supported title and description templates for content types, taxonomies, post type archives (including the WooCommerce shop), author and date archives, search results, and the 404 page. Use **Rejima SEO → Import metadata** while Yoast is still active. Select the checkbox only if you want to replace saved templates that match Rejima SEO defaults. The import counts templates with unsupported variables so you can review them in Yoast.
+
 ## Version 0.45.0
 
 Enable **Google News sitemap** in Rejima SEO settings for a news publication. Select post types, provide a publication name and language, and exclude categories or individual articles. The sitemap covers the last two days and splits at 1,000 entries. The same controls apply to automatic NewsArticle markup, which stays available for eligible older articles.

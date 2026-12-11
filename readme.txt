@@ -4,7 +4,7 @@ Tags: seo, sitemap, woocommerce, schema
 Requires at least: 6.4
 Requires PHP: 7.4
 Tested up to: 7.2
-Stable tag: 0.45.0
+Stable tag: 0.46.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -26,7 +26,7 @@ Rejima SEO is an independent plugin and is not affiliated with or endorsed by Yo
 * Reads matching WooCommerce product and variation attributes for brand, manufacturer, GTIN/EAN/UPC, color, size, material, pattern, model, and MPN schema fields; includes product gallery images and visible product archive items.
 * Provides a paginated bulk editor for SEO title, meta description, social title, and social description fields, with explicit per-field apply controls.
 * Lets each redirect rule optionally preserve incoming query parameters; exact path matching and dropping query parameters remain the defaults.
-* Imports supported Yoast SEO and SureRank post and taxonomy metadata without deleting source values or overwriting existing Rejima SEO fields.
+* Imports supported Yoast SEO and SureRank post and taxonomy metadata and front-page defaults. Yoast import also supports title and description templates for content types, taxonomies, archives, search results, and the 404 page.
 * Outputs connected Organization, WebSite, WebPage, BreadcrumbList, and BlogPosting JSON-LD, plus WooCommerce Product/ProductGroup schema with optional product facts and ratings.
 * Adds optional brand, manufacturer, color, material, pattern, size, GTIN, and MPN fields to WooCommerce Product schema and reads matching WooCommerce attributes when present.
 * Offers local content checks for focus keyphrase placement, metadata length, word and sentence counts, links, and image alt text, with related-page suggestions from the site's own content.
@@ -50,7 +50,7 @@ Rejima SEO is an independent plugin and is not affiliated with or endorsed by Yo
 * Builds an optional local internal-link index in small background batches, showing inbound and outbound links, likely orphan pages, cornerstone status, and last update dates for up to 100 items. Published content schedules a refresh when saved. The index reads absolute and root-relative links from saved post content, caps each post at 100 links, and does not crawl rendered pages. Background progress depends on WordPress scheduled events.
 * Offers optional read-only Google Search Console reports for web, web multimodal, image, video, News tab, Discover, and Google News results, with generative AI performance scope for supported types, query/page URL substring filters, selectable date ranges, equal-length period comparisons, daily clicks/impressions charts, and CSV export of returned top rows.
 
-When a supported SEO plugin is active, Rejima SEO suppresses its own metadata, sitemap, and product schema output where it can detect a conflict. The importer copies supported Yoast and SureRank post and taxonomy metadata and preserves source values. Supported Yoast Premium redirect options can also be copied into Rejima SEO as disabled rules for review. Global settings, schemas, SureRank redirect options, and other redirect formats are not imported yet. Deactivate the other SEO plugin when ready to let Rejima SEO manage page output. The sitemap uses selected public post types and taxonomies, supports up to 500 excluded post IDs and 500 excluded term IDs, omits posts or terms carrying `_ost_noindex=1` and objects with a custom canonical URL, and adds images from featured images, content markup, and WooCommerce product galleries. Refreshing rewrite rules does not purge host, CDN, or page-cache plugin caches.
+When a supported SEO plugin is active, Rejima SEO suppresses its own metadata, sitemap, and product schema output where it can detect a conflict. The importer preserves source data and custom Rejima SEO settings. When importing from Yoast, you can optionally replace saved templates that match Rejima SEO defaults. Supported Yoast Premium redirect options can also be copied into Rejima SEO as disabled rules for review. Review global indexing, schema, and any templates using custom Yoast variables before switching SEO plugins. Deactivate the other SEO plugin when ready to let Rejima SEO manage page output. The sitemap uses selected public post types and taxonomies, supports up to 500 excluded post IDs and 500 excluded term IDs, omits posts or terms carrying `_ost_noindex=1` and objects with a custom canonical URL, and adds images from featured images, content markup, and WooCommerce product galleries. Refreshing rewrite rules does not purge host, CDN, or page-cache plugin caches.
 
 Redirects require pretty permalinks. Exact rules take precedence over anchored regex rules; incoming query strings are ignored when matching and dropped by default, with per-rule forwarding available. Regex rules support `$1`, `$2`, and later capture references and are bounded to 500 enabled rules. CSV import/export includes enabled, query-forwarding, and regex states; imports are limited to 1,000 rows and 1 MB per file. External redirect-tool importers, query-based matching, and redirects for deleted content or changed taxonomy terms are not included yet. Optional 404 logging is off by default; when enabled, paths may contain personal information, so site owners should disclose it in their privacy policy. Variable product schema uses supported variation properties and each published variation's own offer data. Full feature coverage is tracked in `docs/feature-parity-roadmap.md` in the source repository.
 
@@ -91,6 +91,12 @@ When Rejima SEO owns SEO output, moving a public item to Trash or permanently de
 When an administrator enables the ask-before-redirecting option, a published post URL change creates a site-local transient containing the post ID, title, old path, and new path. It expires after one day and can be dismissed; no redirect is created unless an administrator confirms it. This information is not sent to an external service.
 
 == Changelog ==
+
+= 0.46.0 =
+* Import supported Yoast title and description templates for content types, taxonomy archives, post type archives (including the WooCommerce shop), author and date archives, search results, and the 404 page.
+* Add separate title and description templates for the 404 page and individual post type archives. Flag Yoast templates with unsupported variables for manual review.
+* Preserve saved Rejima SEO settings during import and add an option to replace saved templates that match the defaults.
+* Respect Yoast's explicit index value and include scheduled posts in metadata migration.
 
 = 0.45.0 =
 * Add an optional Google News sitemap with publication name and language, post type selection, category exclusions, and per-article controls.
