@@ -2,19 +2,19 @@
 /**
  * Local WordPress SEO health checks for Rejima SEO.
  *
- * @package Open_SEO_Toolkit
+ * @package Rejima_SEO
  * @license GPL-2.0-or-later
  */
 
 if ( ! defined( 'ABSPATH' ) ) { exit; }
 
-final class OST_Site_Audit {
+final class Rejima_SEO_Site_Audit {
 	public static function init() {
 		add_action( 'admin_menu', array( __CLASS__, 'add_menu' ), 120 );
 	}
 
 	public static function add_menu() {
-		add_submenu_page( 'open-seo-toolkit', __( 'SEO Audit', 'open-seo-toolkit' ), __( 'SEO Audit', 'open-seo-toolkit' ), 'manage_options', 'ost-site-audit', array( __CLASS__, 'render_page' ) );
+		add_submenu_page( 'rejima-seo', __( 'SEO Audit', 'rejima-seo' ), __( 'SEO Audit', 'rejima-seo' ), 'manage_options', 'ost-site-audit', array( __CLASS__, 'render_page' ) );
 	}
 
 	private static function active_seo_plugins() {
@@ -60,9 +60,9 @@ final class OST_Site_Audit {
 		$public = '1' === (string) get_option( 'blog_public', '1' );
 		$findings[] = array(
 			'tone' => $public ? 'good' : 'warning',
-			'label' => __( 'Search engine visibility', 'open-seo-toolkit' ),
-			'detail' => $public ? __( 'WordPress allows search engines to index the site.', 'open-seo-toolkit' ) : __( 'WordPress is discouraging search engines from indexing the site. Check this setting before expecting public pages to appear in search.', 'open-seo-toolkit' ),
-			'action' => __( 'Review Reading settings', 'open-seo-toolkit' ),
+			'label' => __( 'Search engine visibility', 'rejima-seo' ),
+			'detail' => $public ? __( 'WordPress allows search engines to index the site.', 'rejima-seo' ) : __( 'WordPress is discouraging search engines from indexing the site. Check this setting before expecting public pages to appear in search.', 'rejima-seo' ),
+			'action' => __( 'Review Reading settings', 'rejima-seo' ),
 			'url' => admin_url( 'options-reading.php' ),
 		);
 
@@ -70,18 +70,18 @@ final class OST_Site_Audit {
 		$secure = 'https' === $scheme;
 		$findings[] = array(
 			'tone' => $secure ? 'good' : 'warning',
-			'label' => __( 'Secure site URL', 'open-seo-toolkit' ),
-			'detail' => $secure ? __( 'The public site URL uses HTTPS.', 'open-seo-toolkit' ) : __( 'The public site URL does not use HTTPS. Configure a valid TLS certificate before changing WordPress URLs.', 'open-seo-toolkit' ),
-			'action' => __( 'Review General settings', 'open-seo-toolkit' ),
+			'label' => __( 'Secure site URL', 'rejima-seo' ),
+			'detail' => $secure ? __( 'The public site URL uses HTTPS.', 'rejima-seo' ) : __( 'The public site URL does not use HTTPS. Configure a valid TLS certificate before changing WordPress URLs.', 'rejima-seo' ),
+			'action' => __( 'Review General settings', 'rejima-seo' ),
 			'url' => admin_url( 'options-general.php' ),
 		);
 
 		$pretty = (bool) get_option( 'permalink_structure' );
 		$findings[] = array(
 			'tone' => $pretty ? 'good' : 'warning',
-			'label' => __( 'Readable permalink structure', 'open-seo-toolkit' ),
-			'detail' => $pretty ? __( 'Pretty permalinks are enabled. Rejima SEO redirects and path-based 404 logging can work.', 'open-seo-toolkit' ) : __( 'Plain permalinks are enabled. Rejima SEO path redirects and 404 logging need pretty permalinks.', 'open-seo-toolkit' ),
-			'action' => __( 'Review Permalink settings', 'open-seo-toolkit' ),
+			'label' => __( 'Readable permalink structure', 'rejima-seo' ),
+			'detail' => $pretty ? __( 'Pretty permalinks are enabled. Rejima SEO redirects and path-based 404 logging can work.', 'rejima-seo' ) : __( 'Plain permalinks are enabled. Rejima SEO path redirects and 404 logging need pretty permalinks.', 'rejima-seo' ),
+			'action' => __( 'Review Permalink settings', 'rejima-seo' ),
 			'url' => admin_url( 'options-permalink.php' ),
 		);
 
@@ -89,45 +89,45 @@ final class OST_Site_Audit {
 		$single_owner = empty( $other_plugins );
 		$findings[] = array(
 			'tone' => $single_owner ? 'good' : 'warning',
-			'label' => __( 'SEO output owner', 'open-seo-toolkit' ),
-			'detail' => $single_owner ? __( 'No other supported SEO plugin was detected.', 'open-seo-toolkit' ) : __( 'Another supported SEO plugin is active. Rejima SEO suppresses output where it detects conflicts, but choose one plugin to own SEO output after importing your settings.', 'open-seo-toolkit' ),
-			'action' => __( 'Review installed plugins', 'open-seo-toolkit' ),
+			'label' => __( 'SEO output owner', 'rejima-seo' ),
+			'detail' => $single_owner ? __( 'No other supported SEO plugin was detected.', 'rejima-seo' ) : __( 'Another supported SEO plugin is active. Rejima SEO suppresses output where it detects conflicts, but choose one plugin to own SEO output after importing your settings.', 'rejima-seo' ),
+			'action' => __( 'Review installed plugins', 'rejima-seo' ),
 			'url' => admin_url( 'plugins.php' ),
 		);
 
 		$missing_alt = self::count_images_without_alt();
 		$findings[] = array(
 			'tone' => $missing_alt ? 'info' : 'good',
-			'label' => __( 'Media library alt text', 'open-seo-toolkit' ),
+			'label' => __( 'Media library alt text', 'rejima-seo' ),
 			'detail' => $missing_alt ? sprintf(
 				/* translators: %s is the localized number of image attachments without saved alt text. */
 				_n(
 					'%s image has no saved alt text. It may be decorative, so review before adding text.',
 					'%s images have no saved alt text. Some may be decorative, so review before adding text.',
 					$missing_alt,
-					'open-seo-toolkit'
+					'rejima-seo'
 				),
 				number_format_i18n( $missing_alt )
-			) : __( 'Every image attachment has saved alt text.', 'open-seo-toolkit' ),
-			'action' => __( 'Review image alt text', 'open-seo-toolkit' ),
+			) : __( 'Every image attachment has saved alt text.', 'rejima-seo' ),
+			'action' => __( 'Review image alt text', 'rejima-seo' ),
 			'url' => admin_url( 'admin.php?page=ost-image-alt-editor' ),
 		);
 
 		$missing_descriptions = self::count_missing_descriptions();
 		$findings[] = array(
 			'tone' => $missing_descriptions ? 'info' : 'good',
-			'label' => __( 'Custom meta descriptions', 'open-seo-toolkit' ),
+			'label' => __( 'Custom meta descriptions', 'rejima-seo' ),
 			'detail' => $missing_descriptions ? sprintf(
 				/* translators: %s is the localized number of published items without a saved custom description. */
 				_n(
 					'%s published item uses the generated description instead of a saved custom description. Review important landing pages; generated descriptions remain available.',
 					'%s published items use generated descriptions instead of saved custom descriptions. Review important landing pages; generated descriptions remain available.',
 					$missing_descriptions,
-					'open-seo-toolkit'
+					'rejima-seo'
 				),
 				number_format_i18n( $missing_descriptions )
-			) : __( 'Every published public item has a saved custom meta description.', 'open-seo-toolkit' ),
-			'action' => __( 'Review metadata', 'open-seo-toolkit' ),
+			) : __( 'Every published public item has a saved custom meta description.', 'rejima-seo' ),
+			'action' => __( 'Review metadata', 'rejima-seo' ),
 			'url' => admin_url( 'admin.php?page=ost-bulk-editor' ),
 		);
 
@@ -135,13 +135,13 @@ final class OST_Site_Audit {
 	}
 
 	public static function render_page() {
-		if ( ! current_user_can( 'manage_options' ) ) { wp_die( esc_html__( 'You do not have permission to view this page.', 'open-seo-toolkit' ) ); }
+		if ( ! current_user_can( 'manage_options' ) ) { wp_die( esc_html__( 'You do not have permission to view this page.', 'rejima-seo' ) ); }
 		$findings = self::findings();
 		?>
 		<div class="wrap">
-			<h1><?php esc_html_e( 'SEO Audit', 'open-seo-toolkit' ); ?></h1>
-			<p><?php esc_html_e( 'These checks use local WordPress settings and content metadata. They do not crawl public pages, test external links, validate rich results, or measure page speed. Review each finding and make changes only when they fit your site.', 'open-seo-toolkit' ); ?></p>
-			<table class="widefat striped"><thead><tr><th><?php esc_html_e( 'Check', 'open-seo-toolkit' ); ?></th><th><?php esc_html_e( 'Finding', 'open-seo-toolkit' ); ?></th><th><?php esc_html_e( 'Review', 'open-seo-toolkit' ); ?></th></tr></thead><tbody>
+			<h1><?php esc_html_e( 'SEO Audit', 'rejima-seo' ); ?></h1>
+			<p><?php esc_html_e( 'These checks use local WordPress settings and content metadata. They do not crawl public pages, test external links, validate rich results, or measure page speed. Review each finding and make changes only when they fit your site.', 'rejima-seo' ); ?></p>
+			<table class="widefat striped"><thead><tr><th><?php esc_html_e( 'Check', 'rejima-seo' ); ?></th><th><?php esc_html_e( 'Finding', 'rejima-seo' ); ?></th><th><?php esc_html_e( 'Review', 'rejima-seo' ); ?></th></tr></thead><tbody>
 			<?php foreach ( $findings as $finding ) : ?>
 				<tr><th scope="row"><?php echo esc_html( $finding['label'] ); ?></th><td><span class="ost-audit-status ost-audit-status-<?php echo esc_attr( $finding['tone'] ); ?>"><?php echo esc_html( ucfirst( $finding['tone'] ) ); ?></span> <?php echo esc_html( $finding['detail'] ); ?></td><td><a class="button button-secondary" href="<?php echo esc_url( $finding['url'] ); ?>"><?php echo esc_html( $finding['action'] ); ?></a></td></tr>
 			<?php endforeach; ?>

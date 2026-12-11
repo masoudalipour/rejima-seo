@@ -2,13 +2,13 @@
 /**
  * Read-only Google Search Console reports for Rejima SEO.
  *
- * @package Open_SEO_Toolkit
+ * @package Rejima_SEO
  * @license GPL-2.0-or-later
  */
 
 if ( ! defined( 'ABSPATH' ) ) { exit; }
 
-final class OST_Search_Console {
+final class Rejima_SEO_Search_Console {
 	const SAVE_ACTION = 'ost_gsc_save_credentials';
 	const CONNECT_ACTION = 'ost_gsc_connect';
 	const DISCONNECT_ACTION = 'ost_gsc_disconnect';
@@ -30,7 +30,7 @@ final class OST_Search_Console {
 	}
 
 	private static function callback_url() {
-		return rest_url( 'open-seo-toolkit/v1/google-search-console/callback' );
+		return rest_url( 'rejima-seo/v1/google-search-console/callback' );
 	}
 
 	private static function page_url( $notice = '' ) {
@@ -58,7 +58,7 @@ final class OST_Search_Console {
 	}
 
 	public static function register_callback_route() {
-		register_rest_route( 'open-seo-toolkit/v1', '/google-search-console/callback', array(
+		register_rest_route( 'rejima-seo/v1', '/google-search-console/callback', array(
 			'methods' => 'GET',
 			'callback' => array( __CLASS__, 'oauth_callback' ),
 			'permission_callback' => '__return_true',
@@ -66,11 +66,11 @@ final class OST_Search_Console {
 	}
 
 	public static function add_menu() {
-		add_submenu_page( 'open-seo-toolkit', __( 'Google Search Console', 'open-seo-toolkit' ), __( 'Search Console', 'open-seo-toolkit' ), 'manage_options', 'ost-google-search-console', array( __CLASS__, 'render_page' ) );
+		add_submenu_page( 'rejima-seo', __( 'Google Search Console', 'rejima-seo' ), __( 'Search Console', 'rejima-seo' ), 'manage_options', 'ost-google-search-console', array( __CLASS__, 'render_page' ) );
 	}
 
 	public static function save_credentials() {
-		if ( ! current_user_can( 'manage_options' ) ) { wp_die( esc_html__( 'You do not have permission to change these credentials.', 'open-seo-toolkit' ) ); }
+		if ( ! current_user_can( 'manage_options' ) ) { wp_die( esc_html__( 'You do not have permission to change these credentials.', 'rejima-seo' ) ); }
 		check_admin_referer( self::SAVE_ACTION );
 		$client_id = isset( $_POST['client_id'] ) && is_scalar( $_POST['client_id'] ) ? sanitize_text_field( wp_unslash( $_POST['client_id'] ) ) : '';
 		$secret = isset( $_POST['client_secret'] ) && is_scalar( $_POST['client_secret'] ) ? sanitize_text_field( wp_unslash( $_POST['client_secret'] ) ) : '';
@@ -89,7 +89,7 @@ final class OST_Search_Console {
 	}
 
 	public static function start_oauth() {
-		if ( ! current_user_can( 'manage_options' ) ) { wp_die( esc_html__( 'You do not have permission to connect Google Search Console.', 'open-seo-toolkit' ) ); }
+		if ( ! current_user_can( 'manage_options' ) ) { wp_die( esc_html__( 'You do not have permission to connect Google Search Console.', 'rejima-seo' ) ); }
 		check_admin_referer( self::CONNECT_ACTION );
 		if ( '' === self::client_id() || '' === self::client_secret() ) { wp_safe_redirect( self::page_url( 'credentials_required' ) ); exit; }
 		$state = wp_generate_password( 48, false, false );
@@ -174,7 +174,7 @@ final class OST_Search_Console {
 	}
 
 	public static function disconnect() {
-		if ( ! current_user_can( 'manage_options' ) ) { wp_die( esc_html__( 'You do not have permission to disconnect Google Search Console.', 'open-seo-toolkit' ) ); }
+		if ( ! current_user_can( 'manage_options' ) ) { wp_die( esc_html__( 'You do not have permission to disconnect Google Search Console.', 'rejima-seo' ) ); }
 		check_admin_referer( self::DISCONNECT_ACTION );
 		self::clear_tokens();
 		delete_option( 'ost_gsc_client_id' );
@@ -186,7 +186,7 @@ final class OST_Search_Console {
 
 	private static function access_token() {
 		$refresh_token = self::refresh_token();
-		if ( '' === $refresh_token || '' === self::client_id() || '' === self::client_secret() ) { return new WP_Error( 'ost_gsc_not_connected', __( 'Connect a Google account first.', 'open-seo-toolkit' ) ); }
+		if ( '' === $refresh_token || '' === self::client_id() || '' === self::client_secret() ) { return new WP_Error( 'ost_gsc_not_connected', __( 'Connect a Google account first.', 'rejima-seo' ) ); }
 		$cache_key = self::access_cache_key();
 		$cached = get_transient( $cache_key );
 		if ( is_string( $cached ) && '' !== $cached ) { return $cached; }
@@ -199,9 +199,9 @@ final class OST_Search_Console {
 				'grant_type' => 'refresh_token',
 			),
 		) );
-		if ( is_wp_error( $response ) || 200 !== (int) wp_remote_retrieve_response_code( $response ) ) { return new WP_Error( 'ost_gsc_token_refresh', __( 'Google could not refresh the Search Console connection. Reconnect the account and try again.', 'open-seo-toolkit' ) ); }
+		if ( is_wp_error( $response ) || 200 !== (int) wp_remote_retrieve_response_code( $response ) ) { return new WP_Error( 'ost_gsc_token_refresh', __( 'Google could not refresh the Search Console connection. Reconnect the account and try again.', 'rejima-seo' ) ); }
 		$tokens = json_decode( wp_remote_retrieve_body( $response ), true );
-		if ( ! is_array( $tokens ) || empty( $tokens['access_token'] ) ) { return new WP_Error( 'ost_gsc_token_refresh', __( 'Google returned an invalid access token. Reconnect the account and try again.', 'open-seo-toolkit' ) ); }
+		if ( ! is_array( $tokens ) || empty( $tokens['access_token'] ) ) { return new WP_Error( 'ost_gsc_token_refresh', __( 'Google returned an invalid access token. Reconnect the account and try again.', 'rejima-seo' ) ); }
 		$access_token = sanitize_text_field( $tokens['access_token'] );
 		set_transient( $cache_key, $access_token, max( 60, absint( $tokens['expires_in'] ?? 3600 ) - 60 ) );
 		return $access_token;
@@ -213,17 +213,17 @@ final class OST_Search_Console {
 		$args = array( 'method' => $method, 'timeout' => 15, 'headers' => array( 'Authorization' => 'Bearer ' . $token, 'Accept' => 'application/json' ) );
 		if ( null !== $body ) { $args['headers']['Content-Type'] = 'application/json'; $args['body'] = wp_json_encode( $body ); }
 		$response = wp_remote_request( $url, $args );
-		if ( is_wp_error( $response ) ) { return new WP_Error( 'ost_gsc_api_request', __( 'Google Search Console could not be reached. Try again later.', 'open-seo-toolkit' ) ); }
+		if ( is_wp_error( $response ) ) { return new WP_Error( 'ost_gsc_api_request', __( 'Google Search Console could not be reached. Try again later.', 'rejima-seo' ) ); }
 		if ( 401 === (int) wp_remote_retrieve_response_code( $response ) ) {
 			delete_transient( self::access_cache_key() );
 			if ( ! $retry ) { return self::api_request( $url, $method, $body, true ); }
-			return new WP_Error( 'ost_gsc_reauthorize', __( 'Google no longer accepts this connection. Reconnect the account and try again.', 'open-seo-toolkit' ) );
+			return new WP_Error( 'ost_gsc_reauthorize', __( 'Google no longer accepts this connection. Reconnect the account and try again.', 'rejima-seo' ) );
 		}
 		if ( (int) wp_remote_retrieve_response_code( $response ) < 200 || (int) wp_remote_retrieve_response_code( $response ) >= 300 ) {
-			return new WP_Error( 'ost_gsc_api_response', __( 'Google Search Console could not return this report. Confirm the selected property and account permissions.', 'open-seo-toolkit' ) );
+			return new WP_Error( 'ost_gsc_api_response', __( 'Google Search Console could not return this report. Confirm the selected property and account permissions.', 'rejima-seo' ) );
 		}
 		$data = json_decode( wp_remote_retrieve_body( $response ), true );
-		return is_array( $data ) ? $data : new WP_Error( 'ost_gsc_api_json', __( 'Google Search Console returned unreadable report data.', 'open-seo-toolkit' ) );
+		return is_array( $data ) ? $data : new WP_Error( 'ost_gsc_api_json', __( 'Google Search Console returned unreadable report data.', 'rejima-seo' ) );
 	}
 
 	private static function sites() {
@@ -239,7 +239,7 @@ final class OST_Search_Console {
 	}
 
 	public static function save_site() {
-		if ( ! current_user_can( 'manage_options' ) ) { wp_die( esc_html__( 'You do not have permission to change this Search Console property.', 'open-seo-toolkit' ) ); }
+		if ( ! current_user_can( 'manage_options' ) ) { wp_die( esc_html__( 'You do not have permission to change this Search Console property.', 'rejima-seo' ) ); }
 		check_admin_referer( self::SITE_ACTION );
 		$site_url = isset( $_POST['site_url'] ) && is_scalar( $_POST['site_url'] ) ? sanitize_text_field( wp_unslash( $_POST['site_url'] ) ) : '';
 		$sites = self::sites();
@@ -302,7 +302,7 @@ final class OST_Search_Console {
 	}
 
 	private static function search_types() {
-		return array( 'web' => __( 'Web', 'open-seo-toolkit' ), 'webMultimodal' => __( 'Web multimodal', 'open-seo-toolkit' ), 'image' => __( 'Image', 'open-seo-toolkit' ), 'video' => __( 'Video', 'open-seo-toolkit' ), 'news' => __( 'News tab', 'open-seo-toolkit' ), 'discover' => __( 'Discover', 'open-seo-toolkit' ), 'googleNews' => __( 'Google News', 'open-seo-toolkit' ) );
+		return array( 'web' => __( 'Web', 'rejima-seo' ), 'webMultimodal' => __( 'Web multimodal', 'rejima-seo' ), 'image' => __( 'Image', 'rejima-seo' ), 'video' => __( 'Video', 'rejima-seo' ), 'news' => __( 'News tab', 'rejima-seo' ), 'discover' => __( 'Discover', 'rejima-seo' ), 'googleNews' => __( 'Google News', 'rejima-seo' ) );
 	}
 
 	private static function selected_search_type( $value = null ) {
@@ -376,7 +376,7 @@ final class OST_Search_Console {
 	}
 
 	public static function export_report() {
-		if ( ! current_user_can( 'manage_options' ) ) { wp_die( esc_html__( 'You do not have permission to export Search Console reports.', 'open-seo-toolkit' ) ); }
+		if ( ! current_user_can( 'manage_options' ) ) { wp_die( esc_html__( 'You do not have permission to export Search Console reports.', 'rejima-seo' ) ); }
 		check_admin_referer( self::EXPORT_ACTION );
 		$report_type = isset( $_POST['report_type'] ) && is_scalar( $_POST['report_type'] ) ? sanitize_key( wp_unslash( $_POST['report_type'] ) ) : '';
 		$site_url = isset( $_POST['site_url'] ) && is_scalar( $_POST['site_url'] ) ? sanitize_text_field( wp_unslash( $_POST['site_url'] ) ) : '';
@@ -384,24 +384,24 @@ final class OST_Search_Console {
 		$scope = self::selected_scope( isset( $_POST['scope'] ) && is_scalar( $_POST['scope'] ) ? wp_unslash( $_POST['scope'] ) : 'overall', $search_type );
 		$filter_dimension = self::selected_filter_dimension( isset( $_POST['filter_dimension'] ) && is_scalar( $_POST['filter_dimension'] ) ? wp_unslash( $_POST['filter_dimension'] ) : '' );
 		$filter_expression = self::selected_filter_expression( isset( $_POST['filter_expression'] ) && is_scalar( $_POST['filter_expression'] ) ? wp_unslash( $_POST['filter_expression'] ) : '' );
-		if ( ! in_array( $report_type, array( 'page', 'query' ), true ) || '' === $site_url ) { wp_die( esc_html__( 'Choose a valid Search Console report before exporting.', 'open-seo-toolkit' ) ); }
+		if ( ! in_array( $report_type, array( 'page', 'query' ), true ) || '' === $site_url ) { wp_die( esc_html__( 'Choose a valid Search Console report before exporting.', 'rejima-seo' ) ); }
 		$sites = self::sites();
 		if ( is_wp_error( $sites ) ) { wp_die( esc_html( $sites->get_error_message() ) ); }
 		$allowed = false;
 		foreach ( $sites as $site ) { if ( $site_url === $site['site_url'] ) { $allowed = true; break; } }
-		if ( ! $allowed ) { wp_die( esc_html__( 'The selected Search Console property is no longer available.', 'open-seo-toolkit' ) ); }
+		if ( ! $allowed ) { wp_die( esc_html__( 'The selected Search Console property is no longer available.', 'rejima-seo' ) ); }
 		$requested_start = isset( $_POST['start_date'] ) && is_scalar( $_POST['start_date'] ) ? (string) wp_unslash( $_POST['start_date'] ) : '';
 		$requested_end = isset( $_POST['end_date'] ) && is_scalar( $_POST['end_date'] ) ? (string) wp_unslash( $_POST['end_date'] ) : '';
 		$ranges = self::date_ranges( $requested_start, $requested_end );
 		$rows = self::query_report( $site_url, $ranges['current_start'], $ranges['current_end'], $report_type, $search_type, $filter_dimension, $filter_expression, $scope );
 		if ( is_wp_error( $rows ) ) { wp_die( esc_html( $rows->get_error_message() ) ); }
-		$filename = 'open-seo-search-console-' . $search_type . '-' . $report_type . '-' . $ranges['current_start'] . '-to-' . $ranges['current_end'] . '.csv';
+		$filename = 'rejima-seo-search-console-' . $search_type . '-' . $report_type . '-' . $ranges['current_start'] . '-to-' . $ranges['current_end'] . '.csv';
 		nocache_headers();
 		header( 'Content-Type: text/csv; charset=utf-8' );
 		header( 'Content-Disposition: attachment; filename="' . $filename . '"' );
 		// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fopen -- php://output is the CSV download response stream.
 		$output = fopen( 'php://output', 'w' );
-		if ( false === $output ) { wp_die( esc_html__( 'The CSV report could not be created.', 'open-seo-toolkit' ) ); }
+		if ( false === $output ) { wp_die( esc_html__( 'The CSV report could not be created.', 'rejima-seo' ) ); }
 		fputcsv( $output, array( 'Property', self::csv_safe_text( $site_url ) ) );
 		fputcsv( $output, array( 'Search type', self::search_types()[ $search_type ] ) );
 		fputcsv( $output, array( 'Scope', 'generativeAi' === $scope ? 'Generative AI features' : 'Overall performance' ) );
@@ -422,42 +422,42 @@ final class OST_Search_Console {
 	}
 
 	public static function render_page() {
-		if ( ! current_user_can( 'manage_options' ) ) { wp_die( esc_html__( 'You do not have permission to view this page.', 'open-seo-toolkit' ) ); }
+		if ( ! current_user_can( 'manage_options' ) ) { wp_die( esc_html__( 'You do not have permission to view this page.', 'rejima-seo' ) ); }
 		$notice = isset( $_GET['ost_gsc_notice'] ) && is_string( $_GET['ost_gsc_notice'] ) ? sanitize_key( wp_unslash( $_GET['ost_gsc_notice'] ) ) : '';
 		$notices = array(
-			'credentials_saved' => __( 'Google OAuth credentials saved.', 'open-seo-toolkit' ),
-			'credentials_required' => __( 'Enter a client ID and client secret. If you change the client ID, enter the matching client secret too.', 'open-seo-toolkit' ),
-			'connected' => __( 'Google Search Console is connected with read-only access.', 'open-seo-toolkit' ),
-			'authorization_denied' => __( 'Google authorization was declined.', 'open-seo-toolkit' ),
-			'authorization_error' => __( 'Google authorization did not complete. Check your OAuth client and redirect URI, then try again.', 'open-seo-toolkit' ),
-			'invalid_state' => __( 'This Google connection request expired or could not be verified. Start again from this page.', 'open-seo-toolkit' ),
-			'disconnected' => __( 'Stored Google credentials and tokens were removed from this site.', 'open-seo-toolkit' ),
-			'property_error' => __( 'The property could not be confirmed. Refresh the site list and choose a property available to the connected Google account.', 'open-seo-toolkit' ),
-			'property_saved' => __( 'Search Console property saved.', 'open-seo-toolkit' ),
+			'credentials_saved' => __( 'Google OAuth credentials saved.', 'rejima-seo' ),
+			'credentials_required' => __( 'Enter a client ID and client secret. If you change the client ID, enter the matching client secret too.', 'rejima-seo' ),
+			'connected' => __( 'Google Search Console is connected with read-only access.', 'rejima-seo' ),
+			'authorization_denied' => __( 'Google authorization was declined.', 'rejima-seo' ),
+			'authorization_error' => __( 'Google authorization did not complete. Check your OAuth client and redirect URI, then try again.', 'rejima-seo' ),
+			'invalid_state' => __( 'This Google connection request expired or could not be verified. Start again from this page.', 'rejima-seo' ),
+			'disconnected' => __( 'Stored Google credentials and tokens were removed from this site.', 'rejima-seo' ),
+			'property_error' => __( 'The property could not be confirmed. Refresh the site list and choose a property available to the connected Google account.', 'rejima-seo' ),
+			'property_saved' => __( 'Search Console property saved.', 'rejima-seo' ),
 		);
 		?>
 		<div class="wrap">
-			<h1><?php esc_html_e( 'Google Search Console', 'open-seo-toolkit' ); ?></h1>
-			<p><?php esc_html_e( 'Connect a Google account to view read-only clicks, impressions, queries, and landing pages. Reports support web, web multimodal, image, video, News tab, Discover, and Google News results, plus query or page URL substring filters. Overall performance includes generative AI results where Google reports them; a generative AI only scope is available for web, web multimodal, and Discover. Reports default to the latest 28 completed days in Google Search Console time (Pacific Time); custom date ranges can be selected within the latest 16 months and are compared with the immediately preceding equal-length period. Google returns top rows and may omit low-volume data.', 'open-seo-toolkit' ); ?></p>
+			<h1><?php esc_html_e( 'Google Search Console', 'rejima-seo' ); ?></h1>
+			<p><?php esc_html_e( 'Connect a Google account to view read-only clicks, impressions, queries, and landing pages. Reports support web, web multimodal, image, video, News tab, Discover, and Google News results, plus query or page URL substring filters. Overall performance includes generative AI results where Google reports them; a generative AI only scope is available for web, web multimodal, and Discover. Reports default to the latest 28 completed days in Google Search Console time (Pacific Time); custom date ranges can be selected within the latest 16 months and are compared with the immediately preceding equal-length period. Google returns top rows and may omit low-volume data.', 'rejima-seo' ); ?></p>
 			<?php if ( isset( $notices[ $notice ] ) ) : ?><div class="notice <?php echo in_array( $notice, array( 'credentials_required', 'authorization_denied', 'authorization_error', 'invalid_state', 'property_error' ), true ) ? 'notice-error' : 'notice-success'; ?> inline"><p><?php echo esc_html( $notices[ $notice ] ); ?></p></div><?php endif; ?>
-			<h2><?php esc_html_e( 'Google OAuth setup', 'open-seo-toolkit' ); ?></h2>
-			<p><?php esc_html_e( 'Create a Google OAuth web application client for this site and enable the Search Console API in its Google Cloud project. Add this exact redirect URI to the OAuth client:', 'open-seo-toolkit' ); ?><br><code><?php echo esc_html( self::callback_url() ); ?></code></p>
-			<p><?php esc_html_e( 'The plugin requests only the webmasters.readonly scope. The client secret and refresh token are stored in this WordPress site’s database. Disconnecting removes them locally; revoke the app’s access from your Google Account if you also want to remove Google’s authorization grant.', 'open-seo-toolkit' ); ?></p>
+			<h2><?php esc_html_e( 'Google OAuth setup', 'rejima-seo' ); ?></h2>
+			<p><?php esc_html_e( 'Create a Google OAuth web application client for this site and enable the Search Console API in its Google Cloud project. Add this exact redirect URI to the OAuth client:', 'rejima-seo' ); ?><br><code><?php echo esc_html( self::callback_url() ); ?></code></p>
+			<p><?php esc_html_e( 'The plugin requests only the webmasters.readonly scope. The client secret and refresh token are stored in this WordPress site’s database. Disconnecting removes them locally; revoke the app’s access from your Google Account if you also want to remove Google’s authorization grant.', 'rejima-seo' ); ?></p>
 			<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
 				<input type="hidden" name="action" value="<?php echo esc_attr( self::SAVE_ACTION ); ?>">
 				<?php wp_nonce_field( self::SAVE_ACTION ); ?>
 				<table class="form-table"><tbody>
-					<tr><th scope="row"><label for="ost-gsc-client-id"><?php esc_html_e( 'OAuth client ID', 'open-seo-toolkit' ); ?></label></th><td><input class="regular-text" id="ost-gsc-client-id" name="client_id" value="<?php echo esc_attr( self::client_id() ); ?>" autocomplete="off"></td></tr>
-					<tr><th scope="row"><label for="ost-gsc-client-secret"><?php esc_html_e( 'OAuth client secret', 'open-seo-toolkit' ); ?></label></th><td><input class="regular-text" type="password" id="ost-gsc-client-secret" name="client_secret" value="" autocomplete="new-password" placeholder="<?php echo self::client_secret() ? esc_attr__( 'Saved; leave blank to keep it', 'open-seo-toolkit' ) : ''; ?>"></td></tr>
+					<tr><th scope="row"><label for="ost-gsc-client-id"><?php esc_html_e( 'OAuth client ID', 'rejima-seo' ); ?></label></th><td><input class="regular-text" id="ost-gsc-client-id" name="client_id" value="<?php echo esc_attr( self::client_id() ); ?>" autocomplete="off"></td></tr>
+					<tr><th scope="row"><label for="ost-gsc-client-secret"><?php esc_html_e( 'OAuth client secret', 'rejima-seo' ); ?></label></th><td><input class="regular-text" type="password" id="ost-gsc-client-secret" name="client_secret" value="" autocomplete="new-password" placeholder="<?php echo self::client_secret() ? esc_attr__( 'Saved; leave blank to keep it', 'rejima-seo' ) : ''; ?>"></td></tr>
 				</tbody></table>
-				<?php submit_button( __( 'Save Google credentials', 'open-seo-toolkit' ), 'secondary', 'submit', false ); ?>
+				<?php submit_button( __( 'Save Google credentials', 'rejima-seo' ), 'secondary', 'submit', false ); ?>
 			</form>
 			<?php if ( self::client_id() && self::client_secret() && ! self::refresh_token() ) : ?>
-				<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>"><input type="hidden" name="action" value="<?php echo esc_attr( self::CONNECT_ACTION ); ?>"><?php wp_nonce_field( self::CONNECT_ACTION ); ?><?php submit_button( __( 'Connect Google account', 'open-seo-toolkit' ), 'primary', 'submit', false ); ?></form>
+				<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>"><input type="hidden" name="action" value="<?php echo esc_attr( self::CONNECT_ACTION ); ?>"><?php wp_nonce_field( self::CONNECT_ACTION ); ?><?php submit_button( __( 'Connect Google account', 'rejima-seo' ), 'primary', 'submit', false ); ?></form>
 			<?php elseif ( self::refresh_token() ) : ?>
-				<p><strong><?php esc_html_e( 'Connection status: connected', 'open-seo-toolkit' ); ?></strong></p>
-				<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>"><input type="hidden" name="action" value="<?php echo esc_attr( self::CONNECT_ACTION ); ?>"><?php wp_nonce_field( self::CONNECT_ACTION ); ?><?php submit_button( __( 'Reconnect Google account', 'open-seo-toolkit' ), 'secondary', 'submit', false ); ?></form>
-				<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>"><input type="hidden" name="action" value="<?php echo esc_attr( self::DISCONNECT_ACTION ); ?>"><?php wp_nonce_field( self::DISCONNECT_ACTION ); ?><?php submit_button( __( 'Disconnect and clear credentials', 'open-seo-toolkit' ), 'secondary', 'submit', false ); ?></form>
+				<p><strong><?php esc_html_e( 'Connection status: connected', 'rejima-seo' ); ?></strong></p>
+				<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>"><input type="hidden" name="action" value="<?php echo esc_attr( self::CONNECT_ACTION ); ?>"><?php wp_nonce_field( self::CONNECT_ACTION ); ?><?php submit_button( __( 'Reconnect Google account', 'rejima-seo' ), 'secondary', 'submit', false ); ?></form>
+				<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>"><input type="hidden" name="action" value="<?php echo esc_attr( self::DISCONNECT_ACTION ); ?>"><?php wp_nonce_field( self::DISCONNECT_ACTION ); ?><?php submit_button( __( 'Disconnect and clear credentials', 'rejima-seo' ), 'secondary', 'submit', false ); ?></form>
 				<?php self::render_site_selector(); ?>
 			<?php endif; ?>
 		</div>
@@ -467,18 +467,18 @@ final class OST_Search_Console {
 	private static function render_site_selector() {
 		$sites = self::sites();
 		if ( is_wp_error( $sites ) ) { echo '<div class="notice notice-error inline"><p>' . esc_html( $sites->get_error_message() ) . '</p></div>'; return; }
-		if ( ! $sites ) { echo '<p>' . esc_html__( 'No Search Console properties are available to this Google account.', 'open-seo-toolkit' ) . '</p>'; return; }
+		if ( ! $sites ) { echo '<p>' . esc_html__( 'No Search Console properties are available to this Google account.', 'rejima-seo' ) . '</p>'; return; }
 		$selected = get_option( 'ost_gsc_site_url', '' );
 		?>
-		<h2><?php esc_html_e( 'Search Console property', 'open-seo-toolkit' ); ?></h2>
+		<h2><?php esc_html_e( 'Search Console property', 'rejima-seo' ); ?></h2>
 		<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
 			<input type="hidden" name="action" value="<?php echo esc_attr( self::SITE_ACTION ); ?>">
 			<?php wp_nonce_field( self::SITE_ACTION ); ?>
 			<select name="site_url" id="ost-gsc-site-url">
-				<option value=""><?php esc_html_e( 'Select a Search Console property', 'open-seo-toolkit' ); ?></option>
+				<option value=""><?php esc_html_e( 'Select a Search Console property', 'rejima-seo' ); ?></option>
 				<?php foreach ( $sites as $site ) : ?><option value="<?php echo esc_attr( $site['site_url'] ); ?>" <?php selected( $selected, $site['site_url'] ); ?>><?php echo esc_html( $site['site_url'] . ( $site['permission'] ? ' — ' . $site['permission'] : '' ) ); ?></option><?php endforeach; ?>
 			</select>
-			<?php submit_button( __( 'Use this property', 'open-seo-toolkit' ), 'secondary', 'submit', false ); ?>
+			<?php submit_button( __( 'Use this property', 'rejima-seo' ), 'secondary', 'submit', false ); ?>
 		</form>
 		<?php
 		if ( $selected ) {
@@ -493,31 +493,31 @@ final class OST_Search_Console {
 				self::render_report_filters( $search_type, $scope, $filter_dimension, $filter_expression, $ranges );
 				self::render_insights( $selected, $search_type, $scope, $filter_dimension, $filter_expression, $ranges );
 			}
-			else { echo '<div class="notice notice-warning inline"><p>' . esc_html__( 'The saved property is no longer available. Choose an available property above.', 'open-seo-toolkit' ) . '</p></div>'; }
+			else { echo '<div class="notice notice-warning inline"><p>' . esc_html__( 'The saved property is no longer available. Choose an available property above.', 'rejima-seo' ) . '</p></div>'; }
 		}
 	}
 
 	private static function render_report_filters( $search_type, $scope, $filter_dimension, $filter_expression, $ranges ) {
 		?>
-		<h2><?php esc_html_e( 'Report filters', 'open-seo-toolkit' ); ?></h2>
+		<h2><?php esc_html_e( 'Report filters', 'rejima-seo' ); ?></h2>
 		<form method="get" action="<?php echo esc_url( admin_url( 'admin.php' ) ); ?>">
 			<input type="hidden" name="page" value="ost-google-search-console">
-			<label for="ost-gsc-search-type"><?php esc_html_e( 'Search type', 'open-seo-toolkit' ); ?></label>
+			<label for="ost-gsc-search-type"><?php esc_html_e( 'Search type', 'rejima-seo' ); ?></label>
 			<select id="ost-gsc-search-type" name="search_type"><?php foreach ( self::search_types() as $type => $label ) : ?><option value="<?php echo esc_attr( $type ); ?>" <?php selected( $search_type, $type ); ?>><?php echo esc_html( $label ); ?></option><?php endforeach; ?></select>
-			<label for="ost-gsc-scope"><?php esc_html_e( 'Scope', 'open-seo-toolkit' ); ?></label>
-			<select id="ost-gsc-scope" name="scope"><option value="overall" <?php selected( $scope, 'overall' ); ?>><?php esc_html_e( 'Overall performance', 'open-seo-toolkit' ); ?></option><?php if ( in_array( $search_type, array( 'web', 'webMultimodal', 'discover' ), true ) ) : ?><option value="generativeAi" <?php selected( $scope, 'generativeAi' ); ?>><?php esc_html_e( 'Generative AI features', 'open-seo-toolkit' ); ?></option><?php endif; ?></select>
-			<label for="ost-gsc-start-date"><?php esc_html_e( 'From', 'open-seo-toolkit' ); ?></label>
+			<label for="ost-gsc-scope"><?php esc_html_e( 'Scope', 'rejima-seo' ); ?></label>
+			<select id="ost-gsc-scope" name="scope"><option value="overall" <?php selected( $scope, 'overall' ); ?>><?php esc_html_e( 'Overall performance', 'rejima-seo' ); ?></option><?php if ( in_array( $search_type, array( 'web', 'webMultimodal', 'discover' ), true ) ) : ?><option value="generativeAi" <?php selected( $scope, 'generativeAi' ); ?>><?php esc_html_e( 'Generative AI features', 'rejima-seo' ); ?></option><?php endif; ?></select>
+			<label for="ost-gsc-start-date"><?php esc_html_e( 'From', 'rejima-seo' ); ?></label>
 			<input id="ost-gsc-start-date" type="date" name="start_date" value="<?php echo esc_attr( $ranges['current_start'] ); ?>" min="<?php echo esc_attr( $ranges['earliest_available'] ); ?>" max="<?php echo esc_attr( $ranges['latest_available'] ); ?>">
-			<label for="ost-gsc-end-date"><?php esc_html_e( 'To', 'open-seo-toolkit' ); ?></label>
+			<label for="ost-gsc-end-date"><?php esc_html_e( 'To', 'rejima-seo' ); ?></label>
 			<input id="ost-gsc-end-date" type="date" name="end_date" value="<?php echo esc_attr( $ranges['current_end'] ); ?>" min="<?php echo esc_attr( $ranges['earliest_available'] ); ?>" max="<?php echo esc_attr( $ranges['latest_available'] ); ?>">
-			<label for="ost-gsc-filter-dimension"><?php esc_html_e( 'Filter', 'open-seo-toolkit' ); ?></label>
-			<select id="ost-gsc-filter-dimension" name="filter_dimension"><option value=""><?php esc_html_e( 'No filter', 'open-seo-toolkit' ); ?></option><option value="query" <?php selected( $filter_dimension, 'query' ); ?>><?php esc_html_e( 'Query contains', 'open-seo-toolkit' ); ?></option><option value="page" <?php selected( $filter_dimension, 'page' ); ?>><?php esc_html_e( 'Page URL contains', 'open-seo-toolkit' ); ?></option></select>
-			<label class="screen-reader-text" for="ost-gsc-filter-expression"><?php esc_html_e( 'Filter text', 'open-seo-toolkit' ); ?></label>
-			<input id="ost-gsc-filter-expression" type="search" name="filter_expression" value="<?php echo esc_attr( $filter_expression ); ?>" maxlength="512" placeholder="<?php esc_attr_e( 'Optional text to match', 'open-seo-toolkit' ); ?>">
-			<?php submit_button( __( 'Apply filters', 'open-seo-toolkit' ), 'secondary', 'submit', false ); ?>
+			<label for="ost-gsc-filter-dimension"><?php esc_html_e( 'Filter', 'rejima-seo' ); ?></label>
+			<select id="ost-gsc-filter-dimension" name="filter_dimension"><option value=""><?php esc_html_e( 'No filter', 'rejima-seo' ); ?></option><option value="query" <?php selected( $filter_dimension, 'query' ); ?>><?php esc_html_e( 'Query contains', 'rejima-seo' ); ?></option><option value="page" <?php selected( $filter_dimension, 'page' ); ?>><?php esc_html_e( 'Page URL contains', 'rejima-seo' ); ?></option></select>
+			<label class="screen-reader-text" for="ost-gsc-filter-expression"><?php esc_html_e( 'Filter text', 'rejima-seo' ); ?></label>
+			<input id="ost-gsc-filter-expression" type="search" name="filter_expression" value="<?php echo esc_attr( $filter_expression ); ?>" maxlength="512" placeholder="<?php esc_attr_e( 'Optional text to match', 'rejima-seo' ); ?>">
+			<?php submit_button( __( 'Apply filters', 'rejima-seo' ), 'secondary', 'submit', false ); ?>
 		</form>
-		<p class="description"><?php esc_html_e( 'Choose a custom range whose selected and comparison periods both fit within the latest 16 months, ending at least three days ago. The comparison uses the immediately preceding period of equal length. Generative AI performance data is available from May 18, 2026. Google may omit low-volume rows and data availability can lag by 2–3 days.', 'open-seo-toolkit' ); ?></p>
-		<?php if ( ! $ranges['selection_valid'] ) : ?><div class="notice notice-warning inline"><p><?php esc_html_e( 'That date range is invalid or outside the available window. The default 28-day range is shown.', 'open-seo-toolkit' ); ?></p></div><?php endif; ?>
+		<p class="description"><?php esc_html_e( 'Choose a custom range whose selected and comparison periods both fit within the latest 16 months, ending at least three days ago. The comparison uses the immediately preceding period of equal length. Generative AI performance data is available from May 18, 2026. Google may omit low-volume rows and data availability can lag by 2–3 days.', 'rejima-seo' ); ?></p>
+		<?php if ( ! $ranges['selection_valid'] ) : ?><div class="notice notice-warning inline"><p><?php esc_html_e( 'That date range is invalid or outside the available window. The default 28-day range is shown.', 'rejima-seo' ); ?></p></div><?php endif; ?>
 		<?php
 	}
 
@@ -556,7 +556,7 @@ final class OST_Search_Console {
 	}
 
 	private static function render_trend_chart( $metric, $heading, $current_rows, $previous_rows, $ranges ) {
-		if ( ! $current_rows && ! $previous_rows ) { echo '<p>' . esc_html__( 'No daily data is available for this period.', 'open-seo-toolkit' ) . '</p>'; return; }
+		if ( ! $current_rows && ! $previous_rows ) { echo '<p>' . esc_html__( 'No daily data is available for this period.', 'rejima-seo' ) . '</p>'; return; }
 		$current_values = self::daily_values( $current_rows, $ranges['current_start'], $ranges['current_end'], $metric );
 		$previous_values = self::daily_values( $previous_rows, $ranges['previous_start'], $ranges['previous_end'], $metric );
 		$all_values = array_merge( $current_values, $previous_values );
@@ -569,7 +569,7 @@ final class OST_Search_Console {
 				<title id="<?php echo esc_attr( $id ); ?>-title"><?php echo esc_html( $heading ); ?></title>
 				<desc id="<?php echo esc_attr( $id ); ?>-description"><?php printf(
 					/* translators: %1$s and %2$s are the selected period dates; %3$s and %4$s are the previous period dates. */
-					esc_html__( 'Daily values by day offset. Blue line: %1$s through %2$s. Gray line: %3$s through %4$s.', 'open-seo-toolkit' ),
+					esc_html__( 'Daily values by day offset. Blue line: %1$s through %2$s. Gray line: %3$s through %4$s.', 'rejima-seo' ),
 					esc_html( $ranges['current_start'] ),
 					esc_html( $ranges['current_end'] ),
 					esc_html( $ranges['previous_start'] ),
@@ -582,19 +582,19 @@ final class OST_Search_Console {
 				<text x="22" y="194" font-size="11">0</text>
 				<polyline fill="none" stroke="#2271b1" stroke-width="2.5" points="<?php echo esc_attr( self::trend_points( $current_values, $scale ) ); ?>" />
 				<polyline fill="none" stroke="#787c82" stroke-width="2" points="<?php echo esc_attr( self::trend_points( $previous_values, $scale ) ); ?>" />
-				<text x="36" y="212" font-size="12"><?php esc_html_e( 'First day', 'open-seo-toolkit' ); ?></text>
-				<text x="730" y="212" font-size="12"><?php esc_html_e( 'Last day', 'open-seo-toolkit' ); ?></text>
+				<text x="36" y="212" font-size="12"><?php esc_html_e( 'First day', 'rejima-seo' ); ?></text>
+				<text x="730" y="212" font-size="12"><?php esc_html_e( 'Last day', 'rejima-seo' ); ?></text>
 			</svg>
 			<ul style="display:flex;gap:1.5em;list-style:none;margin:0;padding:0">
 				<li><span aria-hidden="true" style="display:inline-block;width:12px;height:3px;background:#2271b1;vertical-align:middle;margin-right:5px"></span><?php printf(
 					/* translators: %1$s and %2$s are the start and end dates of the selected period. */
-					esc_html__( 'Selected: %1$s to %2$s', 'open-seo-toolkit' ),
+					esc_html__( 'Selected: %1$s to %2$s', 'rejima-seo' ),
 					esc_html( $ranges['current_start'] ),
 					esc_html( $ranges['current_end'] )
 				); ?></li>
 				<li><span aria-hidden="true" style="display:inline-block;width:12px;height:3px;background:#787c82;vertical-align:middle;margin-right:5px"></span><?php printf(
 					/* translators: %1$s and %2$s are the start and end dates of the previous period. */
-					esc_html__( 'Previous: %1$s to %2$s', 'open-seo-toolkit' ),
+					esc_html__( 'Previous: %1$s to %2$s', 'rejima-seo' ),
 					esc_html( $ranges['previous_start'] ),
 					esc_html( $ranges['previous_end'] )
 				); ?></li>
@@ -611,34 +611,34 @@ final class OST_Search_Console {
 		$ranges = $data['ranges'];
 		$has_position = ! in_array( $search_type, array( 'discover', 'googleNews' ), true ) && 'generativeAi' !== $scope;
 		?>
-		<h2><?php esc_html_e( 'Search performance', 'open-seo-toolkit' ); ?></h2>
+		<h2><?php esc_html_e( 'Search performance', 'rejima-seo' ); ?></h2>
 		<p><?php printf(
 			/* translators: %1$s is the search type; %2$s is the report scope; %3$s and %4$s are the selected period dates; %5$s and %6$s are the previous period dates. */
-			esc_html__( '%1$s (%2$s), %3$s through %4$s compared with %5$s through %6$s.', 'open-seo-toolkit' ),
+			esc_html__( '%1$s (%2$s), %3$s through %4$s compared with %5$s through %6$s.', 'rejima-seo' ),
 			esc_html( self::search_types()[ $search_type ] ),
-			esc_html( 'generativeAi' === $scope ? __( 'Generative AI features', 'open-seo-toolkit' ) : __( 'Overall performance', 'open-seo-toolkit' ) ),
+			esc_html( 'generativeAi' === $scope ? __( 'Generative AI features', 'rejima-seo' ) : __( 'Overall performance', 'rejima-seo' ) ),
 			esc_html( $ranges['current_start'] ),
 			esc_html( $ranges['current_end'] ),
 			esc_html( $ranges['previous_start'] ),
 			esc_html( $ranges['previous_end'] )
 		); ?></p>
-		<table class="widefat striped" style="max-width:900px"><thead><tr><th><?php esc_html_e( 'Metric', 'open-seo-toolkit' ); ?></th><th><?php esc_html_e( 'Selected period', 'open-seo-toolkit' ); ?></th><th><?php esc_html_e( 'Previous period', 'open-seo-toolkit' ); ?></th></tr></thead><tbody>
-			<tr><th><?php esc_html_e( 'Clicks', 'open-seo-toolkit' ); ?></th><td><?php echo esc_html( number_format_i18n( self::metric_value( $current, 'clicks' ) ) ); ?></td><td><?php echo esc_html( number_format_i18n( self::metric_value( $previous, 'clicks' ) ) ); ?></td></tr>
-			<tr><th><?php esc_html_e( 'Impressions', 'open-seo-toolkit' ); ?></th><td><?php echo esc_html( number_format_i18n( self::metric_value( $current, 'impressions' ) ) ); ?></td><td><?php echo esc_html( number_format_i18n( self::metric_value( $previous, 'impressions' ) ) ); ?></td></tr>
-			<tr><th><?php esc_html_e( 'Click-through rate', 'open-seo-toolkit' ); ?></th><td><?php echo esc_html( number_format_i18n( self::metric_value( $current, 'ctr' ) * 100, 1 ) . '%' ); ?></td><td><?php echo esc_html( number_format_i18n( self::metric_value( $previous, 'ctr' ) * 100, 1 ) . '%' ); ?></td></tr>
-			<?php if ( $has_position ) : ?><tr><th><?php esc_html_e( 'Average position', 'open-seo-toolkit' ); ?></th><td><?php echo esc_html( number_format_i18n( self::metric_value( $current, 'position' ), 1 ) ); ?></td><td><?php echo esc_html( number_format_i18n( self::metric_value( $previous, 'position' ), 1 ) ); ?></td></tr><?php endif; ?>
+		<table class="widefat striped" style="max-width:900px"><thead><tr><th><?php esc_html_e( 'Metric', 'rejima-seo' ); ?></th><th><?php esc_html_e( 'Selected period', 'rejima-seo' ); ?></th><th><?php esc_html_e( 'Previous period', 'rejima-seo' ); ?></th></tr></thead><tbody>
+			<tr><th><?php esc_html_e( 'Clicks', 'rejima-seo' ); ?></th><td><?php echo esc_html( number_format_i18n( self::metric_value( $current, 'clicks' ) ) ); ?></td><td><?php echo esc_html( number_format_i18n( self::metric_value( $previous, 'clicks' ) ) ); ?></td></tr>
+			<tr><th><?php esc_html_e( 'Impressions', 'rejima-seo' ); ?></th><td><?php echo esc_html( number_format_i18n( self::metric_value( $current, 'impressions' ) ) ); ?></td><td><?php echo esc_html( number_format_i18n( self::metric_value( $previous, 'impressions' ) ) ); ?></td></tr>
+			<tr><th><?php esc_html_e( 'Click-through rate', 'rejima-seo' ); ?></th><td><?php echo esc_html( number_format_i18n( self::metric_value( $current, 'ctr' ) * 100, 1 ) . '%' ); ?></td><td><?php echo esc_html( number_format_i18n( self::metric_value( $previous, 'ctr' ) * 100, 1 ) . '%' ); ?></td></tr>
+			<?php if ( $has_position ) : ?><tr><th><?php esc_html_e( 'Average position', 'rejima-seo' ); ?></th><td><?php echo esc_html( number_format_i18n( self::metric_value( $current, 'position' ), 1 ) ); ?></td><td><?php echo esc_html( number_format_i18n( self::metric_value( $previous, 'position' ), 1 ) ); ?></td></tr><?php endif; ?>
 		</tbody></table>
-		<?php self::render_trend_chart( 'clicks', __( 'Clicks by day', 'open-seo-toolkit' ), $data['current_daily'], $data['previous_daily'], $ranges ); ?>
-		<?php self::render_trend_chart( 'impressions', __( 'Impressions by day', 'open-seo-toolkit' ), $data['current_daily'], $data['previous_daily'], $ranges ); ?>
-		<?php self::render_rows( __( 'Top landing pages', 'open-seo-toolkit' ), __( 'Page', 'open-seo-toolkit' ), $data['pages'], true, $site_url, 'page', $search_type, $scope, $filter_dimension, $filter_expression, $ranges, $has_position ); ?>
-		<?php self::render_rows( __( 'Top search queries', 'open-seo-toolkit' ), __( 'Query', 'open-seo-toolkit' ), $data['queries'], false, $site_url, 'query', $search_type, $scope, $filter_dimension, $filter_expression, $ranges, $has_position ); ?>
+		<?php self::render_trend_chart( 'clicks', __( 'Clicks by day', 'rejima-seo' ), $data['current_daily'], $data['previous_daily'], $ranges ); ?>
+		<?php self::render_trend_chart( 'impressions', __( 'Impressions by day', 'rejima-seo' ), $data['current_daily'], $data['previous_daily'], $ranges ); ?>
+		<?php self::render_rows( __( 'Top landing pages', 'rejima-seo' ), __( 'Page', 'rejima-seo' ), $data['pages'], true, $site_url, 'page', $search_type, $scope, $filter_dimension, $filter_expression, $ranges, $has_position ); ?>
+		<?php self::render_rows( __( 'Top search queries', 'rejima-seo' ), __( 'Query', 'rejima-seo' ), $data['queries'], false, $site_url, 'query', $search_type, $scope, $filter_dimension, $filter_expression, $ranges, $has_position ); ?>
 		<?php
 	}
 
 	private static function render_rows( $heading, $key_heading, $rows, $urls, $site_url, $report_type, $search_type, $scope, $filter_dimension, $filter_expression, $ranges, $has_position ) {
 		?>
 		<h3><?php echo esc_html( $heading ); ?></h3>
-		<?php if ( ! $rows ) : ?><p><?php esc_html_e( 'No report rows are available for this period.', 'open-seo-toolkit' ); ?></p><?php return; endif; ?>
+		<?php if ( ! $rows ) : ?><p><?php esc_html_e( 'No report rows are available for this period.', 'rejima-seo' ); ?></p><?php return; endif; ?>
 		<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
 			<input type="hidden" name="action" value="<?php echo esc_attr( self::EXPORT_ACTION ); ?>">
 			<input type="hidden" name="site_url" value="<?php echo esc_attr( $site_url ); ?>">
@@ -650,9 +650,9 @@ final class OST_Search_Console {
 			<input type="hidden" name="filter_dimension" value="<?php echo esc_attr( $filter_dimension ); ?>">
 			<input type="hidden" name="filter_expression" value="<?php echo esc_attr( $filter_expression ); ?>">
 			<?php wp_nonce_field( self::EXPORT_ACTION ); ?>
-			<?php submit_button( __( 'Export top rows as CSV', 'open-seo-toolkit' ), 'secondary', 'submit', false ); ?>
+			<?php submit_button( __( 'Export top rows as CSV', 'rejima-seo' ), 'secondary', 'submit', false ); ?>
 		</form>
-		<table class="widefat striped" style="max-width:1100px"><thead><tr><th><?php echo esc_html( $key_heading ); ?></th><th><?php esc_html_e( 'Clicks', 'open-seo-toolkit' ); ?></th><th><?php esc_html_e( 'Impressions', 'open-seo-toolkit' ); ?></th><th><?php esc_html_e( 'CTR', 'open-seo-toolkit' ); ?></th><?php if ( $has_position ) : ?><th><?php esc_html_e( 'Position', 'open-seo-toolkit' ); ?></th><?php endif; ?></tr></thead><tbody>
+		<table class="widefat striped" style="max-width:1100px"><thead><tr><th><?php echo esc_html( $key_heading ); ?></th><th><?php esc_html_e( 'Clicks', 'rejima-seo' ); ?></th><th><?php esc_html_e( 'Impressions', 'rejima-seo' ); ?></th><th><?php esc_html_e( 'CTR', 'rejima-seo' ); ?></th><?php if ( $has_position ) : ?><th><?php esc_html_e( 'Position', 'rejima-seo' ); ?></th><?php endif; ?></tr></thead><tbody>
 		<?php foreach ( $rows as $row ) :
 			$key = isset( $row['keys'][0] ) && is_string( $row['keys'][0] ) ? $row['keys'][0] : '';
 			?>

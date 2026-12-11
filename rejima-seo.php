@@ -2,27 +2,27 @@
 /**
  * Plugin Name: Rejima SEO
  * Description: A free, privacy-friendly SEO toolkit with metadata, sitemaps, redirects, and WooCommerce schema.
- * Version: 0.44.1
+ * Version: 0.44.2
  * Requires at least: 6.4
  * Requires PHP: 7.4
  * License: GPL-2.0-or-later
  * License URI: https://www.gnu.org/licenses/gpl-2.0.html
- * Text Domain: open-seo-toolkit
+ * Text Domain: rejima-seo
  */
 
 if ( ! defined( 'ABSPATH' ) ) { exit; }
 
-require_once __DIR__ . '/includes/class-ost-redirect-manager.php';
-require_once __DIR__ . '/includes/class-ost-bulk-editor.php';
-require_once __DIR__ . '/includes/class-ost-site-audit.php';
-require_once __DIR__ . '/includes/class-ost-html-sitemap.php';
-require_once __DIR__ . '/includes/class-ost-internal-link-index.php';
-require_once __DIR__ . '/includes/class-ost-search-console.php';
-require_once __DIR__ . '/includes/class-ost-schema-builder.php';
-require_once __DIR__ . '/includes/class-ost-archive-robots.php';
+require_once __DIR__ . '/includes/class-rejima-seo-redirect-manager.php';
+require_once __DIR__ . '/includes/class-rejima-seo-bulk-editor.php';
+require_once __DIR__ . '/includes/class-rejima-seo-site-audit.php';
+require_once __DIR__ . '/includes/class-rejima-seo-html-sitemap.php';
+require_once __DIR__ . '/includes/class-rejima-seo-internal-link-index.php';
+require_once __DIR__ . '/includes/class-rejima-seo-search-console.php';
+require_once __DIR__ . '/includes/class-rejima-seo-schema-builder.php';
+require_once __DIR__ . '/includes/class-rejima-seo-archive-robots.php';
 
-final class Open_SEO_Toolkit {
-	const VERSION = '0.44.1';
+final class Rejima_SEO {
+	const VERSION = '0.44.2';
 	const META_TITLE = '_ost_seo_title';
 	const META_DESCRIPTION = '_ost_meta_description';
 	const META_CANONICAL = '_ost_canonical_url';
@@ -36,17 +36,17 @@ final class Open_SEO_Toolkit {
 	const INDEXNOW_KEY_ACTION = 'ost_generate_indexnow_key';
 	const INDEXNOW_SUBMIT_ACTION = 'ost_submit_indexnow';
 	const FILL_ALT_ACTION = 'ost_fill_missing_alt';
-	const ROUTE_VERSION = 2;
+	const ROUTE_VERSION = 3;
 
 	public static function init() {
-		OST_Redirect_Manager::init();
-		OST_Bulk_Editor::init();
-		OST_Site_Audit::init();
-		OST_HTML_Sitemap::init();
-		OST_Internal_Link_Index::init();
-		OST_Search_Console::init();
-		OST_Schema_Builder::init();
-		OST_Archive_Robots::init();
+		Rejima_SEO_Redirect_Manager::init();
+		Rejima_SEO_Bulk_Editor::init();
+		Rejima_SEO_Site_Audit::init();
+		Rejima_SEO_HTML_Sitemap::init();
+		Rejima_SEO_Internal_Link_Index::init();
+		Rejima_SEO_Search_Console::init();
+		Rejima_SEO_Schema_Builder::init();
+		Rejima_SEO_Archive_Robots::init();
 		add_action( 'init', array( __CLASS__, 'register_meta' ) );
 		add_action( 'init', array( __CLASS__, 'register_taxonomy_meta' ), 99 );
 		add_action( 'init', array( __CLASS__, 'register_taxonomy_fields' ), 20 );
@@ -86,7 +86,7 @@ final class Open_SEO_Toolkit {
 		add_action( 'plugins_loaded', array( __CLASS__, 'init_woocommerce' ), 20 );
 	}
 
-	public static function activate() { self::register_sitemap_route(); flush_rewrite_rules( false ); update_option( 'ost_route_version', self::ROUTE_VERSION, false ); OST_Redirect_Manager::activate(); OST_Internal_Link_Index::activate(); }
+	public static function activate() { self::register_sitemap_route(); flush_rewrite_rules( false ); update_option( 'ost_route_version', self::ROUTE_VERSION, false ); Rejima_SEO_Redirect_Manager::activate(); Rejima_SEO_Internal_Link_Index::activate(); }
 
 	public static function register_meta() {
 		foreach ( array( self::META_TITLE, self::META_DESCRIPTION, self::META_CANONICAL ) as $key ) {
@@ -120,7 +120,7 @@ final class Open_SEO_Toolkit {
 	}
 
 	private static function term_fields() {
-		return array( self::META_TITLE => __( 'SEO title', 'open-seo-toolkit' ), self::META_DESCRIPTION => __( 'Meta description', 'open-seo-toolkit' ), self::META_CANONICAL => __( 'Canonical URL (optional)', 'open-seo-toolkit' ), '_ost_noindex' => __( 'Search visibility', 'open-seo-toolkit' ), '_ost_nofollow' => __( 'Link following', 'open-seo-toolkit' ), '_ost_og_title' => __( 'Social title', 'open-seo-toolkit' ), '_ost_og_description' => __( 'Social description', 'open-seo-toolkit' ), '_ost_og_image' => __( 'Social image URL', 'open-seo-toolkit' ), '_ost_twitter_title' => __( 'X/Twitter title', 'open-seo-toolkit' ), '_ost_twitter_description' => __( 'X/Twitter description', 'open-seo-toolkit' ), '_ost_twitter_image' => __( 'X/Twitter image URL', 'open-seo-toolkit' ) );
+		return array( self::META_TITLE => __( 'SEO title', 'rejima-seo' ), self::META_DESCRIPTION => __( 'Meta description', 'rejima-seo' ), self::META_CANONICAL => __( 'Canonical URL (optional)', 'rejima-seo' ), '_ost_noindex' => __( 'Search visibility', 'rejima-seo' ), '_ost_nofollow' => __( 'Link following', 'rejima-seo' ), '_ost_og_title' => __( 'Social title', 'rejima-seo' ), '_ost_og_description' => __( 'Social description', 'rejima-seo' ), '_ost_og_image' => __( 'Social image URL', 'rejima-seo' ), '_ost_twitter_title' => __( 'X/Twitter title', 'rejima-seo' ), '_ost_twitter_description' => __( 'X/Twitter description', 'rejima-seo' ), '_ost_twitter_image' => __( 'X/Twitter image URL', 'rejima-seo' ) );
 	}
 
 	public static function render_term_add_fields( $taxonomy ) {
@@ -140,7 +140,7 @@ final class Open_SEO_Toolkit {
 		}
 		echo '<tr class="form-field"><th></th><td>';
 		wp_nonce_field( 'ost_save_term_metadata', 'ost_term_metadata_nonce' );
-		echo '</td></tr><tr class="form-field"><th scope="row">' . esc_html__( 'Search and social previews', 'open-seo-toolkit' ) . '</th><td>';
+		echo '</td></tr><tr class="form-field"><th scope="row">' . esc_html__( 'Search and social previews', 'rejima-seo' ) . '</th><td>';
 		self::render_term_previews( $term->taxonomy, $term->term_id );
 		echo '</td></tr>';
 	}
@@ -183,16 +183,16 @@ final class Open_SEO_Toolkit {
 		$data = self::term_preview_data( $taxonomy, $term_id );
 		?>
 		<div class="ost-previews" data-ost-term-preview="1">
-			<p class="description"><?php esc_html_e( 'These previews are estimates. Search engines and social platforms choose their own display.', 'open-seo-toolkit' ); ?></p>
+			<p class="description"><?php esc_html_e( 'These previews are estimates. Search engines and social platforms choose their own display.', 'rejima-seo' ); ?></p>
 			<div class="ost-preview-grid">
-				<section class="ost-search-preview" aria-label="<?php esc_attr_e( 'Search result preview', 'open-seo-toolkit' ); ?>">
+				<section class="ost-search-preview" aria-label="<?php esc_attr_e( 'Search result preview', 'rejima-seo' ); ?>">
 					<div class="ost-preview-site"><?php echo esc_html( wp_parse_url( home_url( '/' ), PHP_URL_HOST ) ); ?></div>
 					<div class="ost-preview-url"><?php echo esc_html( $data['url'] ); ?></div>
 					<div class="ost-preview-title" data-ost-preview="title" data-ost-fallback="<?php echo esc_attr( $data['title'] ); ?>"><?php echo esc_html( $data['title'] ); ?></div>
-					<div class="ost-preview-description" data-ost-preview="description" data-ost-fallback="<?php echo esc_attr( $data['description'] ); ?>"><?php echo esc_html( $data['description'] ? $data['description'] : __( 'Add a meta description to preview it here.', 'open-seo-toolkit' ) ); ?></div>
+					<div class="ost-preview-description" data-ost-preview="description" data-ost-fallback="<?php echo esc_attr( $data['description'] ); ?>"><?php echo esc_html( $data['description'] ? $data['description'] : __( 'Add a meta description to preview it here.', 'rejima-seo' ) ); ?></div>
 				</section>
-				<section class="ost-social-preview" aria-label="<?php esc_attr_e( 'Social card preview', 'open-seo-toolkit' ); ?>">
-					<div class="ost-social-image-wrap"><img data-ost-preview="image" src="<?php echo esc_url( $data['image'] ); ?>" alt="" <?php echo $data['image'] ? '' : 'hidden'; ?>><div class="ost-social-image-empty" data-ost-preview="image-empty" <?php echo $data['image'] ? 'hidden' : ''; ?>><?php esc_html_e( 'Add a social image URL or set a site default.', 'open-seo-toolkit' ); ?></div></div>
+				<section class="ost-social-preview" aria-label="<?php esc_attr_e( 'Social card preview', 'rejima-seo' ); ?>">
+					<div class="ost-social-image-wrap"><img data-ost-preview="image" src="<?php echo esc_url( $data['image'] ); ?>" alt="" <?php echo $data['image'] ? '' : 'hidden'; ?>><div class="ost-social-image-empty" data-ost-preview="image-empty" <?php echo $data['image'] ? 'hidden' : ''; ?>><?php esc_html_e( 'Add a social image URL or set a site default.', 'rejima-seo' ); ?></div></div>
 					<div class="ost-social-copy"><div class="ost-preview-site"><?php echo esc_html( wp_parse_url( home_url( '/' ), PHP_URL_HOST ) ); ?></div><div class="ost-preview-title" data-ost-preview="social-title"><?php echo esc_html( $data['og_title'] ); ?></div><div class="ost-preview-description" data-ost-preview="social-description"><?php echo esc_html( $data['og_description'] ); ?></div></div>
 				</section>
 			</div>
@@ -212,7 +212,7 @@ final class Open_SEO_Toolkit {
 
 	private static function render_term_field( $key, $label, $value, $table ) {
 		if ( in_array( $key, array( '_ost_noindex', '_ost_nofollow' ), true ) ) {
-			echo '<input type="hidden" name="' . esc_attr( $key ) . '" value="0"><label><input type="checkbox" id="' . esc_attr( $key ) . '" name="' . esc_attr( $key ) . '" value="1" ' . checked( '1', (string) $value, false ) . '> ' . esc_html( '_ost_noindex' === $key ? __( 'Ask search engines not to index this term archive', 'open-seo-toolkit' ) : __( 'Ask search engines not to follow links from this term archive', 'open-seo-toolkit' ) ) . '</label>';
+			echo '<input type="hidden" name="' . esc_attr( $key ) . '" value="0"><label><input type="checkbox" id="' . esc_attr( $key ) . '" name="' . esc_attr( $key ) . '" value="1" ' . checked( '1', (string) $value, false ) . '> ' . esc_html( '_ost_noindex' === $key ? __( 'Ask search engines not to index this term archive', 'rejima-seo' ) : __( 'Ask search engines not to follow links from this term archive', 'rejima-seo' ) ) . '</label>';
 		} elseif ( in_array( $key, array( self::META_DESCRIPTION, '_ost_og_description', '_ost_twitter_description' ), true ) ) {
 			echo '<textarea class="' . ( $table ? 'large-text' : 'widefat' ) . '" rows="3" id="' . esc_attr( $key ) . '" name="' . esc_attr( $key ) . '">' . esc_textarea( $value ) . '</textarea>';
 		} else {
@@ -465,7 +465,7 @@ final class Open_SEO_Toolkit {
 			'%%sep%%' => get_option( 'document_title_separator', '-' ),
 			'%%page%%' => is_paged() ? sprintf(
 				/* translators: %d is the current page number. */
-				__( 'Page %d', 'open-seo-toolkit' ),
+				__( 'Page %d', 'rejima-seo' ),
 				max( 1, absint( get_query_var( 'paged' ) ) )
 			) : '',
 		);
@@ -475,14 +475,14 @@ final class Open_SEO_Toolkit {
 	}
 
 	private static function render_template_settings( $templates ) {
-		$labels = array( 'front' => __( 'Front page', 'open-seo-toolkit' ), 'archive' => __( 'Archives', 'open-seo-toolkit' ), 'taxonomy' => __( 'Taxonomy archives', 'open-seo-toolkit' ), 'search' => __( 'Search results', 'open-seo-toolkit' ), 'author' => __( 'Author archives', 'open-seo-toolkit' ), 'date' => __( 'Date archives', 'open-seo-toolkit' ) );
+		$labels = array( 'front' => __( 'Front page', 'rejima-seo' ), 'archive' => __( 'Archives', 'rejima-seo' ), 'taxonomy' => __( 'Taxonomy archives', 'rejima-seo' ), 'search' => __( 'Search results', 'rejima-seo' ), 'author' => __( 'Author archives', 'rejima-seo' ), 'date' => __( 'Date archives', 'rejima-seo' ) );
 		foreach ( $templates['title'] as $key => $value ) {
 			if ( ! isset( $labels[ $key ] ) ) {
 				if ( 0 === strpos( $key, 'taxonomy_' ) ) {
 					$taxonomy = get_taxonomy( substr( $key, 9 ) );
 					$labels[ $key ] = $taxonomy ? sprintf(
 							/* translators: %s is the registered taxonomy name. */
-							__( '%s archive', 'open-seo-toolkit' ),
+							__( '%s archive', 'rejima-seo' ),
 							sanitize_text_field( $taxonomy->labels->name )
 						) : $key;
 				} else {
@@ -492,14 +492,14 @@ final class Open_SEO_Toolkit {
 			}
 		}
 		?>
-		<h2><?php esc_html_e( 'SEO title templates', 'open-seo-toolkit' ); ?></h2>
-		<p><?php esc_html_e( 'Available tokens: %%title%%, %%sitename%%, %%site_title%%, %%tagline%%, %%sep%%, %%excerpt%%, %%term_title%%, %%term_description%%, %%searchphrase%%, %%author%%, %%date%%, %%page%%, %%product_price%%, %%product_sku%%, %%product_brand%%, %%product_category%%.', 'open-seo-toolkit' ); ?></p>
+		<h2><?php esc_html_e( 'SEO title templates', 'rejima-seo' ); ?></h2>
+		<p><?php esc_html_e( 'Available tokens: %%title%%, %%sitename%%, %%site_title%%, %%tagline%%, %%sep%%, %%excerpt%%, %%term_title%%, %%term_description%%, %%searchphrase%%, %%author%%, %%date%%, %%page%%, %%product_price%%, %%product_sku%%, %%product_brand%%, %%product_category%%.', 'rejima-seo' ); ?></p>
 		<table class="form-table"><tbody>
 		<?php foreach ( $templates['title'] as $key => $value ) : $id = 'ost-title-template-' . sanitize_key( $key ); ?>
 			<tr><th scope="row"><label for="<?php echo esc_attr( $id ); ?>"><?php echo esc_html( $labels[ $key ] ); ?></label></th><td><input class="large-text" id="<?php echo esc_attr( $id ); ?>" name="ost_settings[templates][title][<?php echo esc_attr( $key ); ?>]" value="<?php echo esc_attr( $value ); ?>"></td></tr>
 		<?php endforeach; ?>
 		</tbody></table>
-		<h2><?php esc_html_e( 'Meta description templates', 'open-seo-toolkit' ); ?></h2>
+		<h2><?php esc_html_e( 'Meta description templates', 'rejima-seo' ); ?></h2>
 		<table class="form-table"><tbody>
 		<?php foreach ( $templates['description'] as $key => $value ) : $id = 'ost-description-template-' . sanitize_key( $key ); ?>
 			<tr><th scope="row"><label for="<?php echo esc_attr( $id ); ?>"><?php echo esc_html( $labels[ $key ] ); ?></label></th><td><textarea class="large-text" rows="2" id="<?php echo esc_attr( $id ); ?>" name="ost_settings[templates][description][<?php echo esc_attr( $key ); ?>]"><?php echo esc_textarea( $value ); ?></textarea></td></tr>
@@ -510,34 +510,34 @@ final class Open_SEO_Toolkit {
 
 	private static function render_schema_settings( $settings ) {
 		?>
-		<h2><?php esc_html_e( 'Site identity for structured data', 'open-seo-toolkit' ); ?></h2>
-		<p><?php esc_html_e( 'These details describe the person or organization that publishes this site. Social profile links are public URLs and are included in sameAs.', 'open-seo-toolkit' ); ?></p>
+		<h2><?php esc_html_e( 'Site identity for structured data', 'rejima-seo' ); ?></h2>
+		<p><?php esc_html_e( 'These details describe the person or organization that publishes this site. Social profile links are public URLs and are included in sameAs.', 'rejima-seo' ); ?></p>
 		<table class="form-table"><tbody>
-		<tr><th scope="row"><label for="ost-schema-type"><?php esc_html_e( 'Publisher type', 'open-seo-toolkit' ); ?></label></th><td><select id="ost-schema-type" name="ost_settings[schema_type]"><option value="Organization" <?php selected( $settings['schema_type'], 'Organization' ); ?>><?php esc_html_e( 'Organization', 'open-seo-toolkit' ); ?></option><option value="Person" <?php selected( $settings['schema_type'], 'Person' ); ?>><?php esc_html_e( 'Person', 'open-seo-toolkit' ); ?></option></select></td></tr>
-		<tr><th scope="row"><label for="ost-schema-name"><?php esc_html_e( 'Publisher name', 'open-seo-toolkit' ); ?></label></th><td><input class="regular-text" id="ost-schema-name" name="ost_settings[schema_name]" value="<?php echo esc_attr( $settings['schema_name'] ); ?>"></td></tr>
-		<tr><th scope="row"><label for="ost-schema-url"><?php esc_html_e( 'Publisher URL', 'open-seo-toolkit' ); ?></label></th><td><input class="regular-text" type="url" id="ost-schema-url" name="ost_settings[schema_url]" value="<?php echo esc_attr( $settings['schema_url'] ); ?>"></td></tr>
-		<tr><th scope="row"><label for="ost-schema-logo"><?php esc_html_e( 'Logo or person image URL', 'open-seo-toolkit' ); ?></label></th><td><input class="regular-text" type="url" id="ost-schema-logo" name="ost_settings[schema_logo]" value="<?php echo esc_attr( $settings['schema_logo'] ); ?>"><p class="description"><?php esc_html_e( 'If blank, the site logo is used for an organization when the theme provides one.', 'open-seo-toolkit' ); ?></p></td></tr>
-		<tr><th scope="row"><label for="ost-schema-profiles"><?php esc_html_e( 'Social profile URLs', 'open-seo-toolkit' ); ?></label></th><td><textarea class="large-text" rows="4" id="ost-schema-profiles" name="ost_settings[schema_profiles]"><?php echo esc_textarea( implode( "\n", $settings['schema_profiles'] ) ); ?></textarea><p class="description"><?php esc_html_e( 'Enter one public http or https profile URL per line. Up to 20 links are stored.', 'open-seo-toolkit' ); ?></p></td></tr>
+		<tr><th scope="row"><label for="ost-schema-type"><?php esc_html_e( 'Publisher type', 'rejima-seo' ); ?></label></th><td><select id="ost-schema-type" name="ost_settings[schema_type]"><option value="Organization" <?php selected( $settings['schema_type'], 'Organization' ); ?>><?php esc_html_e( 'Organization', 'rejima-seo' ); ?></option><option value="Person" <?php selected( $settings['schema_type'], 'Person' ); ?>><?php esc_html_e( 'Person', 'rejima-seo' ); ?></option></select></td></tr>
+		<tr><th scope="row"><label for="ost-schema-name"><?php esc_html_e( 'Publisher name', 'rejima-seo' ); ?></label></th><td><input class="regular-text" id="ost-schema-name" name="ost_settings[schema_name]" value="<?php echo esc_attr( $settings['schema_name'] ); ?>"></td></tr>
+		<tr><th scope="row"><label for="ost-schema-url"><?php esc_html_e( 'Publisher URL', 'rejima-seo' ); ?></label></th><td><input class="regular-text" type="url" id="ost-schema-url" name="ost_settings[schema_url]" value="<?php echo esc_attr( $settings['schema_url'] ); ?>"></td></tr>
+		<tr><th scope="row"><label for="ost-schema-logo"><?php esc_html_e( 'Logo or person image URL', 'rejima-seo' ); ?></label></th><td><input class="regular-text" type="url" id="ost-schema-logo" name="ost_settings[schema_logo]" value="<?php echo esc_attr( $settings['schema_logo'] ); ?>"><p class="description"><?php esc_html_e( 'If blank, the site logo is used for an organization when the theme provides one.', 'rejima-seo' ); ?></p></td></tr>
+		<tr><th scope="row"><label for="ost-schema-profiles"><?php esc_html_e( 'Social profile URLs', 'rejima-seo' ); ?></label></th><td><textarea class="large-text" rows="4" id="ost-schema-profiles" name="ost_settings[schema_profiles]"><?php echo esc_textarea( implode( "\n", $settings['schema_profiles'] ) ); ?></textarea><p class="description"><?php esc_html_e( 'Enter one public http or https profile URL per line. Up to 20 links are stored.', 'rejima-seo' ); ?></p></td></tr>
 		</tbody></table>
-		<h2><?php esc_html_e( 'Local business structured data', 'open-seo-toolkit' ); ?></h2>
-		<p><?php esc_html_e( 'Optional. When enabled, this business node is added to the homepage schema graph and linked to the publisher. Use only accurate details that are publicly listed for your business.', 'open-seo-toolkit' ); ?></p>
+		<h2><?php esc_html_e( 'Local business structured data', 'rejima-seo' ); ?></h2>
+		<p><?php esc_html_e( 'Optional. When enabled, this business node is added to the homepage schema graph and linked to the publisher. Use only accurate details that are publicly listed for your business.', 'rejima-seo' ); ?></p>
 		<table class="form-table"><tbody>
-		<tr><th scope="row"><?php esc_html_e( 'Local business schema', 'open-seo-toolkit' ); ?></th><td><input type="hidden" name="ost_settings[local_business_enabled]" value="0"><label><input type="checkbox" name="ost_settings[local_business_enabled]" value="1" <?php checked( $settings['local_business_enabled'] ); ?>> <?php esc_html_e( 'Output local business details on the homepage', 'open-seo-toolkit' ); ?></label></td></tr>
-		<tr><th scope="row"><label for="ost-local-business-type"><?php esc_html_e( 'Business type', 'open-seo-toolkit' ); ?></label></th><td><select id="ost-local-business-type" name="ost_settings[local_business_type]"><?php foreach ( self::local_business_types() as $type ) : ?><option value="<?php echo esc_attr( $type ); ?>" <?php selected( $settings['local_business_type'], $type ); ?>><?php echo esc_html( ucwords( str_replace( array( 'LocalBusiness', 'FoodEstablishment', 'MedicalBusiness', 'AutomotiveBusiness', 'ProfessionalService', 'LegalService', 'HomeAndConstructionBusiness', 'TravelAgency' ), array( 'Local Business', 'Food Establishment', 'Medical Business', 'Automotive Business', 'Professional Service', 'Legal Service', 'Home And Construction Business', 'Travel Agency' ), $type ) ) ); ?></option><?php endforeach; ?></select></td></tr>
-		<tr><th scope="row"><label for="ost-local-business-name"><?php esc_html_e( 'Business name', 'open-seo-toolkit' ); ?></label></th><td><input class="regular-text" id="ost-local-business-name" name="ost_settings[local_business_name]" value="<?php echo esc_attr( $settings['local_business_name'] ); ?>"><p class="description"><?php esc_html_e( 'If blank, the publisher name is used.', 'open-seo-toolkit' ); ?></p></td></tr>
-		<tr><th scope="row"><label for="ost-local-business-url"><?php esc_html_e( 'Business URL', 'open-seo-toolkit' ); ?></label></th><td><input class="regular-text" type="url" id="ost-local-business-url" name="ost_settings[local_business_url]" value="<?php echo esc_attr( $settings['local_business_url'] ); ?>"></td></tr>
-		<tr><th scope="row"><label for="ost-local-business-telephone"><?php esc_html_e( 'Telephone', 'open-seo-toolkit' ); ?></label></th><td><input class="regular-text" type="tel" id="ost-local-business-telephone" name="ost_settings[local_business_telephone]" value="<?php echo esc_attr( $settings['local_business_telephone'] ); ?>"></td></tr>
-		<tr><th scope="row"><label for="ost-local-business-email"><?php esc_html_e( 'Public contact email', 'open-seo-toolkit' ); ?></label></th><td><input class="regular-text" type="email" id="ost-local-business-email" name="ost_settings[local_business_email]" value="<?php echo esc_attr( $settings['local_business_email'] ); ?>"></td></tr>
-		<tr><th scope="row"><label for="ost-local-business-street"><?php esc_html_e( 'Street address', 'open-seo-toolkit' ); ?></label></th><td><input class="regular-text" id="ost-local-business-street" name="ost_settings[local_business_street]" value="<?php echo esc_attr( $settings['local_business_street'] ); ?>"></td></tr>
-		<tr><th scope="row"><label for="ost-local-business-locality"><?php esc_html_e( 'City or locality', 'open-seo-toolkit' ); ?></label></th><td><input class="regular-text" id="ost-local-business-locality" name="ost_settings[local_business_locality]" value="<?php echo esc_attr( $settings['local_business_locality'] ); ?>"></td></tr>
-		<tr><th scope="row"><label for="ost-local-business-region"><?php esc_html_e( 'Region or province', 'open-seo-toolkit' ); ?></label></th><td><input class="regular-text" id="ost-local-business-region" name="ost_settings[local_business_region]" value="<?php echo esc_attr( $settings['local_business_region'] ); ?>"></td></tr>
-		<tr><th scope="row"><label for="ost-local-business-postal-code"><?php esc_html_e( 'Postal code', 'open-seo-toolkit' ); ?></label></th><td><input class="regular-text" id="ost-local-business-postal-code" name="ost_settings[local_business_postal_code]" value="<?php echo esc_attr( $settings['local_business_postal_code'] ); ?>"></td></tr>
-		<tr><th scope="row"><label for="ost-local-business-country"><?php esc_html_e( 'Country', 'open-seo-toolkit' ); ?></label></th><td><input class="regular-text" id="ost-local-business-country" name="ost_settings[local_business_country]" value="<?php echo esc_attr( $settings['local_business_country'] ); ?>"></td></tr>
-		<tr><th scope="row"><label for="ost-local-business-latitude"><?php esc_html_e( 'Latitude', 'open-seo-toolkit' ); ?></label></th><td><input class="regular-text" type="number" step="any" min="-90" max="90" id="ost-local-business-latitude" name="ost_settings[local_business_latitude]" value="<?php echo esc_attr( $settings['local_business_latitude'] ); ?>"></td></tr>
-		<tr><th scope="row"><label for="ost-local-business-longitude"><?php esc_html_e( 'Longitude', 'open-seo-toolkit' ); ?></label></th><td><input class="regular-text" type="number" step="any" min="-180" max="180" id="ost-local-business-longitude" name="ost_settings[local_business_longitude]" value="<?php echo esc_attr( $settings['local_business_longitude'] ); ?>"></td></tr>
-		<tr><th scope="row"><label for="ost-local-business-opening-hours"><?php esc_html_e( 'Opening hours', 'open-seo-toolkit' ); ?></label></th><td><textarea class="large-text" rows="4" id="ost-local-business-opening-hours" name="ost_settings[local_business_opening_hours]"><?php echo esc_textarea( $settings['local_business_opening_hours'] ); ?></textarea><p class="description"><?php esc_html_e( 'One range per line, for example Mo-Fr 09:00-17:00. Use two-letter English day codes and 24-hour time.', 'open-seo-toolkit' ); ?></p></td></tr>
-		<tr><th scope="row"><label for="ost-local-business-area-served"><?php esc_html_e( 'Areas served', 'open-seo-toolkit' ); ?></label></th><td><textarea class="large-text" rows="3" id="ost-local-business-area-served" name="ost_settings[local_business_area_served]"><?php echo esc_textarea( $settings['local_business_area_served'] ); ?></textarea><p class="description"><?php esc_html_e( 'Optional; enter one publicly served area per line, up to 20.', 'open-seo-toolkit' ); ?></p></td></tr>
-		<tr><th scope="row"><label for="ost-local-business-price-range"><?php esc_html_e( 'Price range', 'open-seo-toolkit' ); ?></label></th><td><input class="regular-text" id="ost-local-business-price-range" name="ost_settings[local_business_price_range]" value="<?php echo esc_attr( $settings['local_business_price_range'] ); ?>"></td></tr>
+		<tr><th scope="row"><?php esc_html_e( 'Local business schema', 'rejima-seo' ); ?></th><td><input type="hidden" name="ost_settings[local_business_enabled]" value="0"><label><input type="checkbox" name="ost_settings[local_business_enabled]" value="1" <?php checked( $settings['local_business_enabled'] ); ?>> <?php esc_html_e( 'Output local business details on the homepage', 'rejima-seo' ); ?></label></td></tr>
+		<tr><th scope="row"><label for="ost-local-business-type"><?php esc_html_e( 'Business type', 'rejima-seo' ); ?></label></th><td><select id="ost-local-business-type" name="ost_settings[local_business_type]"><?php foreach ( self::local_business_types() as $type ) : ?><option value="<?php echo esc_attr( $type ); ?>" <?php selected( $settings['local_business_type'], $type ); ?>><?php echo esc_html( ucwords( str_replace( array( 'LocalBusiness', 'FoodEstablishment', 'MedicalBusiness', 'AutomotiveBusiness', 'ProfessionalService', 'LegalService', 'HomeAndConstructionBusiness', 'TravelAgency' ), array( 'Local Business', 'Food Establishment', 'Medical Business', 'Automotive Business', 'Professional Service', 'Legal Service', 'Home And Construction Business', 'Travel Agency' ), $type ) ) ); ?></option><?php endforeach; ?></select></td></tr>
+		<tr><th scope="row"><label for="ost-local-business-name"><?php esc_html_e( 'Business name', 'rejima-seo' ); ?></label></th><td><input class="regular-text" id="ost-local-business-name" name="ost_settings[local_business_name]" value="<?php echo esc_attr( $settings['local_business_name'] ); ?>"><p class="description"><?php esc_html_e( 'If blank, the publisher name is used.', 'rejima-seo' ); ?></p></td></tr>
+		<tr><th scope="row"><label for="ost-local-business-url"><?php esc_html_e( 'Business URL', 'rejima-seo' ); ?></label></th><td><input class="regular-text" type="url" id="ost-local-business-url" name="ost_settings[local_business_url]" value="<?php echo esc_attr( $settings['local_business_url'] ); ?>"></td></tr>
+		<tr><th scope="row"><label for="ost-local-business-telephone"><?php esc_html_e( 'Telephone', 'rejima-seo' ); ?></label></th><td><input class="regular-text" type="tel" id="ost-local-business-telephone" name="ost_settings[local_business_telephone]" value="<?php echo esc_attr( $settings['local_business_telephone'] ); ?>"></td></tr>
+		<tr><th scope="row"><label for="ost-local-business-email"><?php esc_html_e( 'Public contact email', 'rejima-seo' ); ?></label></th><td><input class="regular-text" type="email" id="ost-local-business-email" name="ost_settings[local_business_email]" value="<?php echo esc_attr( $settings['local_business_email'] ); ?>"></td></tr>
+		<tr><th scope="row"><label for="ost-local-business-street"><?php esc_html_e( 'Street address', 'rejima-seo' ); ?></label></th><td><input class="regular-text" id="ost-local-business-street" name="ost_settings[local_business_street]" value="<?php echo esc_attr( $settings['local_business_street'] ); ?>"></td></tr>
+		<tr><th scope="row"><label for="ost-local-business-locality"><?php esc_html_e( 'City or locality', 'rejima-seo' ); ?></label></th><td><input class="regular-text" id="ost-local-business-locality" name="ost_settings[local_business_locality]" value="<?php echo esc_attr( $settings['local_business_locality'] ); ?>"></td></tr>
+		<tr><th scope="row"><label for="ost-local-business-region"><?php esc_html_e( 'Region or province', 'rejima-seo' ); ?></label></th><td><input class="regular-text" id="ost-local-business-region" name="ost_settings[local_business_region]" value="<?php echo esc_attr( $settings['local_business_region'] ); ?>"></td></tr>
+		<tr><th scope="row"><label for="ost-local-business-postal-code"><?php esc_html_e( 'Postal code', 'rejima-seo' ); ?></label></th><td><input class="regular-text" id="ost-local-business-postal-code" name="ost_settings[local_business_postal_code]" value="<?php echo esc_attr( $settings['local_business_postal_code'] ); ?>"></td></tr>
+		<tr><th scope="row"><label for="ost-local-business-country"><?php esc_html_e( 'Country', 'rejima-seo' ); ?></label></th><td><input class="regular-text" id="ost-local-business-country" name="ost_settings[local_business_country]" value="<?php echo esc_attr( $settings['local_business_country'] ); ?>"></td></tr>
+		<tr><th scope="row"><label for="ost-local-business-latitude"><?php esc_html_e( 'Latitude', 'rejima-seo' ); ?></label></th><td><input class="regular-text" type="number" step="any" min="-90" max="90" id="ost-local-business-latitude" name="ost_settings[local_business_latitude]" value="<?php echo esc_attr( $settings['local_business_latitude'] ); ?>"></td></tr>
+		<tr><th scope="row"><label for="ost-local-business-longitude"><?php esc_html_e( 'Longitude', 'rejima-seo' ); ?></label></th><td><input class="regular-text" type="number" step="any" min="-180" max="180" id="ost-local-business-longitude" name="ost_settings[local_business_longitude]" value="<?php echo esc_attr( $settings['local_business_longitude'] ); ?>"></td></tr>
+		<tr><th scope="row"><label for="ost-local-business-opening-hours"><?php esc_html_e( 'Opening hours', 'rejima-seo' ); ?></label></th><td><textarea class="large-text" rows="4" id="ost-local-business-opening-hours" name="ost_settings[local_business_opening_hours]"><?php echo esc_textarea( $settings['local_business_opening_hours'] ); ?></textarea><p class="description"><?php esc_html_e( 'One range per line, for example Mo-Fr 09:00-17:00. Use two-letter English day codes and 24-hour time.', 'rejima-seo' ); ?></p></td></tr>
+		<tr><th scope="row"><label for="ost-local-business-area-served"><?php esc_html_e( 'Areas served', 'rejima-seo' ); ?></label></th><td><textarea class="large-text" rows="3" id="ost-local-business-area-served" name="ost_settings[local_business_area_served]"><?php echo esc_textarea( $settings['local_business_area_served'] ); ?></textarea><p class="description"><?php esc_html_e( 'Optional; enter one publicly served area per line, up to 20.', 'rejima-seo' ); ?></p></td></tr>
+		<tr><th scope="row"><label for="ost-local-business-price-range"><?php esc_html_e( 'Price range', 'rejima-seo' ); ?></label></th><td><input class="regular-text" id="ost-local-business-price-range" name="ost_settings[local_business_price_range]" value="<?php echo esc_attr( $settings['local_business_price_range'] ); ?>"></td></tr>
 		</tbody></table>
 		<?php
 	}
@@ -547,29 +547,29 @@ final class Open_SEO_Toolkit {
 		unset( $post_types['attachment'] );
 		$taxonomies = get_taxonomies( array( 'public' => true, 'publicly_queryable' => true ), 'objects' );
 		?>
-		<h2><?php esc_html_e( 'XML sitemap content', 'open-seo-toolkit' ); ?></h2>
-		<p><?php esc_html_e( 'Choose which public content types and taxonomies appear in the XML sitemap. Noindex and custom-canonical objects remain excluded. Image entries include featured, embedded, and WooCommerce gallery images when available.', 'open-seo-toolkit' ); ?></p>
+		<h2><?php esc_html_e( 'XML sitemap content', 'rejima-seo' ); ?></h2>
+		<p><?php esc_html_e( 'Choose which public content types and taxonomies appear in the XML sitemap. Noindex and custom-canonical objects remain excluded. Image entries include featured, embedded, and WooCommerce gallery images when available.', 'rejima-seo' ); ?></p>
 		<input type="hidden" name="ost_settings[sitemap_types_submitted]" value="1">
 		<table class="form-table"><tbody>
-		<tr><th scope="row"><?php esc_html_e( 'Post types', 'open-seo-toolkit' ); ?></th><td>
+		<tr><th scope="row"><?php esc_html_e( 'Post types', 'rejima-seo' ); ?></th><td>
 		<?php foreach ( $post_types as $post_type ) : ?><label style="display:inline-block;margin:0 16px 8px 0"><input type="checkbox" name="ost_settings[sitemap_post_types][]" value="<?php echo esc_attr( $post_type->name ); ?>" <?php checked( in_array( $post_type->name, $settings['sitemap_post_types'], true ) ); ?>> <?php echo esc_html( $post_type->labels->name ); ?></label><?php endforeach; ?>
 		</td></tr>
-		<tr><th scope="row"><?php esc_html_e( 'Taxonomies', 'open-seo-toolkit' ); ?></th><td>
+		<tr><th scope="row"><?php esc_html_e( 'Taxonomies', 'rejima-seo' ); ?></th><td>
 		<?php foreach ( $taxonomies as $taxonomy ) : ?><label style="display:inline-block;margin:0 16px 8px 0"><input type="checkbox" name="ost_settings[sitemap_taxonomies][]" value="<?php echo esc_attr( $taxonomy->name ); ?>" <?php checked( in_array( $taxonomy->name, $settings['sitemap_taxonomies'], true ) ); ?>> <?php echo esc_html( $taxonomy->labels->name ); ?></label><?php endforeach; ?>
 		</td></tr>
-		<tr><th scope="row"><label for="ost-sitemap-excluded-posts"><?php esc_html_e( 'Exclude post IDs', 'open-seo-toolkit' ); ?></label></th><td><textarea class="large-text" rows="2" id="ost-sitemap-excluded-posts" name="ost_settings[sitemap_excluded_posts]"><?php echo esc_textarea( $settings['sitemap_excluded_posts'] ); ?></textarea><p class="description"><?php esc_html_e( 'Optional post or product IDs separated by commas or spaces. Up to 500 IDs.', 'open-seo-toolkit' ); ?></p></td></tr>
-		<tr><th scope="row"><label for="ost-sitemap-excluded-terms"><?php esc_html_e( 'Exclude term IDs', 'open-seo-toolkit' ); ?></label></th><td><textarea class="large-text" rows="2" id="ost-sitemap-excluded-terms" name="ost_settings[sitemap_excluded_terms]"><?php echo esc_textarea( $settings['sitemap_excluded_terms'] ); ?></textarea><p class="description"><?php esc_html_e( 'Optional category, tag, or other public term IDs separated by commas or spaces. Up to 500 IDs.', 'open-seo-toolkit' ); ?></p></td></tr>
+		<tr><th scope="row"><label for="ost-sitemap-excluded-posts"><?php esc_html_e( 'Exclude post IDs', 'rejima-seo' ); ?></label></th><td><textarea class="large-text" rows="2" id="ost-sitemap-excluded-posts" name="ost_settings[sitemap_excluded_posts]"><?php echo esc_textarea( $settings['sitemap_excluded_posts'] ); ?></textarea><p class="description"><?php esc_html_e( 'Optional post or product IDs separated by commas or spaces. Up to 500 IDs.', 'rejima-seo' ); ?></p></td></tr>
+		<tr><th scope="row"><label for="ost-sitemap-excluded-terms"><?php esc_html_e( 'Exclude term IDs', 'rejima-seo' ); ?></label></th><td><textarea class="large-text" rows="2" id="ost-sitemap-excluded-terms" name="ost_settings[sitemap_excluded_terms]"><?php echo esc_textarea( $settings['sitemap_excluded_terms'] ); ?></textarea><p class="description"><?php esc_html_e( 'Optional category, tag, or other public term IDs separated by commas or spaces. Up to 500 IDs.', 'rejima-seo' ); ?></p></td></tr>
 		</tbody></table>
 		<?php
 	}
 
 	private static function render_ai_settings( $settings ) {
 		?>
-		<h2><?php esc_html_e( 'Optional AI metadata suggestions', 'open-seo-toolkit' ); ?></h2>
-		<p><?php esc_html_e( 'AI is off by default. When enabled, a post request sends its title, focus keyphrase, and up to 8,000 characters of content; an image request sends the public image URL, filename, and parent content title to OpenAI using your API key. Suggestions are editable drafts and are never saved until an editor chooses to apply them. OpenAI may charge for API use.', 'open-seo-toolkit' ); ?></p>
+		<h2><?php esc_html_e( 'Optional AI metadata suggestions', 'rejima-seo' ); ?></h2>
+		<p><?php esc_html_e( 'AI is off by default. When enabled, a post request sends its title, focus keyphrase, and up to 8,000 characters of content; an image request sends the public image URL, filename, and parent content title to OpenAI using your API key. Suggestions are editable drafts and are never saved until an editor chooses to apply them. OpenAI may charge for API use.', 'rejima-seo' ); ?></p>
 		<table class="form-table"><tbody>
-		<tr><th scope="row"><label for="ost-ai-enabled"><?php esc_html_e( 'Enable AI suggestions', 'open-seo-toolkit' ); ?></label></th><td><input type="hidden" name="ost_settings[ai_enabled]" value="0"><label><input id="ost-ai-enabled" type="checkbox" name="ost_settings[ai_enabled]" value="1" <?php checked( 1, (int) $settings['ai_enabled'] ); ?>> <?php esc_html_e( 'Allow an editor to request AI-generated metadata from the content editor', 'open-seo-toolkit' ); ?></label></td></tr>
-		<tr><th scope="row"><label for="ost-ai-model"><?php esc_html_e( 'OpenAI model', 'open-seo-toolkit' ); ?></label></th><td><input class="regular-text" id="ost-ai-model" name="ost_settings[ai_model]" value="<?php echo esc_attr( $settings['ai_model'] ); ?>"><p class="description"><?php esc_html_e( 'Enter a text model available to the API key owner. The default can be changed if the provider retires it.', 'open-seo-toolkit' ); ?></p></td></tr>
+		<tr><th scope="row"><label for="ost-ai-enabled"><?php esc_html_e( 'Enable AI suggestions', 'rejima-seo' ); ?></label></th><td><input type="hidden" name="ost_settings[ai_enabled]" value="0"><label><input id="ost-ai-enabled" type="checkbox" name="ost_settings[ai_enabled]" value="1" <?php checked( 1, (int) $settings['ai_enabled'] ); ?>> <?php esc_html_e( 'Allow an editor to request AI-generated metadata from the content editor', 'rejima-seo' ); ?></label></td></tr>
+		<tr><th scope="row"><label for="ost-ai-model"><?php esc_html_e( 'OpenAI model', 'rejima-seo' ); ?></label></th><td><input class="regular-text" id="ost-ai-model" name="ost_settings[ai_model]" value="<?php echo esc_attr( $settings['ai_model'] ); ?>"><p class="description"><?php esc_html_e( 'Enter a text model available to the API key owner. The default can be changed if the provider retires it.', 'rejima-seo' ); ?></p></td></tr>
 		</tbody></table>
 		<?php
 	}
@@ -578,24 +578,24 @@ final class Open_SEO_Toolkit {
 		$has_key = (bool) get_option( 'ost_ai_api_key', '' );
 		$notice = isset( $_GET['ost_ai_key'] ) && is_string( $_GET['ost_ai_key'] ) ? sanitize_key( wp_unslash( $_GET['ost_ai_key'] ) ) : '';
 		?>
-		<h2><?php esc_html_e( 'OpenAI API key', 'open-seo-toolkit' ); ?></h2>
-		<p><?php esc_html_e( 'The key is stored in this WordPress database with autoload disabled, is not shown again, and is only sent to api.openai.com when an editor requests a draft. It is not encrypted by this plugin; protect database backups and administrator access.', 'open-seo-toolkit' ); ?></p>
-		<?php if ( 'saved' === $notice ) : ?><div class="notice notice-success inline"><p><?php esc_html_e( 'API key saved.', 'open-seo-toolkit' ); ?></p></div><?php endif; ?>
-		<?php if ( 'cleared' === $notice ) : ?><div class="notice notice-success inline"><p><?php esc_html_e( 'API key removed.', 'open-seo-toolkit' ); ?></p></div><?php endif; ?>
-		<p><?php echo $has_key ? esc_html__( 'An API key is saved. The key itself is never displayed.', 'open-seo-toolkit' ) : esc_html__( 'No API key is saved.', 'open-seo-toolkit' ); ?></p>
+		<h2><?php esc_html_e( 'OpenAI API key', 'rejima-seo' ); ?></h2>
+		<p><?php esc_html_e( 'The key is stored in this WordPress database with autoload disabled, is not shown again, and is only sent to api.openai.com when an editor requests a draft. It is not encrypted by this plugin; protect database backups and administrator access.', 'rejima-seo' ); ?></p>
+		<?php if ( 'saved' === $notice ) : ?><div class="notice notice-success inline"><p><?php esc_html_e( 'API key saved.', 'rejima-seo' ); ?></p></div><?php endif; ?>
+		<?php if ( 'cleared' === $notice ) : ?><div class="notice notice-success inline"><p><?php esc_html_e( 'API key removed.', 'rejima-seo' ); ?></p></div><?php endif; ?>
+		<p><?php echo $has_key ? esc_html__( 'An API key is saved. The key itself is never displayed.', 'rejima-seo' ) : esc_html__( 'No API key is saved.', 'rejima-seo' ); ?></p>
 		<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
 			<input type="hidden" name="action" value="<?php echo esc_attr( self::AI_KEY_SAVE_ACTION ); ?>">
 			<?php wp_nonce_field( self::AI_KEY_SAVE_ACTION ); ?>
-			<label for="ost-ai-api-key"><?php esc_html_e( 'API key', 'open-seo-toolkit' ); ?></label>
+			<label for="ost-ai-api-key"><?php esc_html_e( 'API key', 'rejima-seo' ); ?></label>
 			<input class="regular-text" type="password" id="ost-ai-api-key" name="ost_ai_api_key" value="" autocomplete="new-password" spellcheck="false">
-			<?php submit_button( __( 'Save API key', 'open-seo-toolkit' ), 'secondary', 'submit', false ); ?>
-			<p class="description"><?php esc_html_e( 'Leave blank to keep the current key. Enter a new key to replace it.', 'open-seo-toolkit' ); ?></p>
+			<?php submit_button( __( 'Save API key', 'rejima-seo' ), 'secondary', 'submit', false ); ?>
+			<p class="description"><?php esc_html_e( 'Leave blank to keep the current key. Enter a new key to replace it.', 'rejima-seo' ); ?></p>
 		</form>
 		<?php if ( $has_key ) : ?>
 		<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
 			<input type="hidden" name="action" value="<?php echo esc_attr( self::AI_KEY_CLEAR_ACTION ); ?>">
 			<?php wp_nonce_field( self::AI_KEY_CLEAR_ACTION ); ?>
-			<?php submit_button( __( 'Remove API key', 'open-seo-toolkit' ), 'delete', 'submit', false ); ?>
+			<?php submit_button( __( 'Remove API key', 'rejima-seo' ), 'delete', 'submit', false ); ?>
 		</form>
 		<?php endif; ?>
 		<?php
@@ -616,10 +616,10 @@ final class Open_SEO_Toolkit {
 		$post_types = get_post_types( array( 'public' => true ), 'names' );
 		unset( $post_types['attachment'] );
 		foreach ( $post_types as $type ) {
-			add_meta_box( 'ost-seo', __( 'Rejima SEO', 'open-seo-toolkit' ), array( __CLASS__, 'render_meta_box' ), $type, 'normal', 'default' );
-			add_meta_box( 'ost-analysis', __( 'Rejima SEO content checks', 'open-seo-toolkit' ), array( __CLASS__, 'render_analysis_box' ), $type, 'normal', 'low' );
+			add_meta_box( 'ost-seo', __( 'Rejima SEO', 'rejima-seo' ), array( __CLASS__, 'render_meta_box' ), $type, 'normal', 'default' );
+			add_meta_box( 'ost-analysis', __( 'Rejima SEO content checks', 'rejima-seo' ), array( __CLASS__, 'render_analysis_box' ), $type, 'normal', 'low' );
 		}
-		add_meta_box( 'ost-image-alt', __( 'Rejima SEO image alt text', 'open-seo-toolkit' ), array( __CLASS__, 'render_image_alt_meta_box' ), 'attachment', 'normal', 'default' );
+		add_meta_box( 'ost-image-alt', __( 'Rejima SEO image alt text', 'rejima-seo' ), array( __CLASS__, 'render_image_alt_meta_box' ), 'attachment', 'normal', 'default' );
 	}
 
 	public static function enqueue_editor_preview( $hook_suffix ) {
@@ -638,7 +638,7 @@ final class Open_SEO_Toolkit {
 		$fallback_title = $is_term_screen ? $term_data['title'] : ( $post ? get_the_title( $post ) . ' ' . get_option( 'document_title_separator', '-' ) . ' ' . get_bloginfo( 'name' ) : '' );
 		$fallback_description = $is_term_screen ? $term_data['description'] : ( $post ? (string) get_the_excerpt( $post ) : '' );
 		$fallback_image = $is_term_screen ? $term_data['image'] : ( $post && has_post_thumbnail( $post_id ) ? get_the_post_thumbnail_url( $post_id, 'large' ) : self::settings()['social_image'] );
-		wp_localize_script( 'ost-editor-preview', 'OSTPreview', array(
+		wp_localize_script( 'ost-editor-preview', 'RejimaSEOPreview', array(
 			'fallbackTitle' => $fallback_title,
 			'fallbackDescription' => $fallback_description,
 			'fallbackImage' => $fallback_image,
@@ -650,20 +650,20 @@ final class Open_SEO_Toolkit {
 			'siteTitle' => self::settings()['site_title'] ? self::settings()['site_title'] : get_bloginfo( 'name' ),
 			'siteDescription' => get_bloginfo( 'description' ),
 			'separator' => get_option( 'document_title_separator', '-' ),
-			'emptyDescription' => __( 'Add a meta description to preview it here.', 'open-seo-toolkit' ),
-			'emptyImage' => __( 'Add a social image URL or set a featured image.', 'open-seo-toolkit' ),
+			'emptyDescription' => __( 'Add a meta description to preview it here.', 'rejima-seo' ),
+			'emptyImage' => __( 'Add a social image URL or set a featured image.', 'rejima-seo' ),
 		) );
 	}
 
 	private static function render_indexnow_settings( $settings ) {
 		$notice = isset( $_GET['ost_indexnow'] ) && is_string( $_GET['ost_indexnow'] ) ? sanitize_key( wp_unslash( $_GET['ost_indexnow'] ) ) : '';
 		?>
-		<h2><?php esc_html_e( 'IndexNow notifications', 'open-seo-toolkit' ); ?></h2>
-		<p><?php esc_html_e( 'When enabled, the plugin can notify participating search engines when eligible published content is saved or removed. This sends URLs to IndexNow; it does not guarantee crawling or indexing.', 'open-seo-toolkit' ); ?></p>
-		<?php if ( 'key_created' === $notice ) : ?><div class="notice notice-success inline"><p><?php esc_html_e( 'IndexNow key generated. Verify the public key file URL below before enabling submissions.', 'open-seo-toolkit' ); ?></p></div><?php endif; ?>
-		<?php if ( 'key_rotated' === $notice ) : ?><div class="notice notice-success inline"><p><?php esc_html_e( 'IndexNow key rotated. Update the key in search services that use it.', 'open-seo-toolkit' ); ?></p></div><?php endif; ?>
+		<h2><?php esc_html_e( 'IndexNow notifications', 'rejima-seo' ); ?></h2>
+		<p><?php esc_html_e( 'When enabled, the plugin can notify participating search engines when eligible published content is saved or removed. This sends URLs to IndexNow; it does not guarantee crawling or indexing.', 'rejima-seo' ); ?></p>
+		<?php if ( 'key_created' === $notice ) : ?><div class="notice notice-success inline"><p><?php esc_html_e( 'IndexNow key generated. Verify the public key file URL below before enabling submissions.', 'rejima-seo' ); ?></p></div><?php endif; ?>
+		<?php if ( 'key_rotated' === $notice ) : ?><div class="notice notice-success inline"><p><?php esc_html_e( 'IndexNow key rotated. Update the key in search services that use it.', 'rejima-seo' ); ?></p></div><?php endif; ?>
 		<table class="form-table"><tbody>
-		<tr><th scope="row"><label for="ost-indexnow-enabled"><?php esc_html_e( 'Enable IndexNow', 'open-seo-toolkit' ); ?></label></th><td><input type="hidden" name="ost_settings[indexnow_enabled]" value="0"><label><input id="ost-indexnow-enabled" type="checkbox" name="ost_settings[indexnow_enabled]" value="1" <?php checked( 1, (int) $settings['indexnow_enabled'] ); ?>> <?php esc_html_e( 'Submit eligible published URLs when content is saved or removed', 'open-seo-toolkit' ); ?></label></td></tr>
+		<tr><th scope="row"><label for="ost-indexnow-enabled"><?php esc_html_e( 'Enable IndexNow', 'rejima-seo' ); ?></label></th><td><input type="hidden" name="ost_settings[indexnow_enabled]" value="0"><label><input id="ost-indexnow-enabled" type="checkbox" name="ost_settings[indexnow_enabled]" value="1" <?php checked( 1, (int) $settings['indexnow_enabled'] ); ?>> <?php esc_html_e( 'Submit eligible published URLs when content is saved or removed', 'rejima-seo' ); ?></label></td></tr>
 		</tbody></table>
 		<?php
 	}
@@ -674,20 +674,20 @@ final class Open_SEO_Toolkit {
 		$history = is_array( $history ) ? array_slice( $history, 0, 10 ) : array();
 		?>
 		<?php if ( $key ) : ?>
-		<p><?php esc_html_e( 'Key file URL:', 'open-seo-toolkit' ); ?> <a href="<?php echo esc_url( self::indexnow_key_file_url( $key ) ); ?>" target="_blank" rel="noopener noreferrer"><code><?php echo esc_html( self::indexnow_key_file_url( $key ) ); ?></code></a></p>
+		<p><?php esc_html_e( 'Key file URL:', 'rejima-seo' ); ?> <a href="<?php echo esc_url( self::indexnow_key_file_url( $key ) ); ?>" target="_blank" rel="noopener noreferrer"><code><?php echo esc_html( self::indexnow_key_file_url( $key ) ); ?></code></a></p>
 		<?php else : ?>
-		<p><?php esc_html_e( 'No verification key exists yet. Generate one before enabling submissions.', 'open-seo-toolkit' ); ?></p>
+		<p><?php esc_html_e( 'No verification key exists yet. Generate one before enabling submissions.', 'rejima-seo' ); ?></p>
 		<?php endif; ?>
 		<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
 			<input type="hidden" name="action" value="<?php echo esc_attr( self::INDEXNOW_KEY_ACTION ); ?>">
 			<?php wp_nonce_field( self::INDEXNOW_KEY_ACTION ); ?>
-			<?php submit_button( $key ? __( 'Rotate IndexNow key', 'open-seo-toolkit' ) : __( 'Generate IndexNow key', 'open-seo-toolkit' ), 'secondary', 'submit', false ); ?>
+			<?php submit_button( $key ? __( 'Rotate IndexNow key', 'rejima-seo' ) : __( 'Generate IndexNow key', 'rejima-seo' ), 'secondary', 'submit', false ); ?>
 		</form>
 		<?php if ( $history ) : ?>
-		<h3><?php esc_html_e( 'Recent submissions', 'open-seo-toolkit' ); ?></h3>
-		<table class="widefat striped"><thead><tr><th><?php esc_html_e( 'URL', 'open-seo-toolkit' ); ?></th><th><?php esc_html_e( 'Time (UTC)', 'open-seo-toolkit' ); ?></th><th><?php esc_html_e( 'Response', 'open-seo-toolkit' ); ?></th></tr></thead><tbody>
+		<h3><?php esc_html_e( 'Recent submissions', 'rejima-seo' ); ?></h3>
+		<table class="widefat striped"><thead><tr><th><?php esc_html_e( 'URL', 'rejima-seo' ); ?></th><th><?php esc_html_e( 'Time (UTC)', 'rejima-seo' ); ?></th><th><?php esc_html_e( 'Response', 'rejima-seo' ); ?></th></tr></thead><tbody>
 		<?php foreach ( $history as $item ) : if ( ! is_array( $item ) ) { continue; } ?>
-		<tr><td><code><?php echo esc_html( isset( $item['url'] ) && is_scalar( $item['url'] ) ? (string) $item['url'] : '' ); ?></code></td><td><?php echo esc_html( isset( $item['time'] ) && is_scalar( $item['time'] ) ? (string) $item['time'] : '' ); ?></td><td><?php echo esc_html( isset( $item['code'] ) ? (string) absint( $item['code'] ) : '0' ); ?> — <?php echo esc_html( ! empty( $item['success'] ) ? __( 'accepted', 'open-seo-toolkit' ) : __( 'failed', 'open-seo-toolkit' ) ); ?></td></tr>
+		<tr><td><code><?php echo esc_html( isset( $item['url'] ) && is_scalar( $item['url'] ) ? (string) $item['url'] : '' ); ?></code></td><td><?php echo esc_html( isset( $item['time'] ) && is_scalar( $item['time'] ) ? (string) $item['time'] : '' ); ?></td><td><?php echo esc_html( isset( $item['code'] ) ? (string) absint( $item['code'] ) : '0' ); ?> — <?php echo esc_html( ! empty( $item['success'] ) ? __( 'accepted', 'rejima-seo' ) : __( 'failed', 'rejima-seo' ) ); ?></td></tr>
 		<?php endforeach; ?>
 		</tbody></table>
 		<?php endif; ?>
@@ -698,13 +698,13 @@ final class Open_SEO_Toolkit {
 		$post_types = get_post_types( array( 'public' => true, 'publicly_queryable' => true ), 'objects' );
 		unset( $post_types['attachment'] );
 		?>
-		<h2><?php esc_html_e( 'LLM-readable files', 'open-seo-toolkit' ); ?></h2>
-		<p><?php esc_html_e( 'This optional feature publishes a curated llms.txt file and Markdown copies of selected public content. It exposes the same content that is already publicly published on your site. Nothing is sent to an external service.', 'open-seo-toolkit' ); ?></p>
+		<h2><?php esc_html_e( 'LLM-readable files', 'rejima-seo' ); ?></h2>
+		<p><?php esc_html_e( 'This optional feature publishes a curated llms.txt file and Markdown copies of selected public content. It exposes the same content that is already publicly published on your site. Nothing is sent to an external service.', 'rejima-seo' ); ?></p>
 		<table class="form-table"><tbody>
-		<tr><th scope="row"><label for="ost-llms-enabled"><?php esc_html_e( 'Enable llms.txt and Markdown pages', 'open-seo-toolkit' ); ?></label></th><td><input type="hidden" name="ost_settings[llms_enabled]" value="0"><label><input id="ost-llms-enabled" type="checkbox" name="ost_settings[llms_enabled]" value="1" <?php checked( 1, (int) $settings['llms_enabled'] ); ?>> <?php esc_html_e( 'Publish /llms.txt and link to Markdown copies from eligible pages', 'open-seo-toolkit' ); ?></label></td></tr>
-		<tr><th scope="row"><?php esc_html_e( 'Content types to list', 'open-seo-toolkit' ); ?></th><td>
+		<tr><th scope="row"><label for="ost-llms-enabled"><?php esc_html_e( 'Enable llms.txt and Markdown pages', 'rejima-seo' ); ?></label></th><td><input type="hidden" name="ost_settings[llms_enabled]" value="0"><label><input id="ost-llms-enabled" type="checkbox" name="ost_settings[llms_enabled]" value="1" <?php checked( 1, (int) $settings['llms_enabled'] ); ?>> <?php esc_html_e( 'Publish /llms.txt and link to Markdown copies from eligible pages', 'rejima-seo' ); ?></label></td></tr>
+		<tr><th scope="row"><?php esc_html_e( 'Content types to list', 'rejima-seo' ); ?></th><td>
 		<?php foreach ( $post_types as $post_type ) : ?><label style="display:block"><input type="checkbox" name="ost_settings[llms_post_types][<?php echo esc_attr( $post_type->name ); ?>]" value="1" <?php checked( in_array( $post_type->name, $settings['llms_post_types'], true ) ); ?>> <?php echo esc_html( $post_type->labels->name ); ?></label><?php endforeach; ?>
-		<p class="description"><?php esc_html_e( 'Only published, public content without noindex or a custom canonical URL is included. The file lists up to 100 recent items.', 'open-seo-toolkit' ); ?></p>
+		<p class="description"><?php esc_html_e( 'Only published, public content without noindex or a custom canonical URL is included. The file lists up to 100 recent items.', 'rejima-seo' ); ?></p>
 		</td></tr>
 		</tbody></table>
 		<?php
@@ -712,10 +712,10 @@ final class Open_SEO_Toolkit {
 
 	private static function render_image_settings( $settings ) {
 		?>
-		<h2><?php esc_html_e( 'Image alt text', 'open-seo-toolkit' ); ?></h2>
-		<p><?php esc_html_e( 'When enabled, missing alt text can be suggested from an image filename and its parent post title. Existing alt text is never replaced. This local helper does not analyze image contents.', 'open-seo-toolkit' ); ?></p>
+		<h2><?php esc_html_e( 'Image alt text', 'rejima-seo' ); ?></h2>
+		<p><?php esc_html_e( 'When enabled, missing alt text can be suggested from an image filename and its parent post title. Existing alt text is never replaced. This local helper does not analyze image contents.', 'rejima-seo' ); ?></p>
 		<table class="form-table"><tbody>
-		<tr><th scope="row"><label for="ost-auto-alt-enabled"><?php esc_html_e( 'Suggest alt text from filenames', 'open-seo-toolkit' ); ?></label></th><td><input type="hidden" name="ost_settings[auto_alt_enabled]" value="0"><label><input id="ost-auto-alt-enabled" type="checkbox" name="ost_settings[auto_alt_enabled]" value="1" <?php checked( 1, (int) $settings['auto_alt_enabled'] ); ?>> <?php esc_html_e( 'Fill blank alt text on new image uploads and rendered image tags', 'open-seo-toolkit' ); ?></label></td></tr>
+		<tr><th scope="row"><label for="ost-auto-alt-enabled"><?php esc_html_e( 'Suggest alt text from filenames', 'rejima-seo' ); ?></label></th><td><input type="hidden" name="ost_settings[auto_alt_enabled]" value="0"><label><input id="ost-auto-alt-enabled" type="checkbox" name="ost_settings[auto_alt_enabled]" value="1" <?php checked( 1, (int) $settings['auto_alt_enabled'] ); ?>> <?php esc_html_e( 'Fill blank alt text on new image uploads and rendered image tags', 'rejima-seo' ); ?></label></td></tr>
 		</tbody></table>
 		<?php
 	}
@@ -723,19 +723,19 @@ final class Open_SEO_Toolkit {
 	private static function render_image_alt_tools() {
 		$count = isset( $_GET['ost_alt_filled'] ) && is_scalar( $_GET['ost_alt_filled'] ) ? absint( wp_unslash( $_GET['ost_alt_filled'] ) ) : null;
 		?>
-		<h3><?php esc_html_e( 'Existing images', 'open-seo-toolkit' ); ?></h3>
+		<h3><?php esc_html_e( 'Existing images', 'rejima-seo' ); ?></h3>
 		<?php if ( null !== $count ) : ?><div class="notice notice-info inline"><p><?php
 			printf(
 				/* translators: %d is the number of images updated in this batch. */
-				esc_html__( 'Added filename-based alt text to %d images. Run another batch to continue through the remaining blank images.', 'open-seo-toolkit' ),
+				esc_html__( 'Added filename-based alt text to %d images. Run another batch to continue through the remaining blank images.', 'rejima-seo' ),
 				esc_html( (string) absint( $count ) )
 			);
 		?></p></div><?php endif; ?>
-		<p><?php esc_html_e( 'Use this action to fill up to 100 existing image records that have no alt text. Review generated labels for accuracy and accessibility.', 'open-seo-toolkit' ); ?></p>
+		<p><?php esc_html_e( 'Use this action to fill up to 100 existing image records that have no alt text. Review generated labels for accuracy and accessibility.', 'rejima-seo' ); ?></p>
 		<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
 			<input type="hidden" name="action" value="<?php echo esc_attr( self::FILL_ALT_ACTION ); ?>">
 			<?php wp_nonce_field( self::FILL_ALT_ACTION ); ?>
-			<?php submit_button( __( 'Fill next batch of missing alt text', 'open-seo-toolkit' ), 'secondary', 'submit', false ); ?>
+			<?php submit_button( __( 'Fill next batch of missing alt text', 'rejima-seo' ), 'secondary', 'submit', false ); ?>
 		</form>
 		<?php
 	}
@@ -773,7 +773,7 @@ final class Open_SEO_Toolkit {
 	}
 
 	public static function fill_missing_alt_text() {
-		if ( ! current_user_can( 'manage_options' ) ) { wp_die( esc_html__( 'You do not have permission to change image alt text.', 'open-seo-toolkit' ) ); }
+		if ( ! current_user_can( 'manage_options' ) ) { wp_die( esc_html__( 'You do not have permission to change image alt text.', 'rejima-seo' ) ); }
 		check_admin_referer( self::FILL_ALT_ACTION );
 		$attachments = get_posts( array( 'post_type' => 'attachment', 'post_status' => 'inherit', 'post_mime_type' => 'image', 'posts_per_page' => 100, 'orderby' => 'ID', 'order' => 'ASC', 'fields' => 'ids', 'meta_query' => array( 'relation' => 'OR', array( 'key' => '_wp_attachment_image_alt', 'compare' => 'NOT EXISTS' ), array( 'key' => '_wp_attachment_image_alt', 'value' => '', 'compare' => '=' ) ) ) );
 		$filled = 0;
@@ -783,32 +783,32 @@ final class Open_SEO_Toolkit {
 			$alt = self::filename_alt_text( $attachment_id );
 			if ( $alt ) { update_post_meta( $attachment_id, '_wp_attachment_image_alt', $alt ); ++$filled; }
 		}
-		wp_safe_redirect( add_query_arg( array( 'page' => 'open-seo-toolkit', 'ost_alt_filled' => $filled ), admin_url( 'admin.php' ) ) );
+		wp_safe_redirect( add_query_arg( array( 'page' => 'rejima-seo', 'ost_alt_filled' => $filled ), admin_url( 'admin.php' ) ) );
 		exit;
 	}
 
 	public static function render_meta_box( $post ) {
 		wp_nonce_field( 'ost_save_metadata', 'ost_metadata_nonce' );
 		$indexnow_notice = isset( $_GET['ost_indexnow_submit'] ) && is_string( $_GET['ost_indexnow_submit'] ) ? sanitize_key( wp_unslash( $_GET['ost_indexnow_submit'] ) ) : '';
-		if ( 'accepted' === $indexnow_notice ) { echo '<div class="notice notice-success inline"><p>' . esc_html__( 'IndexNow accepted the URL for processing.', 'open-seo-toolkit' ) . '</p></div>'; }
-		if ( 'failed' === $indexnow_notice ) { echo '<div class="notice notice-error inline"><p>' . esc_html__( 'IndexNow did not accept the URL. Check the key file, site host, and recent submissions in Rejima SEO settings.', 'open-seo-toolkit' ) . '</p></div>'; }
+		if ( 'accepted' === $indexnow_notice ) { echo '<div class="notice notice-success inline"><p>' . esc_html__( 'IndexNow accepted the URL for processing.', 'rejima-seo' ) . '</p></div>'; }
+		if ( 'failed' === $indexnow_notice ) { echo '<div class="notice notice-error inline"><p>' . esc_html__( 'IndexNow did not accept the URL. Check the key file, site host, and recent submissions in Rejima SEO settings.', 'rejima-seo' ) . '</p></div>'; }
 		$ai_draft = get_transient( self::ai_draft_key( $post->ID ) );
-		if ( is_array( $ai_draft ) && 'success' === ( $ai_draft['status'] ?? '' ) ) { echo '<div class="notice notice-info inline"><p>' . esc_html__( 'AI suggestions are drafts. Review them below, then update the post to save.', 'open-seo-toolkit' ) . '</p></div>'; }
-		if ( is_array( $ai_draft ) && 'error' === ( $ai_draft['status'] ?? '' ) ) { echo '<div class="notice notice-error inline"><p>' . esc_html__( 'The AI request failed. Check the key, model, and API account, then try again.', 'open-seo-toolkit' ) . '</p></div>'; }
-		foreach ( array( '_ost_focus_keyphrase' => __( 'Focus keyphrase', 'open-seo-toolkit' ), '_ost_keyphrase_forms' => __( 'Focus keyphrase word forms (up to 10, one per line)', 'open-seo-toolkit' ), '_ost_related_keyphrases' => __( 'Related keyphrases (up to 4, one per line)', 'open-seo-toolkit' ), '_ost_keyphrase_synonyms' => __( 'Keyphrase synonyms (up to 10, one per line)', 'open-seo-toolkit' ), '_ost_cornerstone' => __( 'Cornerstone content', 'open-seo-toolkit' ), self::META_TITLE => __( 'SEO title', 'open-seo-toolkit' ), self::META_DESCRIPTION => __( 'Meta description', 'open-seo-toolkit' ), self::META_CANONICAL => __( 'Canonical URL (optional)', 'open-seo-toolkit' ), '_ost_noindex' => __( 'Search visibility', 'open-seo-toolkit' ), '_ost_nofollow' => __( 'Link following', 'open-seo-toolkit' ), '_ost_og_title' => __( 'Social title', 'open-seo-toolkit' ), '_ost_og_description' => __( 'Social description', 'open-seo-toolkit' ), '_ost_og_image' => __( 'Social image URL', 'open-seo-toolkit' ), '_ost_twitter_title' => __( 'X/Twitter title', 'open-seo-toolkit' ), '_ost_twitter_description' => __( 'X/Twitter description', 'open-seo-toolkit' ), '_ost_twitter_image' => __( 'X/Twitter image URL', 'open-seo-toolkit' ) ) as $key => $label ) {
+		if ( is_array( $ai_draft ) && 'success' === ( $ai_draft['status'] ?? '' ) ) { echo '<div class="notice notice-info inline"><p>' . esc_html__( 'AI suggestions are drafts. Review them below, then update the post to save.', 'rejima-seo' ) . '</p></div>'; }
+		if ( is_array( $ai_draft ) && 'error' === ( $ai_draft['status'] ?? '' ) ) { echo '<div class="notice notice-error inline"><p>' . esc_html__( 'The AI request failed. Check the key, model, and API account, then try again.', 'rejima-seo' ) . '</p></div>'; }
+		foreach ( array( '_ost_focus_keyphrase' => __( 'Focus keyphrase', 'rejima-seo' ), '_ost_keyphrase_forms' => __( 'Focus keyphrase word forms (up to 10, one per line)', 'rejima-seo' ), '_ost_related_keyphrases' => __( 'Related keyphrases (up to 4, one per line)', 'rejima-seo' ), '_ost_keyphrase_synonyms' => __( 'Keyphrase synonyms (up to 10, one per line)', 'rejima-seo' ), '_ost_cornerstone' => __( 'Cornerstone content', 'rejima-seo' ), self::META_TITLE => __( 'SEO title', 'rejima-seo' ), self::META_DESCRIPTION => __( 'Meta description', 'rejima-seo' ), self::META_CANONICAL => __( 'Canonical URL (optional)', 'rejima-seo' ), '_ost_noindex' => __( 'Search visibility', 'rejima-seo' ), '_ost_nofollow' => __( 'Link following', 'rejima-seo' ), '_ost_og_title' => __( 'Social title', 'rejima-seo' ), '_ost_og_description' => __( 'Social description', 'rejima-seo' ), '_ost_og_image' => __( 'Social image URL', 'rejima-seo' ), '_ost_twitter_title' => __( 'X/Twitter title', 'rejima-seo' ), '_ost_twitter_description' => __( 'X/Twitter description', 'rejima-seo' ), '_ost_twitter_image' => __( 'X/Twitter image URL', 'rejima-seo' ) ) as $key => $label ) {
 			$value = get_post_meta( $post->ID, $key, true );
 			if ( is_array( $ai_draft ) && 'success' === ( $ai_draft['status'] ?? '' ) && self::META_TITLE === $key && isset( $ai_draft['title'] ) ) { $value = $ai_draft['title']; }
 			if ( is_array( $ai_draft ) && 'success' === ( $ai_draft['status'] ?? '' ) && self::META_DESCRIPTION === $key && isset( $ai_draft['description'] ) ) { $value = $ai_draft['description']; }
 			echo '<p><label for="' . esc_attr( $key ) . '"><strong>' . esc_html( $label ) . '</strong></label><br>';
 			if ( '_ost_noindex' === $key ) {
-				echo '<input type="hidden" name="_ost_noindex" value="0"><label><input type="checkbox" id="_ost_noindex" name="_ost_noindex" value="1" ' . checked( '1', (string) $value, false ) . '> ' . esc_html__( 'Ask search engines not to index this content', 'open-seo-toolkit' ) . '</label></p>';
+				echo '<input type="hidden" name="_ost_noindex" value="0"><label><input type="checkbox" id="_ost_noindex" name="_ost_noindex" value="1" ' . checked( '1', (string) $value, false ) . '> ' . esc_html__( 'Ask search engines not to index this content', 'rejima-seo' ) . '</label></p>';
 			} elseif ( '_ost_nofollow' === $key ) {
-				echo '<input type="hidden" name="_ost_nofollow" value="0"><label><input type="checkbox" id="_ost_nofollow" name="_ost_nofollow" value="1" ' . checked( '1', (string) $value, false ) . '> ' . esc_html__( 'Ask search engines not to follow links from this content', 'open-seo-toolkit' ) . '</label></p>';
+				echo '<input type="hidden" name="_ost_nofollow" value="0"><label><input type="checkbox" id="_ost_nofollow" name="_ost_nofollow" value="1" ' . checked( '1', (string) $value, false ) . '> ' . esc_html__( 'Ask search engines not to follow links from this content', 'rejima-seo' ) . '</label></p>';
 			} elseif ( '_ost_cornerstone' === $key ) {
-				echo '<input type="hidden" name="_ost_cornerstone" value="0"><label><input type="checkbox" id="_ost_cornerstone" name="_ost_cornerstone" value="1" ' . checked( '1', (string) $value, false ) . '> ' . esc_html__( 'Mark this as a key page that should receive internal links', 'open-seo-toolkit' ) . '</label></p>';
+				echo '<input type="hidden" name="_ost_cornerstone" value="0"><label><input type="checkbox" id="_ost_cornerstone" name="_ost_cornerstone" value="1" ' . checked( '1', (string) $value, false ) . '> ' . esc_html__( 'Mark this as a key page that should receive internal links', 'rejima-seo' ) . '</label></p>';
 			} elseif ( in_array( $key, array( self::META_DESCRIPTION, '_ost_og_description', '_ost_twitter_description', '_ost_keyphrase_forms', '_ost_related_keyphrases', '_ost_keyphrase_synonyms' ), true ) ) {
 				echo '<textarea class="widefat" rows="3" id="' . esc_attr( $key ) . '" name="' . esc_attr( $key ) . '">' . esc_textarea( $value ) . '</textarea>';
-				if ( '_ost_keyphrase_forms' === $key ) { echo '<span class="description">' . esc_html__( 'Enter exact variants that should count as the focus phrase. Add forms manually; the plugin does not infer them.', 'open-seo-toolkit' ) . '</span>'; }
+				if ( '_ost_keyphrase_forms' === $key ) { echo '<span class="description">' . esc_html__( 'Enter exact variants that should count as the focus phrase. Add forms manually; the plugin does not infer them.', 'rejima-seo' ) . '</span>'; }
 				echo '</p>';
 			} else {
 				echo '<input class="widefat" type="text" id="' . esc_attr( $key ) . '" name="' . esc_attr( $key ) . '" value="' . esc_attr( $value ) . '"></p>';
@@ -817,11 +817,11 @@ final class Open_SEO_Toolkit {
 		self::render_editor_previews( $post );
 		$settings = self::settings();
 		if ( $settings['ai_enabled'] && get_option( 'ost_ai_api_key', '' ) ) {
-			if ( 'auto-draft' === $post->post_status ) { echo '<p class="description">' . esc_html__( 'Save this item as a draft before requesting AI suggestions.', 'open-seo-toolkit' ) . '</p>'; }
-			else { echo '<p><button type="submit" form="ost-ai-request-form" class="button button-secondary">' . esc_html__( 'Suggest SEO title and description with AI', 'open-seo-toolkit' ) . '</button></p><p class="description">' . esc_html__( 'This sends the saved title, focus keyphrase, and up to 8,000 characters of saved content to OpenAI. Review the returned draft before saving it.', 'open-seo-toolkit' ) . '</p>'; }
+			if ( 'auto-draft' === $post->post_status ) { echo '<p class="description">' . esc_html__( 'Save this item as a draft before requesting AI suggestions.', 'rejima-seo' ) . '</p>'; }
+			else { echo '<p><button type="submit" form="ost-ai-request-form" class="button button-secondary">' . esc_html__( 'Suggest SEO title and description with AI', 'rejima-seo' ) . '</button></p><p class="description">' . esc_html__( 'This sends the saved title, focus keyphrase, and up to 8,000 characters of saved content to OpenAI. Review the returned draft before saving it.', 'rejima-seo' ) . '</p>'; }
 		}
 		if ( $settings['indexnow_enabled'] && get_option( 'ost_indexnow_key', '' ) && 'publish' === $post->post_status ) {
-			echo '<p><button type="submit" form="ost-indexnow-request-form" class="button button-secondary">' . esc_html__( 'Submit URL to IndexNow', 'open-seo-toolkit' ) . '</button></p><p class="description">' . esc_html__( 'This sends this published URL to the IndexNow service immediately.', 'open-seo-toolkit' ) . '</p>';
+			echo '<p><button type="submit" form="ost-indexnow-request-form" class="button button-secondary">' . esc_html__( 'Submit URL to IndexNow', 'rejima-seo' ) . '</button></p><p class="description">' . esc_html__( 'This sends this published URL to the IndexNow service immediately.', 'rejima-seo' ) . '</p>';
 		}
 	}
 
@@ -839,18 +839,18 @@ final class Open_SEO_Toolkit {
 		$url = get_permalink( $post );
 		?>
 		<div class="ost-previews">
-			<h3><?php esc_html_e( 'Search and social previews', 'open-seo-toolkit' ); ?></h3>
-			<p class="description"><?php esc_html_e( 'These previews update as you edit the fields. Search engines and social platforms may display pages differently.', 'open-seo-toolkit' ); ?></p>
+			<h3><?php esc_html_e( 'Search and social previews', 'rejima-seo' ); ?></h3>
+			<p class="description"><?php esc_html_e( 'These previews update as you edit the fields. Search engines and social platforms may display pages differently.', 'rejima-seo' ); ?></p>
 			<div class="ost-preview-grid">
-				<section class="ost-search-preview" aria-label="<?php esc_attr_e( 'Search result preview', 'open-seo-toolkit' ); ?>">
+				<section class="ost-search-preview" aria-label="<?php esc_attr_e( 'Search result preview', 'rejima-seo' ); ?>">
 					<div class="ost-preview-site"><?php echo esc_html( wp_parse_url( home_url( '/' ), PHP_URL_HOST ) ); ?></div>
 					<div class="ost-preview-url"><?php echo esc_html( $url ); ?></div>
 					<div class="ost-preview-title" data-ost-preview="title" data-ost-fallback="<?php echo esc_attr( $fallback_title ); ?>"><?php echo esc_html( $title ); ?></div>
-					<div class="ost-preview-description" data-ost-preview="description" data-ost-fallback="<?php echo esc_attr( $fallback_description ); ?>"><?php echo esc_html( $description ? $description : __( 'Add a meta description to preview it here.', 'open-seo-toolkit' ) ); ?></div>
+					<div class="ost-preview-description" data-ost-preview="description" data-ost-fallback="<?php echo esc_attr( $fallback_description ); ?>"><?php echo esc_html( $description ? $description : __( 'Add a meta description to preview it here.', 'rejima-seo' ) ); ?></div>
 				</section>
-				<section class="ost-social-preview" aria-label="<?php esc_attr_e( 'Social card preview', 'open-seo-toolkit' ); ?>">
-					<div class="ost-social-image-wrap"><img data-ost-preview="image" src="<?php echo esc_url( $image ); ?>" alt="" <?php echo $image ? '' : 'hidden'; ?>><div class="ost-social-image-empty" data-ost-preview="image-empty" <?php echo $image ? 'hidden' : ''; ?>><?php esc_html_e( 'Add a social image URL or set a featured image.', 'open-seo-toolkit' ); ?></div></div>
-					<div class="ost-social-copy"><div class="ost-preview-site"><?php echo esc_html( wp_parse_url( home_url( '/' ), PHP_URL_HOST ) ); ?></div><div class="ost-preview-title" data-ost-preview="social-title"><?php echo esc_html( get_post_meta( $post->ID, '_ost_og_title', true ) ?: $title ); ?></div><div class="ost-preview-description" data-ost-preview="social-description"><?php echo esc_html( get_post_meta( $post->ID, '_ost_og_description', true ) ?: ( $description ? $description : __( 'Add a meta description to preview it here.', 'open-seo-toolkit' ) ) ); ?></div></div>
+				<section class="ost-social-preview" aria-label="<?php esc_attr_e( 'Social card preview', 'rejima-seo' ); ?>">
+					<div class="ost-social-image-wrap"><img data-ost-preview="image" src="<?php echo esc_url( $image ); ?>" alt="" <?php echo $image ? '' : 'hidden'; ?>><div class="ost-social-image-empty" data-ost-preview="image-empty" <?php echo $image ? 'hidden' : ''; ?>><?php esc_html_e( 'Add a social image URL or set a featured image.', 'rejima-seo' ); ?></div></div>
+					<div class="ost-social-copy"><div class="ost-preview-site"><?php echo esc_html( wp_parse_url( home_url( '/' ), PHP_URL_HOST ) ); ?></div><div class="ost-preview-title" data-ost-preview="social-title"><?php echo esc_html( get_post_meta( $post->ID, '_ost_og_title', true ) ?: $title ); ?></div><div class="ost-preview-description" data-ost-preview="social-description"><?php echo esc_html( get_post_meta( $post->ID, '_ost_og_description', true ) ?: ( $description ? $description : __( 'Add a meta description to preview it here.', 'rejima-seo' ) ) ); ?></div></div>
 				</section>
 			</div>
 		</div>
@@ -860,25 +860,25 @@ final class Open_SEO_Toolkit {
 	private static function ai_alt_draft_key( $attachment_id ) { return 'ost_ai_alt_' . get_current_user_id() . '_' . absint( $attachment_id ); }
 
 	public static function render_image_alt_meta_box( $attachment ) {
-		if ( ! $attachment instanceof WP_Post || ! wp_attachment_is_image( $attachment->ID ) ) { echo '<p>' . esc_html__( 'This item is not an image attachment.', 'open-seo-toolkit' ) . '</p>'; return; }
+		if ( ! $attachment instanceof WP_Post || ! wp_attachment_is_image( $attachment->ID ) ) { echo '<p>' . esc_html__( 'This item is not an image attachment.', 'rejima-seo' ) . '</p>'; return; }
 		$save_notice = isset( $_GET['ost_ai_alt_saved'] ) && is_scalar( $_GET['ost_ai_alt_saved'] ) ? sanitize_key( wp_unslash( $_GET['ost_ai_alt_saved'] ) ) : '';
-		if ( '1' === $save_notice ) { echo '<div class="notice notice-success inline"><p>' . esc_html__( 'Alt text saved.', 'open-seo-toolkit' ) . '</p></div>'; }
-		if ( '0' === $save_notice ) { echo '<div class="notice notice-error inline"><p>' . esc_html__( 'Enter a non-empty alt text shorter than 500 characters.', 'open-seo-toolkit' ) . '</p></div>'; }
+		if ( '1' === $save_notice ) { echo '<div class="notice notice-success inline"><p>' . esc_html__( 'Alt text saved.', 'rejima-seo' ) . '</p></div>'; }
+		if ( '0' === $save_notice ) { echo '<div class="notice notice-error inline"><p>' . esc_html__( 'Enter a non-empty alt text shorter than 500 characters.', 'rejima-seo' ) . '</p></div>'; }
 		$draft = get_transient( self::ai_alt_draft_key( $attachment->ID ) );
 		if ( is_array( $draft ) && 'success' === ( $draft['status'] ?? '' ) && isset( $draft['alt'] ) ) {
-			echo '<p>' . esc_html__( 'AI suggestion draft. Review and edit it before saving.', 'open-seo-toolkit' ) . '</p>';
+			echo '<p>' . esc_html__( 'AI suggestion draft. Review and edit it before saving.', 'rejima-seo' ) . '</p>';
 			echo '<textarea class="widefat" rows="3" name="ost_ai_alt_text" form="ost-ai-alt-save-form">' . esc_textarea( $draft['alt'] ) . '</textarea>';
-			echo '<p><button type="submit" form="ost-ai-alt-save-form" class="button button-primary">' . esc_html__( 'Save suggested alt text', 'open-seo-toolkit' ) . '</button></p>';
+			echo '<p><button type="submit" form="ost-ai-alt-save-form" class="button button-primary">' . esc_html__( 'Save suggested alt text', 'rejima-seo' ) . '</button></p>';
 		} elseif ( is_array( $draft ) && 'error' === ( $draft['status'] ?? '' ) ) {
-			echo '<div class="notice notice-error inline"><p>' . esc_html__( 'The AI image request failed. Check the image URL, API key, model, and API account, then try again.', 'open-seo-toolkit' ) . '</p></div>';
+			echo '<div class="notice notice-error inline"><p>' . esc_html__( 'The AI image request failed. Check the image URL, API key, model, and API account, then try again.', 'rejima-seo' ) . '</p></div>';
 		}
 		$settings = self::settings();
 		if ( ! $settings['ai_enabled'] || ! get_option( 'ost_ai_api_key', '' ) ) {
-			echo '<p class="description">' . esc_html__( 'Enable AI suggestions and save an API key in Rejima SEO settings to request an image-aware suggestion.', 'open-seo-toolkit' ) . '</p>';
+			echo '<p class="description">' . esc_html__( 'Enable AI suggestions and save an API key in Rejima SEO settings to request an image-aware suggestion.', 'rejima-seo' ) . '</p>';
 			return;
 		}
-		echo '<p><button type="submit" form="ost-ai-alt-request-form" class="button button-secondary">' . esc_html__( 'Suggest alt text with AI', 'open-seo-toolkit' ) . '</button></p>';
-		echo '<p class="description">' . esc_html__( 'This sends the public image URL, filename, and parent content title to OpenAI only after you click. Review the result before saving it.', 'open-seo-toolkit' ) . '</p>';
+		echo '<p><button type="submit" form="ost-ai-alt-request-form" class="button button-secondary">' . esc_html__( 'Suggest alt text with AI', 'rejima-seo' ) . '</button></p>';
+		echo '<p class="description">' . esc_html__( 'This sends the public image URL, filename, and parent content title to OpenAI only after you click. Review the result before saving it.', 'rejima-seo' ) . '</p>';
 	}
 
 	public static function save_metadata( $post_id ) {
@@ -1035,35 +1035,35 @@ final class Open_SEO_Toolkit {
 	public static function render_analysis_box( $post ) {
 		$phrase = get_post_meta( $post->ID, '_ost_focus_keyphrase', true );
 		$data = self::analyze_content( $post, $phrase );
-		echo '<p>' . esc_html__( 'These local checks are editing suggestions, not a search ranking score. Character and sentence lengths are rough guides and can vary by language and search display. Empty alt text can be intentional for decorative images.', 'open-seo-toolkit' ) . '</p>';
-		if ( 'product' === $post->post_type && function_exists( 'wc_get_product' ) ) { echo '<p>' . esc_html__( 'For WooCommerce products, checks include the short description and saved alt text for the featured image, gallery images, and up to 100 variation images.', 'open-seo-toolkit' ) . '</p>'; }
+		echo '<p>' . esc_html__( 'These local checks are editing suggestions, not a search ranking score. Character and sentence lengths are rough guides and can vary by language and search display. Empty alt text can be intentional for decorative images.', 'rejima-seo' ) . '</p>';
+		if ( 'product' === $post->post_type && function_exists( 'wc_get_product' ) ) { echo '<p>' . esc_html__( 'For WooCommerce products, checks include the short description and saved alt text for the featured image, gallery images, and up to 100 variation images.', 'rejima-seo' ) . '</p>'; }
 		echo '<ul class="ul-disc">';
-		printf( '<li>%1$s: %2$s</li>', esc_html__( 'Content words', 'open-seo-toolkit' ), esc_html( number_format_i18n( $data['word_count'] ) ) );
-		printf( '<li>%1$s: %2$d / %3$d %4$s</li>', esc_html__( 'SEO title', 'open-seo-toolkit' ), absint( $data['title_length'] ), 60, esc_html__( 'characters (rough guide: 30–60)', 'open-seo-toolkit' ) );
-		printf( '<li>%1$s: %2$d %3$s</li>', esc_html__( 'Meta description', 'open-seo-toolkit' ), absint( $data['description_length'] ), esc_html__( 'characters (rough guide: 120–160)', 'open-seo-toolkit' ) );
-		printf( '<li>%1$s: %2$d</li>', esc_html__( 'Internal links', 'open-seo-toolkit' ), absint( $data['internal_links'] ) );
-		printf( '<li>%1$s: %2$d</li>', esc_html__( 'External links', 'open-seo-toolkit' ), absint( $data['external_links'] ) );
+		printf( '<li>%1$s: %2$s</li>', esc_html__( 'Content words', 'rejima-seo' ), esc_html( number_format_i18n( $data['word_count'] ) ) );
+		printf( '<li>%1$s: %2$d / %3$d %4$s</li>', esc_html__( 'SEO title', 'rejima-seo' ), absint( $data['title_length'] ), 60, esc_html__( 'characters (rough guide: 30–60)', 'rejima-seo' ) );
+		printf( '<li>%1$s: %2$d %3$s</li>', esc_html__( 'Meta description', 'rejima-seo' ), absint( $data['description_length'] ), esc_html__( 'characters (rough guide: 120–160)', 'rejima-seo' ) );
+		printf( '<li>%1$s: %2$d</li>', esc_html__( 'Internal links', 'rejima-seo' ), absint( $data['internal_links'] ) );
+		printf( '<li>%1$s: %2$d</li>', esc_html__( 'External links', 'rejima-seo' ), absint( $data['external_links'] ) );
 		if ( 'complete' === get_option( 'ost_internal_link_scan_status' ) && 'publish' === $post->post_status ) {
-			$link_counts = OST_Internal_Link_Index::counts( $post->ID );
-			printf( '<li>%1$s: %2$d</li>', esc_html__( 'Indexed inbound links', 'open-seo-toolkit' ), absint( $link_counts['inbound'] ) );
-			if ( 0 === $link_counts['inbound'] ) { echo '<li>' . esc_html__( 'This page may be an orphan. Review the internal-link report before deciding whether to add links.', 'open-seo-toolkit' ) . '</li>'; }
+			$link_counts = Rejima_SEO_Internal_Link_Index::counts( $post->ID );
+			printf( '<li>%1$s: %2$d</li>', esc_html__( 'Indexed inbound links', 'rejima-seo' ), absint( $link_counts['inbound'] ) );
+			if ( 0 === $link_counts['inbound'] ) { echo '<li>' . esc_html__( 'This page may be an orphan. Review the internal-link report before deciding whether to add links.', 'rejima-seo' ) . '</li>'; }
 		}
-		printf( '<li>%1$s: %2$d %3$s, %4$d %5$s</li>', esc_html__( 'Images', 'open-seo-toolkit' ), absint( $data['image_count'] ), esc_html__( 'found', 'open-seo-toolkit' ), absint( $data['missing_alt'] ), esc_html__( 'without alt text', 'open-seo-toolkit' ) );
-		printf( '<li>%1$s: %2$s</li>', esc_html__( 'Average words per sentence', 'open-seo-toolkit' ), esc_html( number_format_i18n( $data['average_sentence_words'], 1 ) ) );
+		printf( '<li>%1$s: %2$d %3$s, %4$d %5$s</li>', esc_html__( 'Images', 'rejima-seo' ), absint( $data['image_count'] ), esc_html__( 'found', 'rejima-seo' ), absint( $data['missing_alt'] ), esc_html__( 'without alt text', 'rejima-seo' ) );
+		printf( '<li>%1$s: %2$s</li>', esc_html__( 'Average words per sentence', 'rejima-seo' ), esc_html( number_format_i18n( $data['average_sentence_words'], 1 ) ) );
 		if ( $phrase ) {
-			if ( ! empty( $data['focus_forms'] ) ) { printf( '<li>%1$s: %2$s</li>', esc_html__( 'Focus keyphrase forms checked', 'open-seo-toolkit' ), esc_html( implode( ', ', $data['focus_forms'] ) ) ); }
-			printf( '<li>%1$s: %2$s</li>', esc_html__( 'Focus keyphrase in title', 'open-seo-toolkit' ), esc_html( $data['phrase_in_title'] ? __( 'Yes', 'open-seo-toolkit' ) : __( 'No', 'open-seo-toolkit' ) ) );
-			printf( '<li>%1$s: %2$s</li>', esc_html__( 'Focus keyphrase in description', 'open-seo-toolkit' ), esc_html( $data['phrase_in_description'] ? __( 'Yes', 'open-seo-toolkit' ) : __( 'No', 'open-seo-toolkit' ) ) );
-			printf( '<li>%1$s: %2$s</li>', esc_html__( 'Focus keyphrase in opening text', 'open-seo-toolkit' ), esc_html( $data['phrase_in_intro'] ? __( 'Yes', 'open-seo-toolkit' ) : __( 'No', 'open-seo-toolkit' ) ) );
-			printf( '<li>%1$s: %2$s</li>', esc_html__( 'Focus keyphrase in a subheading', 'open-seo-toolkit' ), esc_html( $data['phrase_in_heading'] ? __( 'Yes', 'open-seo-toolkit' ) : __( 'No', 'open-seo-toolkit' ) ) );
-			printf( '<li>%1$s: %2$s</li>', esc_html__( 'Focus keyphrase in URL slug', 'open-seo-toolkit' ), esc_html( $data['phrase_in_slug'] ? __( 'Yes', 'open-seo-toolkit' ) : __( 'No', 'open-seo-toolkit' ) ) );
+			if ( ! empty( $data['focus_forms'] ) ) { printf( '<li>%1$s: %2$s</li>', esc_html__( 'Focus keyphrase forms checked', 'rejima-seo' ), esc_html( implode( ', ', $data['focus_forms'] ) ) ); }
+			printf( '<li>%1$s: %2$s</li>', esc_html__( 'Focus keyphrase in title', 'rejima-seo' ), esc_html( $data['phrase_in_title'] ? __( 'Yes', 'rejima-seo' ) : __( 'No', 'rejima-seo' ) ) );
+			printf( '<li>%1$s: %2$s</li>', esc_html__( 'Focus keyphrase in description', 'rejima-seo' ), esc_html( $data['phrase_in_description'] ? __( 'Yes', 'rejima-seo' ) : __( 'No', 'rejima-seo' ) ) );
+			printf( '<li>%1$s: %2$s</li>', esc_html__( 'Focus keyphrase in opening text', 'rejima-seo' ), esc_html( $data['phrase_in_intro'] ? __( 'Yes', 'rejima-seo' ) : __( 'No', 'rejima-seo' ) ) );
+			printf( '<li>%1$s: %2$s</li>', esc_html__( 'Focus keyphrase in a subheading', 'rejima-seo' ), esc_html( $data['phrase_in_heading'] ? __( 'Yes', 'rejima-seo' ) : __( 'No', 'rejima-seo' ) ) );
+			printf( '<li>%1$s: %2$s</li>', esc_html__( 'Focus keyphrase in URL slug', 'rejima-seo' ), esc_html( $data['phrase_in_slug'] ? __( 'Yes', 'rejima-seo' ) : __( 'No', 'rejima-seo' ) ) );
 		} else {
-			echo '<li>' . esc_html__( 'Add a focus keyphrase above to see placement checks.', 'open-seo-toolkit' ) . '</li>';
+			echo '<li>' . esc_html__( 'Add a focus keyphrase above to see placement checks.', 'rejima-seo' ) . '</li>';
 		}
 		if ( ! empty( $data['phrase_checks'] ) ) {
-			echo '<li><strong>' . esc_html__( 'Related keyphrases and synonyms', 'open-seo-toolkit' ) . '</strong><ul class="ul-disc">';
+			echo '<li><strong>' . esc_html__( 'Related keyphrases and synonyms', 'rejima-seo' ) . '</strong><ul class="ul-disc">';
 			foreach ( $data['phrase_checks'] as $check ) {
-				printf( '<li>%1$s — %2$s: %3$s; %4$s: %5$s; %6$s: %7$s</li>', esc_html( $check['phrase'] ), esc_html__( 'title', 'open-seo-toolkit' ), esc_html( $check['title'] ? __( 'found', 'open-seo-toolkit' ) : __( 'not found', 'open-seo-toolkit' ) ), esc_html__( 'description', 'open-seo-toolkit' ), esc_html( $check['description'] ? __( 'found', 'open-seo-toolkit' ) : __( 'not found', 'open-seo-toolkit' ) ), esc_html__( 'opening text', 'open-seo-toolkit' ), esc_html( $check['intro'] ? __( 'found', 'open-seo-toolkit' ) : __( 'not found', 'open-seo-toolkit' ) ) );
+				printf( '<li>%1$s — %2$s: %3$s; %4$s: %5$s; %6$s: %7$s</li>', esc_html( $check['phrase'] ), esc_html__( 'title', 'rejima-seo' ), esc_html( $check['title'] ? __( 'found', 'rejima-seo' ) : __( 'not found', 'rejima-seo' ) ), esc_html__( 'description', 'rejima-seo' ), esc_html( $check['description'] ? __( 'found', 'rejima-seo' ) : __( 'not found', 'rejima-seo' ) ), esc_html__( 'opening text', 'rejima-seo' ), esc_html( $check['intro'] ? __( 'found', 'rejima-seo' ) : __( 'not found', 'rejima-seo' ) ) );
 			}
 			echo '</ul></li>';
 		}
@@ -1073,9 +1073,9 @@ final class Open_SEO_Toolkit {
 			$post_types = array_values( array_diff( $post_types, array( 'attachment' ) ) );
 			$suggestions = get_posts( array( 'post_type' => $post_types, 'post_status' => 'publish', 's' => $phrase, 'posts_per_page' => 5, 'post__not_in' => array( (int) $post->ID ), 'orderby' => 'relevance' ) );
 			if ( $suggestions ) {
-				echo '<h3>' . esc_html__( 'Related pages from this site', 'open-seo-toolkit' ) . '</h3><ul class="ul-disc">';
+				echo '<h3>' . esc_html__( 'Related pages from this site', 'rejima-seo' ) . '</h3><ul class="ul-disc">';
 				foreach ( $suggestions as $suggestion ) { echo '<li><a href="' . esc_url( get_edit_post_link( $suggestion->ID ) ) . '">' . esc_html( get_the_title( $suggestion ) ) . '</a></li>'; }
-				echo '</ul><p class="description">' . esc_html__( 'Consider adding a contextual internal link to a relevant page.', 'open-seo-toolkit' ) . '</p>';
+				echo '</ul><p class="description">' . esc_html__( 'Consider adding a contextual internal link to a relevant page.', 'rejima-seo' ) . '</p>';
 			}
 		}
 	}
@@ -1359,7 +1359,7 @@ final class Open_SEO_Toolkit {
 				$items,
 				sprintf(
 					/* translators: %s is the visitor's search phrase. */
-					__( 'Search results for %s', 'open-seo-toolkit' ),
+					__( 'Search results for %s', 'rejima-seo' ),
 					sanitize_text_field( get_search_query( false ) )
 				),
 				$data['canonical']
@@ -1369,7 +1369,7 @@ final class Open_SEO_Toolkit {
 	}
 
 	public static function register_sitemap_route() {
-		add_rewrite_rule( '^open-seo-sitemap\.xml$', 'index.php?ost_sitemap=1', 'top' );
+		add_rewrite_rule( '^(?:rejima-seo|open-seo)-sitemap\.xml$', 'index.php?ost_sitemap=1', 'top' );
 		add_rewrite_rule( '^ost-indexnow-([A-Za-z0-9-]{8,128})\.txt$', 'index.php?ost_indexnow_key=$matches[1]', 'top' );
 		add_rewrite_rule( '^llms\.txt$', 'index.php?ost_llms=1', 'top' );
 		add_rewrite_rule( '^ost-markdown/([0-9]+)\.md$', 'index.php?ost_markdown=$matches[1]', 'top' );
@@ -1379,7 +1379,7 @@ final class Open_SEO_Toolkit {
 		if ( ! get_option( 'permalink_structure' ) ) { $args['ost_sitemap'] = 1; }
 		if ( $type ) { $args['ost_sitemap_type'] = sanitize_key( $type ); }
 		if ( $page ) { $args['ost_sitemap_page'] = absint( $page ); }
-		$base = get_option( 'permalink_structure' ) ? home_url( '/open-seo-sitemap.xml' ) : home_url( '/' );
+		$base = get_option( 'permalink_structure' ) ? home_url( '/rejima-seo-sitemap.xml' ) : home_url( '/' );
 		return $args ? add_query_arg( $args, $base ) : $base;
 	}
 	public static function maybe_upgrade_routes() {
@@ -1507,12 +1507,12 @@ final class Open_SEO_Toolkit {
 	}
 
 	public static function generate_indexnow_key() {
-		if ( ! current_user_can( 'manage_options' ) ) { wp_die( esc_html__( 'You do not have permission to change IndexNow settings.', 'open-seo-toolkit' ) ); }
+		if ( ! current_user_can( 'manage_options' ) ) { wp_die( esc_html__( 'You do not have permission to change IndexNow settings.', 'rejima-seo' ) ); }
 		check_admin_referer( self::INDEXNOW_KEY_ACTION );
 		$had_key = (bool) get_option( 'ost_indexnow_key', '' );
 		$key = wp_generate_password( 32, false, false );
 		update_option( 'ost_indexnow_key', $key, false );
-		wp_safe_redirect( add_query_arg( array( 'page' => 'open-seo-toolkit', 'ost_indexnow' => $had_key ? 'key_rotated' : 'key_created' ), admin_url( 'admin.php' ) ) );
+		wp_safe_redirect( add_query_arg( array( 'page' => 'rejima-seo', 'ost_indexnow' => $had_key ? 'key_rotated' : 'key_created' ), admin_url( 'admin.php' ) ) );
 		exit;
 	}
 
@@ -1540,7 +1540,7 @@ final class Open_SEO_Toolkit {
 
 	public static function submit_indexnow_from_editor() {
 		$post_id = isset( $_POST['post_id'] ) && is_scalar( $_POST['post_id'] ) ? absint( wp_unslash( $_POST['post_id'] ) ) : 0;
-		if ( ! $post_id || ! current_user_can( 'edit_post', $post_id ) ) { wp_die( esc_html__( 'You do not have permission to edit this content.', 'open-seo-toolkit' ) ); }
+		if ( ! $post_id || ! current_user_can( 'edit_post', $post_id ) ) { wp_die( esc_html__( 'You do not have permission to edit this content.', 'rejima-seo' ) ); }
 		check_admin_referer( self::INDEXNOW_SUBMIT_ACTION, 'ost_indexnow_nonce' );
 		$post = get_post( $post_id );
 		$accepted = self::settings()['indexnow_enabled'] && self::is_indexnow_eligible_post( $post ) && self::submit_indexnow_urls( array( get_permalink( $post ) ) );
@@ -1660,7 +1660,7 @@ final class Open_SEO_Toolkit {
 		add_filter( 'woocommerce_structured_data_product', array( __CLASS__, 'suppress_woocommerce_schema' ), 20, 2 );
 	}
 	public static function suppress_woocommerce_schema( $markup, $product ) { return self::toolkit_owns_output() && is_product() ? array() : $markup; }
-	private static function product_fields() { return array( '_ost_brand' => __( 'Brand', 'open-seo-toolkit' ), '_ost_manufacturer' => __( 'Manufacturer', 'open-seo-toolkit' ), '_ost_color' => __( 'Color', 'open-seo-toolkit' ), '_ost_material' => __( 'Material', 'open-seo-toolkit' ), '_ost_pattern' => __( 'Pattern', 'open-seo-toolkit' ), '_ost_size' => __( 'Size', 'open-seo-toolkit' ), '_ost_gtin' => __( 'GTIN', 'open-seo-toolkit' ), '_ost_mpn' => __( 'MPN', 'open-seo-toolkit' ) ); }
+	private static function product_fields() { return array( '_ost_brand' => __( 'Brand', 'rejima-seo' ), '_ost_manufacturer' => __( 'Manufacturer', 'rejima-seo' ), '_ost_color' => __( 'Color', 'rejima-seo' ), '_ost_material' => __( 'Material', 'rejima-seo' ), '_ost_pattern' => __( 'Pattern', 'rejima-seo' ), '_ost_size' => __( 'Size', 'rejima-seo' ), '_ost_gtin' => __( 'GTIN', 'rejima-seo' ), '_ost_mpn' => __( 'MPN', 'rejima-seo' ) ); }
 	public static function render_product_fields() { echo '<div class="options_group">'; foreach ( self::product_fields() as $key => $label ) { woocommerce_wp_text_input( array( 'id' => $key, 'label' => $label ) ); } echo '</div>'; }
 	public static function save_product_fields( $product ) {
 		if ( ! current_user_can( 'edit_post', $product->get_id() ) ) { return; }
@@ -1804,36 +1804,36 @@ final class Open_SEO_Toolkit {
 		echo '<script type="application/ld+json">' . wp_json_encode( $node, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT ) . '</script>' . "\n";
 	}
 
-	public static function add_admin_menu() { add_menu_page( __( 'Rejima SEO', 'open-seo-toolkit' ), __( 'Rejima SEO', 'open-seo-toolkit' ), 'manage_options', 'open-seo-toolkit', array( __CLASS__, 'render_dashboard' ), 'dashicons-chart-line', 81 ); }
+	public static function add_admin_menu() { add_menu_page( __( 'Rejima SEO', 'rejima-seo' ), __( 'Rejima SEO', 'rejima-seo' ), 'manage_options', 'rejima-seo', array( __CLASS__, 'render_dashboard' ), 'dashicons-chart-line', 81 ); }
 	public static function render_dashboard() {
-		if ( ! current_user_can( 'manage_options' ) ) { wp_die( esc_html__( 'You do not have permission to view this page.', 'open-seo-toolkit' ) ); }
+		if ( ! current_user_can( 'manage_options' ) ) { wp_die( esc_html__( 'You do not have permission to view this page.', 'rejima-seo' ) ); }
 		$s = self::settings(); ?>
-		<div class="wrap"><h1><?php esc_html_e( 'Rejima SEO', 'open-seo-toolkit' ); ?></h1>
-		<?php if ( ! self::toolkit_owns_output() ) : ?><div class="notice notice-warning"><p><?php esc_html_e( 'Another SEO plugin is active. Rejima SEO suppresses its metadata, sitemap, and product schema output where it can detect a conflict. Import your data where supported, then deactivate the other SEO plugin to let Rejima SEO manage output.', 'open-seo-toolkit' ); ?></p></div><?php endif; ?>
-		<h2><?php esc_html_e( 'Site defaults', 'open-seo-toolkit' ); ?></h2><form method="post" action="options.php"><?php settings_fields( 'ost_settings' ); ?>
+		<div class="wrap"><h1><?php esc_html_e( 'Rejima SEO', 'rejima-seo' ); ?></h1>
+		<?php if ( ! self::toolkit_owns_output() ) : ?><div class="notice notice-warning"><p><?php esc_html_e( 'Another SEO plugin is active. Rejima SEO suppresses its metadata, sitemap, and product schema output where it can detect a conflict. Import your data where supported, then deactivate the other SEO plugin to let Rejima SEO manage output.', 'rejima-seo' ); ?></p></div><?php endif; ?>
+		<h2><?php esc_html_e( 'Site defaults', 'rejima-seo' ); ?></h2><form method="post" action="options.php"><?php settings_fields( 'ost_settings' ); ?>
 		<table class="form-table"><tr><th><label for="ost-site-title">Site title</label></th><td><input class="regular-text" id="ost-site-title" name="ost_settings[site_title]" value="<?php echo esc_attr( $s['site_title'] ); ?>"></td></tr><tr><th><label for="ost-description">Default description</label></th><td><textarea class="large-text" rows="3" id="ost-description" name="ost_settings[description]"><?php echo esc_textarea( $s['description'] ); ?></textarea></td></tr><tr><th><label for="ost-image">Default social image URL</label></th><td><input class="regular-text" type="url" id="ost-image" name="ost_settings[social_image]" value="<?php echo esc_attr( $s['social_image'] ); ?>"></td></tr></table><?php self::render_schema_settings( $s ); ?><?php self::render_sitemap_settings( $s ); ?><?php self::render_ai_settings( $s ); ?><?php self::render_indexnow_settings( $s ); ?><?php self::render_llms_settings( $s ); ?><?php self::render_image_settings( $s ); ?><?php self::render_template_settings( $s['templates'] ); ?><?php submit_button(); ?></form>
 		<?php self::render_ai_key_settings(); ?>
-		<h2><?php esc_html_e( 'IndexNow setup', 'open-seo-toolkit' ); ?></h2><?php self::render_indexnow_tools(); ?>
+		<h2><?php esc_html_e( 'IndexNow setup', 'rejima-seo' ); ?></h2><?php self::render_indexnow_tools(); ?>
 		<?php self::render_image_alt_tools(); ?>
 		<?php if ( isset( $_GET['ost_imported'], $_GET['ost_skipped'] ) && is_scalar( $_GET['ost_imported'] ) && is_scalar( $_GET['ost_skipped'] ) ) : ?><div class="notice notice-success is-dismissible"><p><?php
 			printf(
 				/* translators: %1$d is the count of copied fields; %2$d is the count left unchanged or empty. */
-				esc_html__( 'Metadata import finished: %1$d fields copied, %2$d fields left unchanged or empty.', 'open-seo-toolkit' ),
+				esc_html__( 'Metadata import finished: %1$d fields copied, %2$d fields left unchanged or empty.', 'rejima-seo' ),
 				esc_html( (string) absint( wp_unslash( $_GET['ost_imported'] ) ) ),
 				esc_html( (string) absint( wp_unslash( $_GET['ost_skipped'] ) ) )
 			);
 		?></p></div><?php endif; ?>
-		<h2><?php esc_html_e( 'Import metadata', 'open-seo-toolkit' ); ?></h2><p><?php esc_html_e( 'Copy supported front-page, post, and taxonomy metadata from Yoast SEO or SureRank. Source data is retained. Existing Rejima SEO values are never overwritten.', 'open-seo-toolkit' ); ?></p>
-		<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>"><input type="hidden" name="action" value="<?php echo esc_attr( self::IMPORT_ACTION ); ?>"><?php wp_nonce_field( self::IMPORT_ACTION ); ?><label for="ost-migration-source"><?php esc_html_e( 'Source plugin', 'open-seo-toolkit' ); ?></label> <select id="ost-migration-source" name="source_plugin"><option value="yoast"><?php esc_html_e( 'Yoast SEO', 'open-seo-toolkit' ); ?></option><option value="surerank"><?php esc_html_e( 'SureRank', 'open-seo-toolkit' ); ?></option></select> <?php submit_button( __( 'Import missing fields', 'open-seo-toolkit' ), 'secondary', 'submit', false ); ?></form>
-		<h2><?php esc_html_e( 'Sitemap checks', 'open-seo-toolkit' ); ?></h2><p><?php esc_html_e( 'Rejima SEO sitemap: open-seo-sitemap.xml. WordPress core sitemap: wp-sitemap.xml. Yoast sitemap: sitemap_index.xml (when Yoast is active). Check each response for status, redirects, and content. External caches may serve stale copies.', 'open-seo-toolkit' ); ?></p><ul><li><a target="_blank" rel="noopener noreferrer" href="<?php echo esc_url( self::sitemap_url() ); ?>">Rejima SEO sitemap</a></li><li><a target="_blank" rel="noopener noreferrer" href="<?php echo esc_url( home_url( '/wp-sitemap.xml' ) ); ?>">WordPress sitemap</a></li><li><a target="_blank" rel="noopener noreferrer" href="<?php echo esc_url( home_url( '/sitemap_index.xml' ) ); ?>">Common SEO sitemap index</a></li></ul>
-		<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>"><input type="hidden" name="action" value="<?php echo esc_attr( self::REFRESH_ACTION ); ?>"><?php wp_nonce_field( self::REFRESH_ACTION ); ?><?php submit_button( __( 'Refresh rewrite rules', 'open-seo-toolkit' ), 'secondary', 'submit', false ); ?></form></div><?php
+		<h2><?php esc_html_e( 'Import metadata', 'rejima-seo' ); ?></h2><p><?php esc_html_e( 'Copy supported front-page, post, and taxonomy metadata from Yoast SEO or SureRank. Source data is retained. Existing Rejima SEO values are never overwritten.', 'rejima-seo' ); ?></p>
+		<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>"><input type="hidden" name="action" value="<?php echo esc_attr( self::IMPORT_ACTION ); ?>"><?php wp_nonce_field( self::IMPORT_ACTION ); ?><label for="ost-migration-source"><?php esc_html_e( 'Source plugin', 'rejima-seo' ); ?></label> <select id="ost-migration-source" name="source_plugin"><option value="yoast"><?php esc_html_e( 'Yoast SEO', 'rejima-seo' ); ?></option><option value="surerank"><?php esc_html_e( 'SureRank', 'rejima-seo' ); ?></option></select> <?php submit_button( __( 'Import missing fields', 'rejima-seo' ), 'secondary', 'submit', false ); ?></form>
+		<h2><?php esc_html_e( 'Sitemap checks', 'rejima-seo' ); ?></h2><p><?php esc_html_e( 'Rejima SEO sitemap: open-seo-sitemap.xml. WordPress core sitemap: wp-sitemap.xml. Yoast sitemap: sitemap_index.xml (when Yoast is active). Check each response for status, redirects, and content. External caches may serve stale copies.', 'rejima-seo' ); ?></p><ul><li><a target="_blank" rel="noopener noreferrer" href="<?php echo esc_url( self::sitemap_url() ); ?>">Rejima SEO sitemap</a></li><li><a target="_blank" rel="noopener noreferrer" href="<?php echo esc_url( home_url( '/wp-sitemap.xml' ) ); ?>">WordPress sitemap</a></li><li><a target="_blank" rel="noopener noreferrer" href="<?php echo esc_url( home_url( '/sitemap_index.xml' ) ); ?>">Common SEO sitemap index</a></li></ul>
+		<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>"><input type="hidden" name="action" value="<?php echo esc_attr( self::REFRESH_ACTION ); ?>"><?php wp_nonce_field( self::REFRESH_ACTION ); ?><?php submit_button( __( 'Refresh rewrite rules', 'rejima-seo' ), 'secondary', 'submit', false ); ?></form></div><?php
 	}
 
 	public static function import_source_metadata() {
-		if ( ! current_user_can( 'manage_options' ) ) { wp_die( esc_html__( 'You do not have permission to perform this action.', 'open-seo-toolkit' ) ); }
+		if ( ! current_user_can( 'manage_options' ) ) { wp_die( esc_html__( 'You do not have permission to perform this action.', 'rejima-seo' ) ); }
 		check_admin_referer( self::IMPORT_ACTION );
 		$source = isset( $_POST['source_plugin'] ) && is_string( $_POST['source_plugin'] ) ? sanitize_key( wp_unslash( $_POST['source_plugin'] ) ) : '';
-		if ( ! in_array( $source, array( 'yoast', 'surerank' ), true ) ) { wp_die( esc_html__( 'Choose a supported source plugin.', 'open-seo-toolkit' ) ); }
+		if ( ! in_array( $source, array( 'yoast', 'surerank' ), true ) ) { wp_die( esc_html__( 'Choose a supported source plugin.', 'rejima-seo' ) ); }
 		$maps = array(
 			'yoast' => array(
 				'post' => array( '_yoast_wpseo_title' => self::META_TITLE, '_yoast_wpseo_metadesc' => self::META_DESCRIPTION, '_yoast_wpseo_canonical' => self::META_CANONICAL, '_yoast_wpseo_focuskw' => '_ost_focus_keyphrase', '_yoast_wpseo_opengraph-title' => '_ost_og_title', '_yoast_wpseo_opengraph-description' => '_ost_og_description', '_yoast_wpseo_opengraph-image' => '_ost_og_image', '_yoast_wpseo_twitter-title' => '_ost_twitter_title', '_yoast_wpseo_twitter-description' => '_ost_twitter_description', '_yoast_wpseo_twitter-image' => '_ost_twitter_image' ),
@@ -1869,7 +1869,7 @@ final class Open_SEO_Toolkit {
 				$offset += count( $terms );
 			} while ( count( $terms ) === 100 );
 		}
-		wp_safe_redirect( add_query_arg( array( 'page' => 'open-seo-toolkit', 'ost_imported' => $imported, 'ost_skipped' => $skipped ), admin_url( 'admin.php' ) ) ); exit;
+		wp_safe_redirect( add_query_arg( array( 'page' => 'rejima-seo', 'ost_imported' => $imported, 'ost_skipped' => $skipped ), admin_url( 'admin.php' ) ) ); exit;
 	}
 
 	private static function flatten_meta_values( $meta ) {
@@ -1968,27 +1968,27 @@ final class Open_SEO_Toolkit {
 	}
 
 	public static function save_ai_key() {
-		if ( ! current_user_can( 'manage_options' ) ) { wp_die( esc_html__( 'You do not have permission to change AI settings.', 'open-seo-toolkit' ) ); }
+		if ( ! current_user_can( 'manage_options' ) ) { wp_die( esc_html__( 'You do not have permission to change AI settings.', 'rejima-seo' ) ); }
 		check_admin_referer( self::AI_KEY_SAVE_ACTION );
 		$key = isset( $_POST['ost_ai_api_key'] ) && is_string( $_POST['ost_ai_api_key'] ) ? sanitize_text_field( wp_unslash( $_POST['ost_ai_api_key'] ) ) : '';
 		$key = preg_replace( '/\s+/', '', $key );
 		if ( '' !== $key && strlen( $key ) <= 512 ) { update_option( 'ost_ai_api_key', $key, false ); $notice = 'saved'; }
 		else { $notice = 'empty'; }
-		wp_safe_redirect( add_query_arg( array( 'page' => 'open-seo-toolkit', 'ost_ai_key' => $notice ), admin_url( 'admin.php' ) ) );
+		wp_safe_redirect( add_query_arg( array( 'page' => 'rejima-seo', 'ost_ai_key' => $notice ), admin_url( 'admin.php' ) ) );
 		exit;
 	}
 
 	public static function clear_ai_key() {
-		if ( ! current_user_can( 'manage_options' ) ) { wp_die( esc_html__( 'You do not have permission to change AI settings.', 'open-seo-toolkit' ) ); }
+		if ( ! current_user_can( 'manage_options' ) ) { wp_die( esc_html__( 'You do not have permission to change AI settings.', 'rejima-seo' ) ); }
 		check_admin_referer( self::AI_KEY_CLEAR_ACTION );
 		delete_option( 'ost_ai_api_key' );
-		wp_safe_redirect( add_query_arg( array( 'page' => 'open-seo-toolkit', 'ost_ai_key' => 'cleared' ), admin_url( 'admin.php' ) ) );
+		wp_safe_redirect( add_query_arg( array( 'page' => 'rejima-seo', 'ost_ai_key' => 'cleared' ), admin_url( 'admin.php' ) ) );
 		exit;
 	}
 
 	public static function generate_ai_metadata() {
 		$post_id = isset( $_POST['post_id'] ) && is_scalar( $_POST['post_id'] ) ? absint( wp_unslash( $_POST['post_id'] ) ) : 0;
-		if ( ! $post_id || ! current_user_can( 'edit_post', $post_id ) ) { wp_die( esc_html__( 'You do not have permission to edit this content.', 'open-seo-toolkit' ) ); }
+		if ( ! $post_id || ! current_user_can( 'edit_post', $post_id ) ) { wp_die( esc_html__( 'You do not have permission to edit this content.', 'rejima-seo' ) ); }
 		check_admin_referer( self::AI_ACTION, 'ost_ai_nonce' );
 		$post = get_post( $post_id );
 		$settings = self::settings();
@@ -2048,7 +2048,7 @@ final class Open_SEO_Toolkit {
 
 	public static function generate_ai_alt_text() {
 		$post_id = isset( $_POST['post_id'] ) && is_scalar( $_POST['post_id'] ) ? absint( wp_unslash( $_POST['post_id'] ) ) : 0;
-		if ( ! $post_id || ! current_user_can( 'edit_post', $post_id ) ) { wp_die( esc_html__( 'You do not have permission to edit this image.', 'open-seo-toolkit' ) ); }
+		if ( ! $post_id || ! current_user_can( 'edit_post', $post_id ) ) { wp_die( esc_html__( 'You do not have permission to edit this image.', 'rejima-seo' ) ); }
 		check_admin_referer( self::AI_ALT_ACTION, 'ost_ai_alt_nonce' );
 		$attachment = get_post( $post_id );
 		$settings = self::settings();
@@ -2087,7 +2087,7 @@ final class Open_SEO_Toolkit {
 
 	public static function save_ai_alt_text() {
 		$post_id = isset( $_POST['post_id'] ) && is_scalar( $_POST['post_id'] ) ? absint( wp_unslash( $_POST['post_id'] ) ) : 0;
-		if ( ! $post_id || ! current_user_can( 'edit_post', $post_id ) || ! wp_attachment_is_image( $post_id ) ) { wp_die( esc_html__( 'You do not have permission to edit this image.', 'open-seo-toolkit' ) ); }
+		if ( ! $post_id || ! current_user_can( 'edit_post', $post_id ) || ! wp_attachment_is_image( $post_id ) ) { wp_die( esc_html__( 'You do not have permission to edit this image.', 'rejima-seo' ) ); }
 		check_admin_referer( self::AI_ALT_SAVE_ACTION, 'ost_ai_alt_save_nonce' );
 		$alt = isset( $_POST['ost_ai_alt_text'] ) && is_scalar( $_POST['ost_ai_alt_text'] ) ? sanitize_text_field( wp_unslash( $_POST['ost_ai_alt_text'] ) ) : '';
 		if ( '' === $alt || strlen( $alt ) > 500 ) { wp_safe_redirect( add_query_arg( 'ost_ai_alt_saved', '0', get_edit_post_link( $post_id, 'url' ) ) ); exit; }
@@ -2097,8 +2097,8 @@ final class Open_SEO_Toolkit {
 		exit;
 	}
 
-	public static function refresh_rewrite_rules() { if ( ! current_user_can( 'manage_options' ) ) { wp_die( esc_html__( 'You do not have permission to perform this action.', 'open-seo-toolkit' ) ); } check_admin_referer( self::REFRESH_ACTION ); flush_rewrite_rules( false ); wp_safe_redirect( admin_url( 'admin.php?page=open-seo-toolkit&ost_refreshed=1' ) ); exit; }
+	public static function refresh_rewrite_rules() { if ( ! current_user_can( 'manage_options' ) ) { wp_die( esc_html__( 'You do not have permission to perform this action.', 'rejima-seo' ) ); } check_admin_referer( self::REFRESH_ACTION ); flush_rewrite_rules( false ); wp_safe_redirect( admin_url( 'admin.php?page=rejima-seo&ost_refreshed=1' ) ); exit; }
 }
-Open_SEO_Toolkit::init();
-register_activation_hook( __FILE__, array( 'Open_SEO_Toolkit', 'activate' ) );
-register_deactivation_hook( __FILE__, array( 'OST_Redirect_Manager', 'deactivate_cleanup' ) );
+Rejima_SEO::init();
+register_activation_hook( __FILE__, array( 'Rejima_SEO', 'activate' ) );
+register_deactivation_hook( __FILE__, array( 'Rejima_SEO_Redirect_Manager', 'deactivate_cleanup' ) );

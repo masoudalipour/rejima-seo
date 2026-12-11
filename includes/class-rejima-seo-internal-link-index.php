@@ -2,13 +2,13 @@
 /**
  * Local internal-link inventory for Rejima SEO.
  *
- * @package Open_SEO_Toolkit
+ * @package Rejima_SEO
  * @license GPL-2.0-or-later
  */
 
 if ( ! defined( 'ABSPATH' ) ) { exit; }
 
-final class OST_Internal_Link_Index {
+final class Rejima_SEO_Internal_Link_Index {
 	const DB_VERSION = 1;
 	const BATCH_SIZE = 5;
 	const MAX_LINKS_PER_POST = 100;
@@ -142,7 +142,7 @@ final class OST_Internal_Link_Index {
 	}
 
 	public static function start_rebuild() {
-		if ( ! current_user_can( 'manage_options' ) ) { wp_die( esc_html__( 'You do not have permission to rebuild this index.', 'open-seo-toolkit' ) ); }
+		if ( ! current_user_can( 'manage_options' ) ) { wp_die( esc_html__( 'You do not have permission to rebuild this index.', 'rejima-seo' ) ); }
 		check_admin_referer( self::REBUILD_ACTION );
 		global $wpdb;
 		$wpdb->query( $wpdb->prepare( 'DELETE FROM %i', self::table_name() ) );
@@ -199,32 +199,32 @@ final class OST_Internal_Link_Index {
 	}
 
 	public static function add_menu() {
-		add_submenu_page( 'open-seo-toolkit', __( 'Internal links', 'open-seo-toolkit' ), __( 'Internal links', 'open-seo-toolkit' ), 'manage_options', 'ost-internal-links', array( __CLASS__, 'render_page' ) );
+		add_submenu_page( 'rejima-seo', __( 'Internal links', 'rejima-seo' ), __( 'Internal links', 'rejima-seo' ), 'manage_options', 'ost-internal-links', array( __CLASS__, 'render_page' ) );
 	}
 
 	public static function render_page() {
-		if ( ! current_user_can( 'manage_options' ) ) { wp_die( esc_html__( 'You do not have permission to view this page.', 'open-seo-toolkit' ) ); }
+		if ( ! current_user_can( 'manage_options' ) ) { wp_die( esc_html__( 'You do not have permission to view this page.', 'rejima-seo' ) ); }
 		$status = get_option( 'ost_internal_link_scan_status', 'not_started' );
 		?>
 		<div class="wrap">
-			<h1><?php esc_html_e( 'Internal links', 'open-seo-toolkit' ); ?></h1>
-			<p><?php esc_html_e( 'This local report counts absolute and root-relative links between saved content on this site. It does not crawl rendered pages or inspect links added only by a theme, shortcode, or external service. Each post stores at most 100 links; the report lists up to 100 items. Background progress depends on WordPress scheduled events.', 'open-seo-toolkit' ); ?></p>
+			<h1><?php esc_html_e( 'Internal links', 'rejima-seo' ); ?></h1>
+			<p><?php esc_html_e( 'This local report counts absolute and root-relative links between saved content on this site. It does not crawl rendered pages or inspect links added only by a theme, shortcode, or external service. Each post stores at most 100 links; the report lists up to 100 items. Background progress depends on WordPress scheduled events.', 'rejima-seo' ); ?></p>
 			<?php if ( 'running' === $status ) : ?>
 				<div class="notice notice-info inline"><p><?php printf(
 					/* translators: %d is the highest content ID processed by the background scan. */
-					esc_html__( 'The background scan is running. It has reached content ID %d; this page may be refreshed to see progress.', 'open-seo-toolkit' ),
+					esc_html__( 'The background scan is running. It has reached content ID %d; this page may be refreshed to see progress.', 'rejima-seo' ),
 					esc_html( (string) absint( get_option( 'ost_internal_link_scan_cursor', 0 ) ) )
 				); ?></p></div>
 			<?php elseif ( 'complete' === $status ) : ?>
-				<div class="notice notice-success inline"><p><?php esc_html_e( 'The link index is ready and will refresh as published content is saved.', 'open-seo-toolkit' ); ?></p></div>
+				<div class="notice notice-success inline"><p><?php esc_html_e( 'The link index is ready and will refresh as published content is saved.', 'rejima-seo' ); ?></p></div>
 			<?php else : ?>
-				<p><?php esc_html_e( 'Build the index to scan existing published posts, pages, products, and other public content types.', 'open-seo-toolkit' ); ?></p>
+				<p><?php esc_html_e( 'Build the index to scan existing published posts, pages, products, and other public content types.', 'rejima-seo' ); ?></p>
 			<?php endif; ?>
-			<p class="description"><?php esc_html_e( 'Rebuilding clears the current derived index first. The report stays hidden until the background scan is complete.', 'open-seo-toolkit' ); ?></p>
+			<p class="description"><?php esc_html_e( 'Rebuilding clears the current derived index first. The report stays hidden until the background scan is complete.', 'rejima-seo' ); ?></p>
 			<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
 				<input type="hidden" name="action" value="<?php echo esc_attr( self::REBUILD_ACTION ); ?>">
 				<?php wp_nonce_field( self::REBUILD_ACTION ); ?>
-				<?php submit_button( __( 'Build or rebuild link index', 'open-seo-toolkit' ), 'secondary', 'submit', false ); ?>
+				<?php submit_button( __( 'Build or rebuild link index', 'rejima-seo' ), 'secondary', 'submit', false ); ?>
 			</form>
 			<?php if ( 'complete' === $status ) : self::render_report(); endif; ?>
 		</div>
@@ -234,7 +234,7 @@ final class OST_Internal_Link_Index {
 	private static function render_report() {
 		global $wpdb;
 		$types = self::public_post_types();
-		if ( ! $types ) { echo '<p>' . esc_html__( 'No public content types are available.', 'open-seo-toolkit' ) . '</p>'; return; }
+		if ( ! $types ) { echo '<p>' . esc_html__( 'No public content types are available.', 'rejima-seo' ) . '</p>'; return; }
 		$placeholders = implode( ', ', array_fill( 0, count( $types ), '%s' ) );
 		$table = self::table_name();
 		$args = array_merge( array( $wpdb->posts, $table, $table, $wpdb->postmeta ), $types );
@@ -251,20 +251,20 @@ final class OST_Internal_Link_Index {
 				...$args
 			)
 		);
-		if ( ! $rows ) { echo '<p>' . esc_html__( 'No published content is available for this report.', 'open-seo-toolkit' ) . '</p>'; return; }
+		if ( ! $rows ) { echo '<p>' . esc_html__( 'No published content is available for this report.', 'rejima-seo' ) . '</p>'; return; }
 		?>
-		<h2><?php esc_html_e( 'Content with the fewest inbound links', 'open-seo-toolkit' ); ?></h2>
-		<p><?php esc_html_e( 'Possible orphans appear first. Counts exclude self-links and use the latest indexed post content.', 'open-seo-toolkit' ); ?></p>
-		<table class="widefat striped"><thead><tr><th><?php esc_html_e( 'Content', 'open-seo-toolkit' ); ?></th><th><?php esc_html_e( 'Type', 'open-seo-toolkit' ); ?></th><th><?php esc_html_e( 'Inbound', 'open-seo-toolkit' ); ?></th><th><?php esc_html_e( 'Outbound', 'open-seo-toolkit' ); ?></th><th><?php esc_html_e( 'Cornerstone', 'open-seo-toolkit' ); ?></th><th><?php esc_html_e( 'Last updated', 'open-seo-toolkit' ); ?></th><th><?php esc_html_e( 'Action', 'open-seo-toolkit' ); ?></th></tr></thead><tbody>
+		<h2><?php esc_html_e( 'Content with the fewest inbound links', 'rejima-seo' ); ?></h2>
+		<p><?php esc_html_e( 'Possible orphans appear first. Counts exclude self-links and use the latest indexed post content.', 'rejima-seo' ); ?></p>
+		<table class="widefat striped"><thead><tr><th><?php esc_html_e( 'Content', 'rejima-seo' ); ?></th><th><?php esc_html_e( 'Type', 'rejima-seo' ); ?></th><th><?php esc_html_e( 'Inbound', 'rejima-seo' ); ?></th><th><?php esc_html_e( 'Outbound', 'rejima-seo' ); ?></th><th><?php esc_html_e( 'Cornerstone', 'rejima-seo' ); ?></th><th><?php esc_html_e( 'Last updated', 'rejima-seo' ); ?></th><th><?php esc_html_e( 'Action', 'rejima-seo' ); ?></th></tr></thead><tbody>
 		<?php foreach ( $rows as $row ) : ?>
 			<tr>
-				<td><?php echo esc_html( $row->post_title ? $row->post_title : __( '(no title)', 'open-seo-toolkit' ) ); ?><?php if ( 0 === (int) $row->inbound ) : ?> <strong><?php esc_html_e( 'Possible orphan', 'open-seo-toolkit' ); ?></strong><?php endif; ?></td>
+				<td><?php echo esc_html( $row->post_title ? $row->post_title : __( '(no title)', 'rejima-seo' ) ); ?><?php if ( 0 === (int) $row->inbound ) : ?> <strong><?php esc_html_e( 'Possible orphan', 'rejima-seo' ); ?></strong><?php endif; ?></td>
 				<td><?php echo esc_html( $row->post_type ); ?></td>
 				<td><?php echo absint( $row->inbound ); ?></td>
 				<td><?php echo absint( $row->outbound ); ?></td>
-				<td><?php echo (int) $row->cornerstone ? esc_html__( 'Yes', 'open-seo-toolkit' ) : esc_html__( 'No', 'open-seo-toolkit' ); ?></td>
+				<td><?php echo (int) $row->cornerstone ? esc_html__( 'Yes', 'rejima-seo' ) : esc_html__( 'No', 'rejima-seo' ); ?></td>
 				<td><?php echo esc_html( mysql2date( get_option( 'date_format' ), $row->post_modified_gmt, true ) ); ?></td>
-				<td><a href="<?php echo esc_url( get_edit_post_link( $row->ID ) ); ?>"><?php esc_html_e( 'Edit', 'open-seo-toolkit' ); ?></a></td>
+				<td><a href="<?php echo esc_url( get_edit_post_link( $row->ID ) ); ?>"><?php esc_html_e( 'Edit', 'rejima-seo' ); ?></a></td>
 			</tr>
 		<?php endforeach; ?>
 		</tbody></table>

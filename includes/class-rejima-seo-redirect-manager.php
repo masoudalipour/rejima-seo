@@ -2,7 +2,7 @@
 /**
  * Local path and regular-expression redirects for Rejima SEO.
  *
- * @package Open_SEO_Toolkit
+ * @package Rejima_SEO
  * @license GPL-2.0-or-later
  */
 
@@ -10,7 +10,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-final class OST_Redirect_Manager {
+final class Rejima_SEO_Redirect_Manager {
 	const DB_VERSION = 5;
 	const MAX_ENABLED_REGEX_RULES = 500;
 	const MAX_404_PATHS = 500;
@@ -117,9 +117,9 @@ final class OST_Redirect_Manager {
 
 	public static function add_menu() {
 		add_submenu_page(
-			'open-seo-toolkit',
-			__( 'Redirects', 'open-seo-toolkit' ),
-			__( 'Redirects', 'open-seo-toolkit' ),
+			'rejima-seo',
+			__( 'Redirects', 'rejima-seo' ),
+			__( 'Redirects', 'rejima-seo' ),
 			'manage_options',
 			'ost-redirects',
 			array( __CLASS__, 'render_page' )
@@ -202,21 +202,21 @@ final class OST_Redirect_Manager {
 			<div class="notice notice-warning">
 				<p><strong><?php printf(
 					/* translators: %s is the title of the published item whose URL changed. */
-					esc_html__( 'The published URL for “%s” changed.', 'open-seo-toolkit' ),
+					esc_html__( 'The published URL for “%s” changed.', 'rejima-seo' ),
 					esc_html( $item['title'] )
-				); ?></strong> <?php esc_html_e( 'Create a 301 redirect from the old path to the new path, or dismiss. This prompt expires after one day.', 'open-seo-toolkit' ); ?></p>
+				); ?></strong> <?php esc_html_e( 'Create a 301 redirect from the old path to the new path, or dismiss. This prompt expires after one day.', 'rejima-seo' ); ?></p>
 				<p><code><?php echo esc_html( $item['source_path'] ); ?></code> &rarr; <code><?php echo esc_html( $item['target_path'] ); ?></code></p>
 				<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" style="display:inline-block;margin-right:8px">
 					<input type="hidden" name="action" value="<?php echo esc_attr( self::ADD_ACTION ); ?>"><input type="hidden" name="source_path" value="<?php echo esc_attr( $item['source_path'] ); ?>"><input type="hidden" name="status_code" value="301"><input type="hidden" name="preserve_query" value="0"><input type="hidden" name="is_regex" value="0"><input type="hidden" name="pending_type" value="slug">
 					<?php wp_nonce_field( self::ADD_ACTION ); ?>
-					<label for="ost-slug-target-<?php echo esc_attr( $nonce_key ); ?>"><?php esc_html_e( 'Redirect to', 'open-seo-toolkit' ); ?></label>
+					<label for="ost-slug-target-<?php echo esc_attr( $nonce_key ); ?>"><?php esc_html_e( 'Redirect to', 'rejima-seo' ); ?></label>
 					<input id="ost-slug-target-<?php echo esc_attr( $nonce_key ); ?>" name="target_path" type="text" value="<?php echo esc_attr( $item['target_path'] ); ?>" required>
-					<button class="button button-primary" type="submit"><?php esc_html_e( 'Create 301 redirect', 'open-seo-toolkit' ); ?></button>
+					<button class="button button-primary" type="submit"><?php esc_html_e( 'Create 301 redirect', 'rejima-seo' ); ?></button>
 				</form>
 				<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" style="display:inline-block">
 					<input type="hidden" name="action" value="<?php echo esc_attr( self::DISMISS_SLUG_PENDING_ACTION ); ?>"><input type="hidden" name="source_path" value="<?php echo esc_attr( $item['source_path'] ); ?>">
 					<?php wp_nonce_field( self::DISMISS_SLUG_PENDING_ACTION . '_' . $nonce_key ); ?>
-					<button class="button button-link" type="submit"><?php esc_html_e( 'Dismiss', 'open-seo-toolkit' ); ?></button>
+					<button class="button button-link" type="submit"><?php esc_html_e( 'Dismiss', 'rejima-seo' ); ?></button>
 				</form>
 			</div>
 		<?php endforeach;
@@ -232,7 +232,7 @@ final class OST_Redirect_Manager {
 	}
 
 	public static function maybe_queue_deleted_url( $post_id, $post = null ) {
-		if ( ! current_user_can( 'manage_options' ) || ! Open_SEO_Toolkit::toolkit_owns_output() ) { return; }
+		if ( ! current_user_can( 'manage_options' ) || ! Rejima_SEO::toolkit_owns_output() ) { return; }
 		$post = $post instanceof WP_Post ? $post : get_post( $post_id );
 		$was_public = $post instanceof WP_Post && ( 'publish' === $post->post_status || ( 'trash' === $post->post_status && 'publish' === get_post_meta( $post->ID, '_wp_trash_meta_status', true ) ) );
 		if ( ! ( $post instanceof WP_Post ) || ! $was_public || ! empty( $post->post_password ) || 'attachment' === $post->post_type ) { return; }
@@ -256,26 +256,26 @@ final class OST_Redirect_Manager {
 			<div class="notice notice-warning">
 				<p><strong><?php printf(
 					/* translators: %s is the title of the public item that was moved to Trash or deleted. */
-					esc_html__( 'A public item, “%s”, was moved to Trash or deleted.', 'open-seo-toolkit' ),
+					esc_html__( 'A public item, “%s”, was moved to Trash or deleted.', 'rejima-seo' ),
 					esc_html( $item['title'] )
-				); ?></strong> <?php esc_html_e( 'Choose whether its old URL should redirect to another page or return a 410 Gone response.', 'open-seo-toolkit' ); ?></p>
+				); ?></strong> <?php esc_html_e( 'Choose whether its old URL should redirect to another page or return a 410 Gone response.', 'rejima-seo' ); ?></p>
 				<p><code><?php echo esc_html( $item['source_path'] ); ?></code></p>
 				<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" style="display:inline-block;margin-right:8px">
 					<input type="hidden" name="action" value="<?php echo esc_attr( self::ADD_ACTION ); ?>"><input type="hidden" name="source_path" value="<?php echo esc_attr( $item['source_path'] ); ?>"><input type="hidden" name="status_code" value="301"><input type="hidden" name="preserve_query" value="0"><input type="hidden" name="is_regex" value="0"><input type="hidden" name="pending_id" value="<?php echo esc_attr( (string) $item['post_id'] ); ?>">
 					<?php wp_nonce_field( self::ADD_ACTION ); ?>
-					<label for="ost-pending-target-<?php echo esc_attr( (string) $item['post_id'] ); ?>"><?php esc_html_e( 'Redirect to', 'open-seo-toolkit' ); ?></label>
+					<label for="ost-pending-target-<?php echo esc_attr( (string) $item['post_id'] ); ?>"><?php esc_html_e( 'Redirect to', 'rejima-seo' ); ?></label>
 					<input id="ost-pending-target-<?php echo esc_attr( (string) $item['post_id'] ); ?>" name="target_path" type="text" placeholder="/destination/" required>
-					<button class="button button-primary" type="submit"><?php esc_html_e( 'Create 301 redirect', 'open-seo-toolkit' ); ?></button>
+					<button class="button button-primary" type="submit"><?php esc_html_e( 'Create 301 redirect', 'rejima-seo' ); ?></button>
 				</form>
 				<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" style="display:inline-block;margin-right:8px">
 					<input type="hidden" name="action" value="<?php echo esc_attr( self::ADD_ACTION ); ?>"><input type="hidden" name="source_path" value="<?php echo esc_attr( $item['source_path'] ); ?>"><input type="hidden" name="target_path" value=""><input type="hidden" name="status_code" value="410"><input type="hidden" name="preserve_query" value="0"><input type="hidden" name="is_regex" value="0"><input type="hidden" name="pending_id" value="<?php echo esc_attr( (string) $item['post_id'] ); ?>">
 					<?php wp_nonce_field( self::ADD_ACTION ); ?>
-					<button class="button" type="submit"><?php esc_html_e( 'Return 410 Gone', 'open-seo-toolkit' ); ?></button>
+					<button class="button" type="submit"><?php esc_html_e( 'Return 410 Gone', 'rejima-seo' ); ?></button>
 				</form>
 				<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" style="display:inline-block">
 					<input type="hidden" name="action" value="<?php echo esc_attr( self::DISMISS_PENDING_ACTION ); ?>"><input type="hidden" name="post_id" value="<?php echo esc_attr( (string) $item['post_id'] ); ?>">
 					<?php wp_nonce_field( self::DISMISS_PENDING_ACTION . '_' . $item['post_id'] ); ?>
-					<button class="button button-link" type="submit"><?php esc_html_e( 'Dismiss', 'open-seo-toolkit' ); ?></button>
+					<button class="button button-link" type="submit"><?php esc_html_e( 'Dismiss', 'rejima-seo' ); ?></button>
 				</form>
 			</div>
 		<?php endforeach;
@@ -294,7 +294,7 @@ final class OST_Redirect_Manager {
 
 	public static function render_page() {
 		if ( ! current_user_can( 'manage_options' ) ) {
-			wp_die( esc_html__( 'You do not have permission to view this page.', 'open-seo-toolkit' ) );
+			wp_die( esc_html__( 'You do not have permission to view this page.', 'rejima-seo' ) );
 		}
 
 		global $wpdb;
@@ -360,185 +360,185 @@ final class OST_Redirect_Manager {
 		$not_found_rows = $wpdb->get_results( $wpdb->prepare( 'SELECT request_path, hits, first_seen, last_seen FROM %i ORDER BY last_seen DESC LIMIT 100', self::not_found_table_name() ), ARRAY_A );
 		?>
 		<div class="wrap">
-			<h1><?php esc_html_e( 'Redirects', 'open-seo-toolkit' ); ?></h1>
-			<p><?php esc_html_e( 'Create exact or regular-expression redirects for paths on this site. Targets stay on this site. Source query strings are ignored when matching. Destination query strings are dropped by default; each rule can opt to carry the incoming query parameters. Rules are stored locally and require pretty permalinks.', 'open-seo-toolkit' ); ?></p>
-			<?php if ( 'added' === $notice ) : ?><div class="notice notice-success is-dismissible"><p><?php esc_html_e( 'Redirect added.', 'open-seo-toolkit' ); ?></p></div><?php endif; ?>
-			<?php if ( 'deleted' === $notice ) : ?><div class="notice notice-success is-dismissible"><p><?php esc_html_e( 'Redirect deleted.', 'open-seo-toolkit' ); ?></p></div><?php endif; ?>
-			<?php if ( 'invalid' === $notice ) : ?><div class="notice notice-error"><p><?php esc_html_e( 'Enter valid same-site paths (or a valid anchored regex source), choose a supported status, and use a different source and target. 410 and 451 rules do not need a target.', 'open-seo-toolkit' ); ?></p></div><?php endif; ?>
-			<?php if ( 'duplicate' === $notice ) : ?><div class="notice notice-error"><p><?php esc_html_e( 'A redirect for that source path already exists. Delete the old rule before adding another.', 'open-seo-toolkit' ); ?></p></div><?php endif; ?>
-			<?php if ( 'bulk_invalid' === $notice ) : ?><div class="notice notice-error"><p><?php esc_html_e( 'Choose a bulk action and select at least one redirect rule.', 'open-seo-toolkit' ); ?></p></div><?php endif; ?>
-			<?php if ( 'loop' === $notice ) : ?><div class="notice notice-error"><p><?php esc_html_e( 'That target would create a redirect loop. Choose a different target.', 'open-seo-toolkit' ); ?></p></div><?php endif; ?>
-			<?php if ( 'limit' === $notice ) : ?><div class="notice notice-error"><p><?php esc_html_e( 'The limit of 500 enabled regular-expression rules has been reached. Disable one before adding or enabling another.', 'open-seo-toolkit' ); ?></p></div><?php endif; ?>
-			<?php if ( 'enabled' === $notice ) : ?><div class="notice notice-success is-dismissible"><p><?php esc_html_e( 'Redirect enabled.', 'open-seo-toolkit' ); ?></p></div><?php endif; ?>
-			<?php if ( 'disabled' === $notice ) : ?><div class="notice notice-success is-dismissible"><p><?php esc_html_e( 'Redirect disabled.', 'open-seo-toolkit' ); ?></p></div><?php endif; ?>
+			<h1><?php esc_html_e( 'Redirects', 'rejima-seo' ); ?></h1>
+			<p><?php esc_html_e( 'Create exact or regular-expression redirects for paths on this site. Targets stay on this site. Source query strings are ignored when matching. Destination query strings are dropped by default; each rule can opt to carry the incoming query parameters. Rules are stored locally and require pretty permalinks.', 'rejima-seo' ); ?></p>
+			<?php if ( 'added' === $notice ) : ?><div class="notice notice-success is-dismissible"><p><?php esc_html_e( 'Redirect added.', 'rejima-seo' ); ?></p></div><?php endif; ?>
+			<?php if ( 'deleted' === $notice ) : ?><div class="notice notice-success is-dismissible"><p><?php esc_html_e( 'Redirect deleted.', 'rejima-seo' ); ?></p></div><?php endif; ?>
+			<?php if ( 'invalid' === $notice ) : ?><div class="notice notice-error"><p><?php esc_html_e( 'Enter valid same-site paths (or a valid anchored regex source), choose a supported status, and use a different source and target. 410 and 451 rules do not need a target.', 'rejima-seo' ); ?></p></div><?php endif; ?>
+			<?php if ( 'duplicate' === $notice ) : ?><div class="notice notice-error"><p><?php esc_html_e( 'A redirect for that source path already exists. Delete the old rule before adding another.', 'rejima-seo' ); ?></p></div><?php endif; ?>
+			<?php if ( 'bulk_invalid' === $notice ) : ?><div class="notice notice-error"><p><?php esc_html_e( 'Choose a bulk action and select at least one redirect rule.', 'rejima-seo' ); ?></p></div><?php endif; ?>
+			<?php if ( 'loop' === $notice ) : ?><div class="notice notice-error"><p><?php esc_html_e( 'That target would create a redirect loop. Choose a different target.', 'rejima-seo' ); ?></p></div><?php endif; ?>
+			<?php if ( 'limit' === $notice ) : ?><div class="notice notice-error"><p><?php esc_html_e( 'The limit of 500 enabled regular-expression rules has been reached. Disable one before adding or enabling another.', 'rejima-seo' ); ?></p></div><?php endif; ?>
+			<?php if ( 'enabled' === $notice ) : ?><div class="notice notice-success is-dismissible"><p><?php esc_html_e( 'Redirect enabled.', 'rejima-seo' ); ?></p></div><?php endif; ?>
+			<?php if ( 'disabled' === $notice ) : ?><div class="notice notice-success is-dismissible"><p><?php esc_html_e( 'Redirect disabled.', 'rejima-seo' ); ?></p></div><?php endif; ?>
 			<?php if ( 'bulk_deleted' === $notice ) : ?><div class="notice notice-success is-dismissible"><p><?php printf(
 					/* translators: %d is the number of redirect rules deleted. */
-					esc_html__( '%d redirect rules deleted.', 'open-seo-toolkit' ),
+					esc_html__( '%d redirect rules deleted.', 'rejima-seo' ),
 					esc_html( (string) ( isset( $_GET['ost_redirect_updated'] ) ? absint( wp_unslash( $_GET['ost_redirect_updated'] ) ) : 0 ) )
 				); ?></p></div><?php endif; ?>
 			<?php if ( 'bulk_enabled' === $notice ) : ?><div class="notice notice-info is-dismissible"><p><?php printf(
 					/* translators: %1$d is the count enabled; %2$d is the count skipped by limits or loop protection. */
-					esc_html__( '%1$d redirect rules enabled. %2$d were skipped because of redirect limits or loop protection.', 'open-seo-toolkit' ),
+					esc_html__( '%1$d redirect rules enabled. %2$d were skipped because of redirect limits or loop protection.', 'rejima-seo' ),
 					esc_html( (string) ( isset( $_GET['ost_redirect_updated'] ) ? absint( wp_unslash( $_GET['ost_redirect_updated'] ) ) : 0 ) ),
 					esc_html( (string) ( isset( $_GET['ost_redirect_skipped'] ) ? absint( wp_unslash( $_GET['ost_redirect_skipped'] ) ) : 0 ) )
 				); ?></p></div><?php endif; ?>
 			<?php if ( 'bulk_disabled' === $notice ) : ?><div class="notice notice-success is-dismissible"><p><?php printf(
 					/* translators: %d is the number of redirect rules disabled. */
-					esc_html__( '%d redirect rules disabled.', 'open-seo-toolkit' ),
+					esc_html__( '%d redirect rules disabled.', 'rejima-seo' ),
 					esc_html( (string) ( isset( $_GET['ost_redirect_updated'] ) ? absint( wp_unslash( $_GET['ost_redirect_updated'] ) ) : 0 ) )
 				); ?></p></div><?php endif; ?>
 			<?php if ( 'imported' === $notice && is_array( $report ) ) : ?><div class="notice notice-info"><p><?php printf(
 					/* translators: %1$d is the count added; %2$d is the count skipped as duplicates; %3$d is the count rejected as invalid. */
-					esc_html__( 'Import finished: %1$d added, %2$d skipped, %3$d invalid.', 'open-seo-toolkit' ),
+					esc_html__( 'Import finished: %1$d added, %2$d skipped, %3$d invalid.', 'rejima-seo' ),
 					esc_html( (string) absint( $report['added'] ) ),
 					esc_html( (string) absint( $report['skipped'] ) ),
 					esc_html( (string) absint( $report['invalid'] ) )
 				); ?></p></div><?php endif; ?>
-			<?php if ( 'import_error' === $notice ) : ?><div class="notice notice-error"><p><?php esc_html_e( 'The CSV file could not be read. Use the Rejima SEO redirect CSV format and try again.', 'open-seo-toolkit' ); ?></p></div><?php endif; ?>
+			<?php if ( 'import_error' === $notice ) : ?><div class="notice notice-error"><p><?php esc_html_e( 'The CSV file could not be read. Use the Rejima SEO redirect CSV format and try again.', 'rejima-seo' ); ?></p></div><?php endif; ?>
 			<?php if ( 'yoast_imported' === $notice && is_array( $yoast_report ) ) : ?><div class="notice notice-info"><p><?php printf(
 					/* translators: %1$d is the count added as disabled rules; %2$d is the duplicate count; %3$d is the invalid rule count. */
-					esc_html__( 'Yoast redirect import finished: %1$d added as disabled rules for review, %2$d duplicates skipped, %3$d invalid rules skipped.', 'open-seo-toolkit' ),
+					esc_html__( 'Yoast redirect import finished: %1$d added as disabled rules for review, %2$d duplicates skipped, %3$d invalid rules skipped.', 'rejima-seo' ),
 					esc_html( (string) absint( $yoast_report['added'] ) ),
 					esc_html( (string) absint( $yoast_report['skipped'] ) ),
 					esc_html( (string) absint( $yoast_report['invalid'] ) )
 				); ?></p></div><?php endif; ?>
-			<?php if ( 'yoast_empty' === $notice ) : ?><div class="notice notice-warning"><p><?php esc_html_e( 'No supported Yoast redirect data was found in the local options.', 'open-seo-toolkit' ); ?></p></div><?php endif; ?>
-			<?php if ( '404_settings_saved' === $notice ) : ?><div class="notice notice-success is-dismissible"><p><?php esc_html_e( '404 logging settings saved.', 'open-seo-toolkit' ); ?></p></div><?php endif; ?>
-			<?php if ( '404_log_cleared' === $notice ) : ?><div class="notice notice-success is-dismissible"><p><?php esc_html_e( 'The 404 log was cleared.', 'open-seo-toolkit' ); ?></p></div><?php endif; ?>
-			<?php if ( 'slug_prompt_saved' === $notice ) : ?><div class="notice notice-success is-dismissible"><p><?php esc_html_e( 'Published URL change behavior saved.', 'open-seo-toolkit' ); ?></p></div><?php endif; ?>
-			<?php if ( 'pending_dismissed' === $notice ) : ?><div class="notice notice-success is-dismissible"><p><?php esc_html_e( 'The redirect prompt was dismissed.', 'open-seo-toolkit' ); ?></p></div><?php endif; ?>
+			<?php if ( 'yoast_empty' === $notice ) : ?><div class="notice notice-warning"><p><?php esc_html_e( 'No supported Yoast redirect data was found in the local options.', 'rejima-seo' ); ?></p></div><?php endif; ?>
+			<?php if ( '404_settings_saved' === $notice ) : ?><div class="notice notice-success is-dismissible"><p><?php esc_html_e( '404 logging settings saved.', 'rejima-seo' ); ?></p></div><?php endif; ?>
+			<?php if ( '404_log_cleared' === $notice ) : ?><div class="notice notice-success is-dismissible"><p><?php esc_html_e( 'The 404 log was cleared.', 'rejima-seo' ); ?></p></div><?php endif; ?>
+			<?php if ( 'slug_prompt_saved' === $notice ) : ?><div class="notice notice-success is-dismissible"><p><?php esc_html_e( 'Published URL change behavior saved.', 'rejima-seo' ); ?></p></div><?php endif; ?>
+			<?php if ( 'pending_dismissed' === $notice ) : ?><div class="notice notice-success is-dismissible"><p><?php esc_html_e( 'The redirect prompt was dismissed.', 'rejima-seo' ); ?></p></div><?php endif; ?>
 
-			<h2><?php esc_html_e( 'Published URL changes', 'open-seo-toolkit' ); ?></h2>
-			<p><?php esc_html_e( 'By default, the plugin creates a 301 redirect automatically when a published post URL changes. Enable this option to ask an administrator to confirm or edit the redirect instead. Unresolved prompts expire after one day.', 'open-seo-toolkit' ); ?></p>
+			<h2><?php esc_html_e( 'Published URL changes', 'rejima-seo' ); ?></h2>
+			<p><?php esc_html_e( 'By default, the plugin creates a 301 redirect automatically when a published post URL changes. Enable this option to ask an administrator to confirm or edit the redirect instead. Unresolved prompts expire after one day.', 'rejima-seo' ); ?></p>
 			<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
 				<input type="hidden" name="action" value="<?php echo esc_attr( self::SAVE_SLUG_PROMPT_ACTION ); ?>">
 				<?php wp_nonce_field( self::SAVE_SLUG_PROMPT_ACTION ); ?>
 				<input type="hidden" name="enabled" value="0">
-				<label><input type="checkbox" name="enabled" value="1" <?php checked( $slug_prompt_enabled ); ?>> <?php esc_html_e( 'Ask before creating a redirect when a published URL changes', 'open-seo-toolkit' ); ?></label>
-				<?php submit_button( __( 'Save URL change setting', 'open-seo-toolkit' ), 'secondary', 'submit', false ); ?>
+				<label><input type="checkbox" name="enabled" value="1" <?php checked( $slug_prompt_enabled ); ?>> <?php esc_html_e( 'Ask before creating a redirect when a published URL changes', 'rejima-seo' ); ?></label>
+				<?php submit_button( __( 'Save URL change setting', 'rejima-seo' ), 'secondary', 'submit', false ); ?>
 			</form>
 
-			<h2><?php esc_html_e( '404 log', 'open-seo-toolkit' ); ?></h2>
-			<p><?php esc_html_e( 'Logging is off by default. When enabled, the plugin stores up to 500 distinct request paths that returned a 404 and expires each path after 30 days without another hit. It does not store query strings, IP addresses, user agents, or referrers. A request path can still contain personal information, so disclose this feature in your privacy policy when you enable it.', 'open-seo-toolkit' ); ?></p>
+			<h2><?php esc_html_e( '404 log', 'rejima-seo' ); ?></h2>
+			<p><?php esc_html_e( 'Logging is off by default. When enabled, the plugin stores up to 500 distinct request paths that returned a 404 and expires each path after 30 days without another hit. It does not store query strings, IP addresses, user agents, or referrers. A request path can still contain personal information, so disclose this feature in your privacy policy when you enable it.', 'rejima-seo' ); ?></p>
 			<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
 				<input type="hidden" name="action" value="<?php echo esc_attr( self::SAVE_404_SETTINGS_ACTION ); ?>">
 				<?php wp_nonce_field( self::SAVE_404_SETTINGS_ACTION ); ?>
 				<input type="hidden" name="enabled" value="0">
-				<label><input type="checkbox" name="enabled" value="1" <?php checked( $logging_enabled ); ?>> <?php esc_html_e( 'Enable local 404 path logging', 'open-seo-toolkit' ); ?></label>
-				<?php submit_button( __( 'Save logging setting', 'open-seo-toolkit' ), 'secondary', 'submit', false ); ?>
+				<label><input type="checkbox" name="enabled" value="1" <?php checked( $logging_enabled ); ?>> <?php esc_html_e( 'Enable local 404 path logging', 'rejima-seo' ); ?></label>
+				<?php submit_button( __( 'Save logging setting', 'rejima-seo' ), 'secondary', 'submit', false ); ?>
 			</form>
 			<?php if ( ! $logging_enabled ) : ?>
-				<p class="description"><?php esc_html_e( 'Logging is currently disabled. Previously recorded paths remain available here until they expire or you clear them.', 'open-seo-toolkit' ); ?></p>
+				<p class="description"><?php esc_html_e( 'Logging is currently disabled. Previously recorded paths remain available here until they expire or you clear them.', 'rejima-seo' ); ?></p>
 			<?php endif; ?>
 			<?php if ( ! empty( $not_found_rows ) ) : ?>
 				<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
 					<input type="hidden" name="action" value="<?php echo esc_attr( self::CLEAR_404_LOG_ACTION ); ?>">
 					<?php wp_nonce_field( self::CLEAR_404_LOG_ACTION ); ?>
-					<?php submit_button( __( 'Clear 404 log', 'open-seo-toolkit' ), 'delete', 'submit', false ); ?>
+					<?php submit_button( __( 'Clear 404 log', 'rejima-seo' ), 'delete', 'submit', false ); ?>
 				</form>
-					<table class="widefat striped"><thead><tr><th><?php esc_html_e( 'Request path', 'open-seo-toolkit' ); ?></th><th><?php esc_html_e( 'Hits', 'open-seo-toolkit' ); ?></th><th><?php esc_html_e( 'First seen (UTC)', 'open-seo-toolkit' ); ?></th><th><?php esc_html_e( 'Last seen (UTC)', 'open-seo-toolkit' ); ?></th><th><?php esc_html_e( 'Create redirect', 'open-seo-toolkit' ); ?></th></tr></thead><tbody>
+					<table class="widefat striped"><thead><tr><th><?php esc_html_e( 'Request path', 'rejima-seo' ); ?></th><th><?php esc_html_e( 'Hits', 'rejima-seo' ); ?></th><th><?php esc_html_e( 'First seen (UTC)', 'rejima-seo' ); ?></th><th><?php esc_html_e( 'Last seen (UTC)', 'rejima-seo' ); ?></th><th><?php esc_html_e( 'Create redirect', 'rejima-seo' ); ?></th></tr></thead><tbody>
 					<?php foreach ( $not_found_rows as $row ) : ?>
-						<tr><td><code><?php echo esc_html( $row['request_path'] ); ?></code></td><td><?php echo esc_html( number_format_i18n( (int) $row['hits'] ) ); ?></td><td><?php echo esc_html( $row['first_seen'] ); ?></td><td><?php echo esc_html( $row['last_seen'] ); ?></td><td><form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>"><input type="hidden" name="action" value="<?php echo esc_attr( self::ADD_ACTION ); ?>"><input type="hidden" name="source_path" value="<?php echo esc_attr( $row['request_path'] ); ?>"><input type="hidden" name="status_code" value="301"><input type="hidden" name="preserve_query" value="0"><input type="hidden" name="is_regex" value="0"><?php wp_nonce_field( self::ADD_ACTION ); ?><label class="screen-reader-text" for="ost-404-target-<?php echo esc_attr( substr( hash( 'sha256', $row['request_path'] ), 0, 12 ) ); ?>"><?php esc_html_e( 'Destination path', 'open-seo-toolkit' ); ?></label><input id="ost-404-target-<?php echo esc_attr( substr( hash( 'sha256', $row['request_path'] ), 0, 12 ) ); ?>" name="target_path" type="text" placeholder="/destination/" required><button class="button button-secondary" type="submit"><?php esc_html_e( 'Add 301', 'open-seo-toolkit' ); ?></button></form></td></tr>
+						<tr><td><code><?php echo esc_html( $row['request_path'] ); ?></code></td><td><?php echo esc_html( number_format_i18n( (int) $row['hits'] ) ); ?></td><td><?php echo esc_html( $row['first_seen'] ); ?></td><td><?php echo esc_html( $row['last_seen'] ); ?></td><td><form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>"><input type="hidden" name="action" value="<?php echo esc_attr( self::ADD_ACTION ); ?>"><input type="hidden" name="source_path" value="<?php echo esc_attr( $row['request_path'] ); ?>"><input type="hidden" name="status_code" value="301"><input type="hidden" name="preserve_query" value="0"><input type="hidden" name="is_regex" value="0"><?php wp_nonce_field( self::ADD_ACTION ); ?><label class="screen-reader-text" for="ost-404-target-<?php echo esc_attr( substr( hash( 'sha256', $row['request_path'] ), 0, 12 ) ); ?>"><?php esc_html_e( 'Destination path', 'rejima-seo' ); ?></label><input id="ost-404-target-<?php echo esc_attr( substr( hash( 'sha256', $row['request_path'] ), 0, 12 ) ); ?>" name="target_path" type="text" placeholder="/destination/" required><button class="button button-secondary" type="submit"><?php esc_html_e( 'Add 301', 'rejima-seo' ); ?></button></form></td></tr>
 					<?php endforeach; ?>
 					</tbody></table>
 					<p class="description"><?php printf(
 					/* translators: %d is the number of recently seen 404 paths displayed. */
-					esc_html__( 'Showing the %d most recently seen paths. Entries expire after 30 days without another hit, and the log retains at most 500 distinct paths.', 'open-seo-toolkit' ),
+					esc_html__( 'Showing the %d most recently seen paths. Entries expire after 30 days without another hit, and the log retains at most 500 distinct paths.', 'rejima-seo' ),
 					esc_html( (string) count( $not_found_rows ) )
 				); ?></p>
 			<?php else : ?>
-				<p><?php esc_html_e( 'No 404 paths have been recorded.', 'open-seo-toolkit' ); ?></p>
+				<p><?php esc_html_e( 'No 404 paths have been recorded.', 'rejima-seo' ); ?></p>
 			<?php endif; ?>
 
-			<h2><?php esc_html_e( 'Add a redirect', 'open-seo-toolkit' ); ?></h2>
+			<h2><?php esc_html_e( 'Add a redirect', 'rejima-seo' ); ?></h2>
 			<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
 				<input type="hidden" name="action" value="<?php echo esc_attr( self::ADD_ACTION ); ?>">
 				<?php wp_nonce_field( self::ADD_ACTION ); ?>
 				<table class="form-table" role="presentation">
-					<tr><th scope="row"><label for="ost-redirect-source"><?php esc_html_e( 'Source path', 'open-seo-toolkit' ); ?></label></th><td><input class="regular-text" id="ost-redirect-source" name="source_path" type="text" placeholder="/old-page/" required><p class="description"><?php esc_html_e( 'Use a path on this site, such as /old-page/. Do not include a query string.', 'open-seo-toolkit' ); ?></p></td></tr>
-				<tr><th scope="row"><?php esc_html_e( 'Match type', 'open-seo-toolkit' ); ?></th><td><input type="hidden" name="is_regex" value="0"><label><input type="checkbox" name="is_regex" value="1"> <?php esc_html_e( 'Treat the source as a regular expression', 'open-seo-toolkit' ); ?></label><p class="description"><?php esc_html_e( 'Regex sources must begin with ^ and end with $. Use $1, $2, and so on in the target to reuse capture groups. Keep expressions specific; evaluation has match and depth limits. Up to 500 enabled regex rules are allowed.', 'open-seo-toolkit' ); ?></p></td></tr>
-					<tr><th scope="row"><label for="ost-redirect-target"><?php esc_html_e( 'Target path', 'open-seo-toolkit' ); ?></label></th><td><input class="regular-text" id="ost-redirect-target" name="target_path" type="text" placeholder="/new-page/"><p class="description"><?php esc_html_e( 'Required for 301, 302, 307, and 308. Leave blank for 410 or 451.', 'open-seo-toolkit' ); ?></p></td></tr>
-				<tr><th scope="row"><label for="ost-redirect-status"><?php esc_html_e( 'Response', 'open-seo-toolkit' ); ?></label></th><td><select id="ost-redirect-status" name="status_code"><option value="301">301 — <?php esc_html_e( 'Permanent', 'open-seo-toolkit' ); ?></option><option value="302">302 — <?php esc_html_e( 'Temporary', 'open-seo-toolkit' ); ?></option><option value="307">307 — <?php esc_html_e( 'Temporary, preserve method', 'open-seo-toolkit' ); ?></option><option value="308">308 — <?php esc_html_e( 'Permanent, preserve method', 'open-seo-toolkit' ); ?></option><option value="410">410 — <?php esc_html_e( 'Gone', 'open-seo-toolkit' ); ?></option><option value="451">451 — <?php esc_html_e( 'Unavailable for legal reasons', 'open-seo-toolkit' ); ?></option></select></td></tr>
-				<tr><th scope="row"><?php esc_html_e( 'Query parameters', 'open-seo-toolkit' ); ?></th><td><input type="hidden" name="preserve_query" value="0"><label><input type="checkbox" name="preserve_query" value="1"> <?php esc_html_e( 'Carry incoming query parameters to the destination URL', 'open-seo-toolkit' ); ?></label><p class="description"><?php esc_html_e( 'Off by default. This applies only to redirect responses, not 410 or 451 rules.', 'open-seo-toolkit' ); ?></p></td></tr>
+					<tr><th scope="row"><label for="ost-redirect-source"><?php esc_html_e( 'Source path', 'rejima-seo' ); ?></label></th><td><input class="regular-text" id="ost-redirect-source" name="source_path" type="text" placeholder="/old-page/" required><p class="description"><?php esc_html_e( 'Use a path on this site, such as /old-page/. Do not include a query string.', 'rejima-seo' ); ?></p></td></tr>
+				<tr><th scope="row"><?php esc_html_e( 'Match type', 'rejima-seo' ); ?></th><td><input type="hidden" name="is_regex" value="0"><label><input type="checkbox" name="is_regex" value="1"> <?php esc_html_e( 'Treat the source as a regular expression', 'rejima-seo' ); ?></label><p class="description"><?php esc_html_e( 'Regex sources must begin with ^ and end with $. Use $1, $2, and so on in the target to reuse capture groups. Keep expressions specific; evaluation has match and depth limits. Up to 500 enabled regex rules are allowed.', 'rejima-seo' ); ?></p></td></tr>
+					<tr><th scope="row"><label for="ost-redirect-target"><?php esc_html_e( 'Target path', 'rejima-seo' ); ?></label></th><td><input class="regular-text" id="ost-redirect-target" name="target_path" type="text" placeholder="/new-page/"><p class="description"><?php esc_html_e( 'Required for 301, 302, 307, and 308. Leave blank for 410 or 451.', 'rejima-seo' ); ?></p></td></tr>
+				<tr><th scope="row"><label for="ost-redirect-status"><?php esc_html_e( 'Response', 'rejima-seo' ); ?></label></th><td><select id="ost-redirect-status" name="status_code"><option value="301">301 — <?php esc_html_e( 'Permanent', 'rejima-seo' ); ?></option><option value="302">302 — <?php esc_html_e( 'Temporary', 'rejima-seo' ); ?></option><option value="307">307 — <?php esc_html_e( 'Temporary, preserve method', 'rejima-seo' ); ?></option><option value="308">308 — <?php esc_html_e( 'Permanent, preserve method', 'rejima-seo' ); ?></option><option value="410">410 — <?php esc_html_e( 'Gone', 'rejima-seo' ); ?></option><option value="451">451 — <?php esc_html_e( 'Unavailable for legal reasons', 'rejima-seo' ); ?></option></select></td></tr>
+				<tr><th scope="row"><?php esc_html_e( 'Query parameters', 'rejima-seo' ); ?></th><td><input type="hidden" name="preserve_query" value="0"><label><input type="checkbox" name="preserve_query" value="1"> <?php esc_html_e( 'Carry incoming query parameters to the destination URL', 'rejima-seo' ); ?></label><p class="description"><?php esc_html_e( 'Off by default. This applies only to redirect responses, not 410 or 451 rules.', 'rejima-seo' ); ?></p></td></tr>
 				</table>
-				<?php submit_button( __( 'Add redirect', 'open-seo-toolkit' ) ); ?>
+				<?php submit_button( __( 'Add redirect', 'rejima-seo' ) ); ?>
 			</form>
 
-			<h2><?php esc_html_e( 'Current rules', 'open-seo-toolkit' ); ?></h2>
+			<h2><?php esc_html_e( 'Current rules', 'rejima-seo' ); ?></h2>
 			<form method="get" action="<?php echo esc_url( admin_url( 'admin.php' ) ); ?>" class="search-form">
 				<input type="hidden" name="page" value="ost-redirects">
-				<label class="screen-reader-text" for="ost-redirect-search"><?php esc_html_e( 'Search redirect paths', 'open-seo-toolkit' ); ?></label>
-				<input type="search" id="ost-redirect-search" name="redirect_search" value="<?php echo esc_attr( $search ); ?>" placeholder="<?php esc_attr_e( 'Search paths', 'open-seo-toolkit' ); ?>">
-				<label class="screen-reader-text" for="ost-redirect-status-filter"><?php esc_html_e( 'Filter by response', 'open-seo-toolkit' ); ?></label>
-				<select id="ost-redirect-status-filter" name="redirect_status"><option value="0"><?php esc_html_e( 'All responses', 'open-seo-toolkit' ); ?></option><?php foreach ( $valid_statuses as $filter_status ) : ?><option value="<?php echo esc_attr( (string) $filter_status ); ?>" <?php selected( $status_filter, $filter_status ); ?>><?php echo esc_html( (string) $filter_status ); ?></option><?php endforeach; ?></select>
-				<?php submit_button( __( 'Filter', 'open-seo-toolkit' ), 'secondary', 'submit', false ); ?>
+				<label class="screen-reader-text" for="ost-redirect-search"><?php esc_html_e( 'Search redirect paths', 'rejima-seo' ); ?></label>
+				<input type="search" id="ost-redirect-search" name="redirect_search" value="<?php echo esc_attr( $search ); ?>" placeholder="<?php esc_attr_e( 'Search paths', 'rejima-seo' ); ?>">
+				<label class="screen-reader-text" for="ost-redirect-status-filter"><?php esc_html_e( 'Filter by response', 'rejima-seo' ); ?></label>
+				<select id="ost-redirect-status-filter" name="redirect_status"><option value="0"><?php esc_html_e( 'All responses', 'rejima-seo' ); ?></option><?php foreach ( $valid_statuses as $filter_status ) : ?><option value="<?php echo esc_attr( (string) $filter_status ); ?>" <?php selected( $status_filter, $filter_status ); ?>><?php echo esc_html( (string) $filter_status ); ?></option><?php endforeach; ?></select>
+				<?php submit_button( __( 'Filter', 'rejima-seo' ), 'secondary', 'submit', false ); ?>
 			</form>
 			<?php if ( empty( $redirects ) ) : ?>
-				<p><?php esc_html_e( 'No redirect rules yet.', 'open-seo-toolkit' ); ?></p>
+				<p><?php esc_html_e( 'No redirect rules yet.', 'rejima-seo' ); ?></p>
 			<?php else : ?>
 				<form id="ost-bulk-redirects" method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
 					<input type="hidden" name="action" value="<?php echo esc_attr( self::BULK_ACTION ); ?>">
 					<?php wp_nonce_field( self::BULK_ACTION ); ?>
-					<label for="ost-redirect-bulk-action"><?php esc_html_e( 'With selected rules', 'open-seo-toolkit' ); ?></label>
-					<select id="ost-redirect-bulk-action" name="bulk_action"><option value=""><?php esc_html_e( 'Choose an action', 'open-seo-toolkit' ); ?></option><option value="enable"><?php esc_html_e( 'Enable', 'open-seo-toolkit' ); ?></option><option value="disable"><?php esc_html_e( 'Disable', 'open-seo-toolkit' ); ?></option><option value="delete"><?php esc_html_e( 'Delete', 'open-seo-toolkit' ); ?></option></select>
-					<?php submit_button( __( 'Apply', 'open-seo-toolkit' ), 'secondary', 'submit', false ); ?>
+					<label for="ost-redirect-bulk-action"><?php esc_html_e( 'With selected rules', 'rejima-seo' ); ?></label>
+					<select id="ost-redirect-bulk-action" name="bulk_action"><option value=""><?php esc_html_e( 'Choose an action', 'rejima-seo' ); ?></option><option value="enable"><?php esc_html_e( 'Enable', 'rejima-seo' ); ?></option><option value="disable"><?php esc_html_e( 'Disable', 'rejima-seo' ); ?></option><option value="delete"><?php esc_html_e( 'Delete', 'rejima-seo' ); ?></option></select>
+					<?php submit_button( __( 'Apply', 'rejima-seo' ), 'secondary', 'submit', false ); ?>
 				</form>
 				<table class="widefat striped">
-					<thead><tr><th><?php esc_html_e( 'Select', 'open-seo-toolkit' ); ?></th><th><?php esc_html_e( 'Source', 'open-seo-toolkit' ); ?></th><th><?php esc_html_e( 'Target', 'open-seo-toolkit' ); ?></th><th><?php esc_html_e( 'Response', 'open-seo-toolkit' ); ?></th><th><?php esc_html_e( 'Rule type', 'open-seo-toolkit' ); ?></th><th><?php esc_html_e( 'Query parameters', 'open-seo-toolkit' ); ?></th><th><?php esc_html_e( 'Hits', 'open-seo-toolkit' ); ?></th><th><?php esc_html_e( 'Last hit (UTC)', 'open-seo-toolkit' ); ?></th><th><?php esc_html_e( 'Action', 'open-seo-toolkit' ); ?></th></tr></thead>
+					<thead><tr><th><?php esc_html_e( 'Select', 'rejima-seo' ); ?></th><th><?php esc_html_e( 'Source', 'rejima-seo' ); ?></th><th><?php esc_html_e( 'Target', 'rejima-seo' ); ?></th><th><?php esc_html_e( 'Response', 'rejima-seo' ); ?></th><th><?php esc_html_e( 'Rule type', 'rejima-seo' ); ?></th><th><?php esc_html_e( 'Query parameters', 'rejima-seo' ); ?></th><th><?php esc_html_e( 'Hits', 'rejima-seo' ); ?></th><th><?php esc_html_e( 'Last hit (UTC)', 'rejima-seo' ); ?></th><th><?php esc_html_e( 'Action', 'rejima-seo' ); ?></th></tr></thead>
 					<tbody>
 					<?php foreach ( $redirects as $redirect ) : ?>
 						<tr>
 							<td><input type="checkbox" form="ost-bulk-redirects" name="redirect_ids[]" value="<?php echo esc_attr( (string) $redirect['id'] ); ?>" aria-label="<?php echo esc_attr(
 								sprintf(
 									/* translators: %s is the redirect source path. */
-									__( 'Select redirect from %s', 'open-seo-toolkit' ),
+									__( 'Select redirect from %s', 'rejima-seo' ),
 									$redirect['source_path']
 								)
 							); ?>"></td>
 							<td><code><?php echo esc_html( $redirect['source_path'] ); ?></code></td>
 							<td><?php echo '' === $redirect['target_path'] ? '&mdash;' : '<code>' . esc_html( $redirect['target_path'] ) . '</code>'; // Escaped path; em dash is static. ?></td>
-							<td><?php echo esc_html( (string) $redirect['status_code'] ); ?><?php if ( ! $redirect['enabled'] ) : ?> <span class="description"><?php esc_html_e( '(disabled)', 'open-seo-toolkit' ); ?></span><?php endif; ?></td>
-							<td><?php echo ! empty( $redirect['is_regex'] ) ? esc_html__( 'Regular expression', 'open-seo-toolkit' ) : ( $redirect['auto_created'] ? esc_html__( 'Automatic', 'open-seo-toolkit' ) : esc_html__( 'Exact match', 'open-seo-toolkit' ) ); ?></td>
-							<td><?php echo ! empty( $redirect['preserve_query'] ) ? esc_html__( 'Preserve', 'open-seo-toolkit' ) : esc_html__( 'Drop', 'open-seo-toolkit' ); ?></td>
+							<td><?php echo esc_html( (string) $redirect['status_code'] ); ?><?php if ( ! $redirect['enabled'] ) : ?> <span class="description"><?php esc_html_e( '(disabled)', 'rejima-seo' ); ?></span><?php endif; ?></td>
+							<td><?php echo ! empty( $redirect['is_regex'] ) ? esc_html__( 'Regular expression', 'rejima-seo' ) : ( $redirect['auto_created'] ? esc_html__( 'Automatic', 'rejima-seo' ) : esc_html__( 'Exact match', 'rejima-seo' ) ); ?></td>
+							<td><?php echo ! empty( $redirect['preserve_query'] ) ? esc_html__( 'Preserve', 'rejima-seo' ) : esc_html__( 'Drop', 'rejima-seo' ); ?></td>
 							<td><?php echo esc_html( number_format_i18n( (int) $redirect['hits'] ) ); ?></td>
 							<td><?php echo $redirect['last_hit'] ? esc_html( $redirect['last_hit'] ) : '&mdash;'; // Timestamp escaped; em dash is static. ?></td>
-							<td><form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>"><input type="hidden" name="action" value="<?php echo esc_attr( self::TOGGLE_ACTION ); ?>"><input type="hidden" name="redirect_id" value="<?php echo esc_attr( (string) $redirect['id'] ); ?>"><?php wp_nonce_field( self::TOGGLE_ACTION . '_' . (int) $redirect['id'] ); ?><button class="button button-secondary" type="submit"><?php echo $redirect['enabled'] ? esc_html__( 'Disable', 'open-seo-toolkit' ) : esc_html__( 'Enable', 'open-seo-toolkit' ); ?></button></form><form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>"><input type="hidden" name="action" value="<?php echo esc_attr( self::DELETE_ACTION ); ?>"><input type="hidden" name="redirect_id" value="<?php echo esc_attr( (string) $redirect['id'] ); ?>"><?php wp_nonce_field( self::DELETE_ACTION . '_' . (int) $redirect['id'] ); ?><button class="button button-link-delete" type="submit"><?php esc_html_e( 'Delete', 'open-seo-toolkit' ); ?></button></form></td>
+							<td><form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>"><input type="hidden" name="action" value="<?php echo esc_attr( self::TOGGLE_ACTION ); ?>"><input type="hidden" name="redirect_id" value="<?php echo esc_attr( (string) $redirect['id'] ); ?>"><?php wp_nonce_field( self::TOGGLE_ACTION . '_' . (int) $redirect['id'] ); ?><button class="button button-secondary" type="submit"><?php echo $redirect['enabled'] ? esc_html__( 'Disable', 'rejima-seo' ) : esc_html__( 'Enable', 'rejima-seo' ); ?></button></form><form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>"><input type="hidden" name="action" value="<?php echo esc_attr( self::DELETE_ACTION ); ?>"><input type="hidden" name="redirect_id" value="<?php echo esc_attr( (string) $redirect['id'] ); ?>"><?php wp_nonce_field( self::DELETE_ACTION . '_' . (int) $redirect['id'] ); ?><button class="button button-link-delete" type="submit"><?php esc_html_e( 'Delete', 'rejima-seo' ); ?></button></form></td>
 						</tr>
 					<?php endforeach; ?>
 					</tbody>
 				</table>
 				<p class="description"><?php printf(
 					/* translators: %1$d is the number of rules shown; %2$d is the total number of matching rules. */
-					esc_html__( 'Showing %1$d of %2$d rules. Redirects are checked on front-end requests only.', 'open-seo-toolkit' ),
+					esc_html__( 'Showing %1$d of %2$d rules. Redirects are checked on front-end requests only.', 'rejima-seo' ),
 					esc_html( (string) count( $redirects ) ),
 					esc_html( (string) absint( $total ) )
 				); ?></p>
-				<?php if ( $total_pages > 1 ) : ?><p class="tablenav-pages"><?php if ( $current_page > 1 ) : ?><a class="button" href="<?php echo esc_url( add_query_arg( array( 'page' => 'ost-redirects', 'redirect_search' => $search, 'redirect_status' => $status_filter, 'redirect_page' => $current_page - 1 ), admin_url( 'admin.php' ) ) ); ?>"><?php esc_html_e( 'Previous', 'open-seo-toolkit' ); ?></a><?php endif; ?> <span><?php printf(
+				<?php if ( $total_pages > 1 ) : ?><p class="tablenav-pages"><?php if ( $current_page > 1 ) : ?><a class="button" href="<?php echo esc_url( add_query_arg( array( 'page' => 'ost-redirects', 'redirect_search' => $search, 'redirect_status' => $status_filter, 'redirect_page' => $current_page - 1 ), admin_url( 'admin.php' ) ) ); ?>"><?php esc_html_e( 'Previous', 'rejima-seo' ); ?></a><?php endif; ?> <span><?php printf(
 							/* translators: %1$d is the current results page; %2$d is the total number of results pages. */
-							esc_html__( 'Page %1$d of %2$d', 'open-seo-toolkit' ),
+							esc_html__( 'Page %1$d of %2$d', 'rejima-seo' ),
 							esc_html( (string) absint( $current_page ) ),
 							esc_html( (string) absint( $total_pages ) )
-						); ?></span> <?php if ( $current_page < $total_pages ) : ?><a class="button" href="<?php echo esc_url( add_query_arg( array( 'page' => 'ost-redirects', 'redirect_search' => $search, 'redirect_status' => $status_filter, 'redirect_page' => $current_page + 1 ), admin_url( 'admin.php' ) ) ); ?>"><?php esc_html_e( 'Next', 'open-seo-toolkit' ); ?></a><?php endif; ?></p><?php endif; ?>
+						); ?></span> <?php if ( $current_page < $total_pages ) : ?><a class="button" href="<?php echo esc_url( add_query_arg( array( 'page' => 'ost-redirects', 'redirect_search' => $search, 'redirect_status' => $status_filter, 'redirect_page' => $current_page + 1 ), admin_url( 'admin.php' ) ) ); ?>"><?php esc_html_e( 'Next', 'rejima-seo' ); ?></a><?php endif; ?></p><?php endif; ?>
 			<?php endif; ?>
-			<h2><?php esc_html_e( 'Import and export', 'open-seo-toolkit' ); ?></h2>
+			<h2><?php esc_html_e( 'Import and export', 'rejima-seo' ); ?></h2>
 			<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" style="display:inline-block;margin-right:12px">
 				<input type="hidden" name="action" value="<?php echo esc_attr( self::EXPORT_ACTION ); ?>">
 				<?php wp_nonce_field( self::EXPORT_ACTION ); ?>
-				<?php submit_button( __( 'Download CSV', 'open-seo-toolkit' ), 'secondary', 'submit', false ); ?>
+				<?php submit_button( __( 'Download CSV', 'rejima-seo' ), 'secondary', 'submit', false ); ?>
 			</form>
 			<form method="post" enctype="multipart/form-data" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
 				<input type="hidden" name="action" value="<?php echo esc_attr( self::IMPORT_ACTION ); ?>">
 				<?php wp_nonce_field( self::IMPORT_ACTION ); ?>
 				<input type="file" name="redirect_csv" accept=".csv,text/csv" required>
-				<?php submit_button( __( 'Import CSV', 'open-seo-toolkit' ), 'secondary', 'submit', false ); ?>
-				<p class="description"><?php esc_html_e( 'Imports up to 1,000 rules from a CSV exported here (maximum file size 1 MB). Older CSV files without regex columns remain supported. Existing source rules are skipped; no more than 500 regex rules can be enabled.', 'open-seo-toolkit' ); ?></p>
+				<?php submit_button( __( 'Import CSV', 'rejima-seo' ), 'secondary', 'submit', false ); ?>
+				<p class="description"><?php esc_html_e( 'Imports up to 1,000 rules from a CSV exported here (maximum file size 1 MB). Older CSV files without regex columns remain supported. Existing source rules are skipped; no more than 500 regex rules can be enabled.', 'rejima-seo' ); ?></p>
 			</form>
-			<h3><?php esc_html_e( 'Import Yoast SEO Premium redirects', 'open-seo-toolkit' ); ?></h3>
-			<p><?php esc_html_e( 'Read the local Yoast redirect options and copy up to 5,000 supported same-site rules into Rejima SEO as disabled rules. Review them before enabling. The import leaves Yoast data unchanged; source query matching and unsupported rule formats are skipped.', 'open-seo-toolkit' ); ?></p>
+			<h3><?php esc_html_e( 'Import Yoast SEO Premium redirects', 'rejima-seo' ); ?></h3>
+			<p><?php esc_html_e( 'Read the local Yoast redirect options and copy up to 5,000 supported same-site rules into Rejima SEO as disabled rules. Review them before enabling. The import leaves Yoast data unchanged; source query matching and unsupported rule formats are skipped.', 'rejima-seo' ); ?></p>
 			<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
 				<input type="hidden" name="action" value="<?php echo esc_attr( self::YOAST_IMPORT_ACTION ); ?>">
 				<?php wp_nonce_field( self::YOAST_IMPORT_ACTION ); ?>
-				<?php submit_button( __( 'Import Yoast redirects as disabled', 'open-seo-toolkit' ), 'secondary', 'submit', false ); ?>
+				<?php submit_button( __( 'Import Yoast redirects as disabled', 'rejima-seo' ), 'secondary', 'submit', false ); ?>
 			</form>
 		</div>
 		<?php
@@ -584,7 +584,7 @@ final class OST_Redirect_Manager {
 		global $wpdb;
 		nocache_headers();
 		header( 'Content-Type: text/csv; charset=utf-8' );
-		header( 'Content-Disposition: attachment; filename="open-seo-redirects.csv"' );
+		header( 'Content-Disposition: attachment; filename="rejima-seo-redirects.csv"' );
 		// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fopen -- php://output is the CSV download response stream.
 		$output = fopen( 'php://output', 'w' );
 		fputcsv( $output, array( 'source_path', 'target_path', 'status_code', 'enabled', 'preserve_query', 'is_regex' ) );
@@ -787,8 +787,8 @@ final class OST_Redirect_Manager {
 
 	public static function add_privacy_policy_content() {
 		if ( ! function_exists( 'wp_add_privacy_policy_content' ) || ! get_option( 'ost_404_logging_enabled', 0 ) ) { return; }
-		$content = '<p>' . esc_html__( 'Rejima SEO can optionally log paths that return a 404 response. When enabled, it stores up to 500 distinct request paths and hit counts locally. A path expires 30 days after its last hit. It does not store query strings, IP addresses, user agents, or referrers. Request paths may contain personal information. Site administrators can view and clear the log under Rejima SEO → Redirects.', 'open-seo-toolkit' ) . '</p>';
-		wp_add_privacy_policy_content( __( 'Rejima SEO', 'open-seo-toolkit' ), $content );
+		$content = '<p>' . esc_html__( 'Rejima SEO can optionally log paths that return a 404 response. When enabled, it stores up to 500 distinct request paths and hit counts locally. A path expires 30 days after its last hit. It does not store query strings, IP addresses, user agents, or referrers. Request paths may contain personal information. Site administrators can view and clear the log under Rejima SEO → Redirects.', 'rejima-seo' ) . '</p>';
+		wp_add_privacy_policy_content( __( 'Rejima SEO', 'rejima-seo' ), $content );
 	}
 
 	private static function cleanup_not_found_log() {
@@ -821,7 +821,7 @@ final class OST_Redirect_Manager {
 
 	private static function require_admin_action( $action ) {
 		if ( ! current_user_can( 'manage_options' ) ) {
-			wp_die( esc_html__( 'You do not have permission to perform this action.', 'open-seo-toolkit' ) );
+			wp_die( esc_html__( 'You do not have permission to perform this action.', 'rejima-seo' ) );
 		}
 		check_admin_referer( $action );
 	}
@@ -978,7 +978,7 @@ final class OST_Redirect_Manager {
 		$wpdb->query( $wpdb->prepare( 'UPDATE %i SET hits = hits + 1, last_hit = %s WHERE id = %d', self::table_name(), current_time( 'mysql', true ), (int) $redirect['id'] ) );
 		if ( in_array( $status, array( 410, 451 ), true ) ) {
 			// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- The validated status is wp_die() response metadata, not output content.
-			wp_die( esc_html__( 'This URL is no longer available.', 'open-seo-toolkit' ), esc_html__( 'Content unavailable', 'open-seo-toolkit' ), array( 'response' => absint( $status ), 'back_link' => false ) );
+			wp_die( esc_html__( 'This URL is no longer available.', 'rejima-seo' ), esc_html__( 'Content unavailable', 'rejima-seo' ), array( 'response' => absint( $status ), 'back_link' => false ) );
 		}
 
 		if ( ! $redirect['resolved_target'] || self::would_loop( $source, $redirect['resolved_target'] ) ) { return; }

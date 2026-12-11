@@ -4,7 +4,7 @@ Tags: seo, sitemap, woocommerce, schema
 Requires at least: 6.4
 Requires PHP: 7.4
 Tested up to: 7.2
-Stable tag: 0.44.1
+Stable tag: 0.44.2
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -66,9 +66,13 @@ Optional Google Search Console reports use the Google OAuth and Search Console A
 
 == Installation ==
 
-1. Upload the `open-seo-toolkit` folder to `/wp-content/plugins/` or install its ZIP from the WordPress Plugins screen.
+1. Upload the `rejima-seo` folder to `/wp-content/plugins/` or install its ZIP from the WordPress Plugins screen.
 2. Activate the plugin.
 3. Open **Rejima SEO** in the admin menu.
+
+= Upgrading from 0.44.1 or earlier =
+
+Back up the site, then deactivate the existing installation before you install and activate this ZIP. WordPress sees the new folder as a separate plugin. Keep the old copy deactivated as a rollback option. Avoid deleting it through the Plugins screen, which runs its uninstall cleanup. The new installation uses the same saved SEO settings, metadata, and redirect tables. If you connect or reconnect Search Console, use the new callback URL shown on that settings page.
 
 == Privacy ==
 
@@ -82,13 +86,18 @@ When an administrator enables the ask-before-redirecting option, a published pos
 
 == Changelog ==
 
+= 0.44.2 =
+* Use Rejima SEO for the plugin folder, PHP entry point, translation domain, and admin links.
+* Add Rejima SEO sitemap URLs and shortcode aliases while preserving existing sitemap URLs and saved shortcodes.
+* Keep settings, SEO metadata, redirect tables, and Search Console credentials when moving to the new folder. The Search Console callback URL changes for new connections.
+
 = 0.44.1 =
 * Fix dynamic plugin-table queries by preparing table identifiers and all redirect filters.
 * Escape numeric output, add translator context, and remove a deprecated WordPress parameter.
 * Declare compatibility through WordPress 7.2 after testing the release package.
 
 = 0.44.0 =
-* Rename the plugin from Open SEO Toolkit to Rejima SEO starting in this release; keep the existing plugin folder, text domain, stored metadata keys, and shortcode stable for in-place updates.
+* Start using the Rejima SEO display name while keeping the existing installation path in this release.
 * Add an optional administrator prompt for redirects after published post URLs change.
 * Preserve automatic 301 redirects as the default and expire unresolved URL-change prompts after one day.
 
@@ -115,11 +124,11 @@ When an administrator enables the ask-before-redirecting option, a published pos
 
 = 0.38.0 =
 * Omit WooCommerce cart, checkout, and account pages from XML and HTML sitemaps.
-* Add noindex to these WooCommerce utility pages when Open SEO owns SEO output.
+* Add noindex to these WooCommerce utility pages when Rejima SEO owns SEO output.
 
 = 0.37.0 =
 * Add archive noindex controls for search, author, date, and public post type archive views.
-* Apply archive robots settings only when Open SEO owns SEO output.
+* Apply archive robots settings only when Rejima SEO owns SEO output.
 
 = 0.36.0 =
 * Add bulk enable, disable, and delete actions for selected redirect rules.
@@ -170,8 +179,8 @@ When an administrator enables the ask-before-redirecting option, a published pos
 
 = 0.24.0 =
 * Import supported front-page, post, and taxonomy metadata from Yoast SEO and SureRank.
-* Retain source metadata and skip Open SEO fields that already have a value.
-* Convert known source title and description placeholders to Open SEO template tokens.
+* Retain source metadata and skip Rejima SEO fields that already have a value.
+* Convert known source title and description placeholders to Rejima SEO template tokens.
 
 = 0.23.0 =
 * Add anchored regular-expression redirect sources with bounded capture-group target replacement.

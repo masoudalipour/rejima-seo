@@ -2,13 +2,13 @@
 /**
  * Site-wide noindex controls for archive views.
  *
- * @package Open_SEO_Toolkit
+ * @package Rejima_SEO
  * @license GPL-2.0-or-later
  */
 
 if ( ! defined( 'ABSPATH' ) ) { exit; }
 
-final class OST_Archive_Robots {
+final class Rejima_SEO_Archive_Robots {
 	const OPTION_KEY = 'ost_archive_robots';
 	const SAVE_ACTION = 'ost_save_archive_robots';
 
@@ -41,39 +41,39 @@ final class OST_Archive_Robots {
 	}
 
 	public static function add_menu() {
-		add_submenu_page( 'open-seo-toolkit', __( 'Archive robots', 'open-seo-toolkit' ), __( 'Archive robots', 'open-seo-toolkit' ), 'manage_options', 'ost-archive-robots', array( __CLASS__, 'render_page' ) );
+		add_submenu_page( 'rejima-seo', __( 'Archive robots', 'rejima-seo' ), __( 'Archive robots', 'rejima-seo' ), 'manage_options', 'ost-archive-robots', array( __CLASS__, 'render_page' ) );
 	}
 
 	public static function render_page() {
-		if ( ! current_user_can( 'manage_options' ) ) { wp_die( esc_html__( 'You do not have permission to change archive robots settings.', 'open-seo-toolkit' ) ); }
+		if ( ! current_user_can( 'manage_options' ) ) { wp_die( esc_html__( 'You do not have permission to change archive robots settings.', 'rejima-seo' ) ); }
 		$settings = self::settings();
 		$notice = isset( $_GET['ost_archive_robots_notice'] ) && is_string( $_GET['ost_archive_robots_notice'] ) ? sanitize_key( wp_unslash( $_GET['ost_archive_robots_notice'] ) ) : '';
 		?>
 		<div class="wrap">
-			<h1><?php esc_html_e( 'Archive robots', 'open-seo-toolkit' ); ?></h1>
-			<p><?php esc_html_e( 'Choose archive views that should include a noindex directive. Existing per-post and per-term controls continue to apply. Rejima SEO only adds these directives while it owns SEO output; if another supported SEO plugin is active, its robots settings take precedence.', 'open-seo-toolkit' ); ?></p>
-			<?php if ( 'saved' === $notice ) : ?><div class="notice notice-success is-dismissible"><p><?php esc_html_e( 'Archive robots settings saved.', 'open-seo-toolkit' ); ?></p></div><?php endif; ?>
+			<h1><?php esc_html_e( 'Archive robots', 'rejima-seo' ); ?></h1>
+			<p><?php esc_html_e( 'Choose archive views that should include a noindex directive. Existing per-post and per-term controls continue to apply. Rejima SEO only adds these directives while it owns SEO output; if another supported SEO plugin is active, its robots settings take precedence.', 'rejima-seo' ); ?></p>
+			<?php if ( 'saved' === $notice ) : ?><div class="notice notice-success is-dismissible"><p><?php esc_html_e( 'Archive robots settings saved.', 'rejima-seo' ); ?></p></div><?php endif; ?>
 			<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
 				<input type="hidden" name="action" value="<?php echo esc_attr( self::SAVE_ACTION ); ?>">
 				<?php wp_nonce_field( self::SAVE_ACTION ); ?>
-				<fieldset><legend><strong><?php esc_html_e( 'Built-in archive views', 'open-seo-toolkit' ); ?></strong></legend>
-					<label style="display:block;margin:8px 0"><input type="checkbox" name="archive_robots[search]" value="1" <?php checked( $settings['search'] ); ?>> <?php esc_html_e( 'Search results', 'open-seo-toolkit' ); ?></label>
-					<label style="display:block;margin:8px 0"><input type="checkbox" name="archive_robots[author]" value="1" <?php checked( $settings['author'] ); ?>> <?php esc_html_e( 'Author archives', 'open-seo-toolkit' ); ?></label>
-					<label style="display:block;margin:8px 0"><input type="checkbox" name="archive_robots[date]" value="1" <?php checked( $settings['date'] ); ?>> <?php esc_html_e( 'Date archives', 'open-seo-toolkit' ); ?></label>
+				<fieldset><legend><strong><?php esc_html_e( 'Built-in archive views', 'rejima-seo' ); ?></strong></legend>
+					<label style="display:block;margin:8px 0"><input type="checkbox" name="archive_robots[search]" value="1" <?php checked( $settings['search'] ); ?>> <?php esc_html_e( 'Search results', 'rejima-seo' ); ?></label>
+					<label style="display:block;margin:8px 0"><input type="checkbox" name="archive_robots[author]" value="1" <?php checked( $settings['author'] ); ?>> <?php esc_html_e( 'Author archives', 'rejima-seo' ); ?></label>
+					<label style="display:block;margin:8px 0"><input type="checkbox" name="archive_robots[date]" value="1" <?php checked( $settings['date'] ); ?>> <?php esc_html_e( 'Date archives', 'rejima-seo' ); ?></label>
 				</fieldset>
 				<?php if ( self::public_archive_types() ) : ?>
-					<fieldset style="margin-top:20px"><legend><strong><?php esc_html_e( 'Public post type archives', 'open-seo-toolkit' ); ?></strong></legend>
+					<fieldset style="margin-top:20px"><legend><strong><?php esc_html_e( 'Public post type archives', 'rejima-seo' ); ?></strong></legend>
 						<?php foreach ( self::public_archive_types() as $name => $object ) : ?><label style="display:block;margin:8px 0"><input type="checkbox" name="archive_robots[post_types][]" value="<?php echo esc_attr( $name ); ?>" <?php checked( in_array( $name, $settings['post_types'], true ) ); ?>> <?php echo esc_html( $object->labels->name ); ?></label><?php endforeach; ?>
 					</fieldset>
 				<?php endif; ?>
-				<?php submit_button( __( 'Save archive robots settings', 'open-seo-toolkit' ) ); ?>
+				<?php submit_button( __( 'Save archive robots settings', 'rejima-seo' ) ); ?>
 			</form>
 		</div>
 		<?php
 	}
 
 	public static function save() {
-		if ( ! current_user_can( 'manage_options' ) ) { wp_die( esc_html__( 'You do not have permission to save archive robots settings.', 'open-seo-toolkit' ) ); }
+		if ( ! current_user_can( 'manage_options' ) ) { wp_die( esc_html__( 'You do not have permission to save archive robots settings.', 'rejima-seo' ) ); }
 		check_admin_referer( self::SAVE_ACTION );
 		$posted = isset( $_POST['archive_robots'] ) && is_array( $_POST['archive_robots'] ) ? wp_unslash( $_POST['archive_robots'] ) : array();
 		$posted_types = isset( $posted['post_types'] ) && is_array( $posted['post_types'] ) ? array_filter( $posted['post_types'], 'is_scalar' ) : array();
@@ -89,7 +89,7 @@ final class OST_Archive_Robots {
 	}
 
 	public static function filter_robots( $robots ) {
-		if ( is_admin() || ! is_array( $robots ) || ! Open_SEO_Toolkit::toolkit_owns_output() ) { return $robots; }
+		if ( is_admin() || ! is_array( $robots ) || ! Rejima_SEO::toolkit_owns_output() ) { return $robots; }
 		$settings = self::settings();
 		$should_noindex = ( is_search() && $settings['search'] ) || ( is_author() && $settings['author'] ) || ( is_date() && $settings['date'] );
 		if ( ! $should_noindex && is_post_type_archive() ) {

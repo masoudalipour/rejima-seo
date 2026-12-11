@@ -3,7 +3,7 @@
  * Remove request-path logging, derived indexes, and Search Console credentials on uninstall.
  * Redirect rules and SEO metadata remain available for data portability.
  *
- * @package Open_SEO_Toolkit
+ * @package Rejima_SEO
  * @license GPL-2.0-or-later
  */
 

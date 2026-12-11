@@ -2,14 +2,15 @@
 /**
  * Owner-placed HTML sitemap shortcode for Rejima SEO.
  *
- * @package Open_SEO_Toolkit
+ * @package Rejima_SEO
  * @license GPL-2.0-or-later
  */
 
 if ( ! defined( 'ABSPATH' ) ) { exit; }
 
-final class OST_HTML_Sitemap {
+final class Rejima_SEO_HTML_Sitemap {
 	public static function init() {
+		add_shortcode( 'rejima_seo_html_sitemap', array( __CLASS__, 'render' ) );
 		add_shortcode( 'open_seo_html_sitemap', array( __CLASS__, 'render' ) );
 	}
 
@@ -40,7 +41,7 @@ final class OST_HTML_Sitemap {
 		$settings = get_option( 'ost_settings', array() );
 		$value = is_array( $settings ) && isset( $settings[ $key ] ) && is_scalar( $settings[ $key ] ) ? (string) $settings[ $key ] : '';
 		$ids = array_slice( array_values( array_unique( array_filter( array_map( 'absint', explode( ',', $value ) ) ) ) ), 0, 500 );
-		if ( 'sitemap_excluded_posts' === $key && class_exists( 'Open_SEO_Toolkit' ) ) { $ids = array_values( array_unique( array_merge( $ids, Open_SEO_Toolkit::woocommerce_sitemap_page_ids() ) ) ); }
+		if ( 'sitemap_excluded_posts' === $key && class_exists( 'Rejima_SEO' ) ) { $ids = array_values( array_unique( array_merge( $ids, Rejima_SEO::woocommerce_sitemap_page_ids() ) ) ); }
 		return $ids;
 	}
 
@@ -53,19 +54,19 @@ final class OST_HTML_Sitemap {
 		$items = array();
 		if ( $page > 1 ) {
 			$previous = add_query_arg( array( 'ost_html_page' => $page - 1, 'ost_html_type' => $section_key ), $base_url );
-			$items[] = '<a rel="prev" href="' . esc_url( $previous ) . '">' . esc_html__( 'Previous', 'open-seo-toolkit' ) . '</a>';
+			$items[] = '<a rel="prev" href="' . esc_url( $previous ) . '">' . esc_html__( 'Previous', 'rejima-seo' ) . '</a>';
 		}
 		$items[] = '<span>' . sprintf(
 			/* translators: %1$d is the current sitemap page; %2$d is the total number of pages. */
-			esc_html__( 'Page %1$d of %2$d', 'open-seo-toolkit' ),
+			esc_html__( 'Page %1$d of %2$d', 'rejima-seo' ),
 			esc_html( (string) absint( $page ) ),
 			esc_html( (string) absint( $total_pages ) )
 		) . '</span>';
 		if ( $page < $total_pages ) {
 			$next = add_query_arg( array( 'ost_html_page' => $page + 1, 'ost_html_type' => $section_key ), $base_url );
-			$items[] = '<a rel="next" href="' . esc_url( $next ) . '">' . esc_html__( 'Next', 'open-seo-toolkit' ) . '</a>';
+			$items[] = '<a rel="next" href="' . esc_url( $next ) . '">' . esc_html__( 'Next', 'rejima-seo' ) . '</a>';
 		}
-		return '<nav class="ost-html-sitemap__pagination" aria-label="' . esc_attr__( 'Sitemap pages', 'open-seo-toolkit' ) . '">' . implode( ' ', $items ) . '</nav>';
+		return '<nav class="ost-html-sitemap__pagination" aria-label="' . esc_attr__( 'Sitemap pages', 'rejima-seo' ) . '">' . implode( ' ', $items ) . '</nav>';
 	}
 
 	private static function post_type_section( $post_type, $active_section, $page, $per_page, $base_url ) {
@@ -90,7 +91,7 @@ final class OST_HTML_Sitemap {
 			$html .= '<ul>';
 			foreach ( $query->posts as $post ) { $html .= '<li><a href="' . esc_url( get_permalink( $post ) ) . '">' . esc_html( get_the_title( $post ) ) . '</a></li>'; }
 			$html .= '</ul>' . self::pagination( $section_key, $section_page, (int) $query->max_num_pages, $base_url );
-		} else { $html .= '<p>' . esc_html__( 'No eligible items.', 'open-seo-toolkit' ) . '</p>'; }
+		} else { $html .= '<p>' . esc_html__( 'No eligible items.', 'rejima-seo' ) . '</p>'; }
 		$html .= '</section>';
 		wp_reset_postdata();
 		return $html;
@@ -105,12 +106,12 @@ final class OST_HTML_Sitemap {
 		$total = get_terms( array_merge( $args, array( 'fields' => 'count' ) ) );
 		$terms = get_terms( array_merge( $args, array( 'fields' => 'all', 'number' => $per_page, 'offset' => ( $section_page - 1 ) * $per_page, 'orderby' => 'name', 'order' => 'ASC' ) ) );
 		$html = '<section class="ost-html-sitemap__section"><h2>' . esc_html( $object->labels->name ) . '</h2>';
-		if ( is_wp_error( $terms ) || is_wp_error( $total ) ) { $html .= '<p>' . esc_html__( 'This taxonomy could not be listed.', 'open-seo-toolkit' ) . '</p>'; }
+		if ( is_wp_error( $terms ) || is_wp_error( $total ) ) { $html .= '<p>' . esc_html__( 'This taxonomy could not be listed.', 'rejima-seo' ) . '</p>'; }
 		elseif ( $terms ) {
 			$html .= '<ul>';
 			foreach ( $terms as $term ) { $url = get_term_link( $term ); if ( ! is_wp_error( $url ) ) { $html .= '<li><a href="' . esc_url( $url ) . '">' . esc_html( $term->name ) . '</a></li>'; } }
 			$html .= '</ul>' . self::pagination( $section_key, $section_page, (int) ceil( (int) $total / $per_page ), $base_url );
-		} else { $html .= '<p>' . esc_html__( 'No eligible terms.', 'open-seo-toolkit' ) . '</p>'; }
+		} else { $html .= '<p>' . esc_html__( 'No eligible terms.', 'rejima-seo' ) . '</p>'; }
 		$html .= '</section>';
 		return $html;
 	}

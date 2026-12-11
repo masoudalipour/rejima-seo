@@ -2,7 +2,9 @@
 
 An independent, free WordPress SEO plugin. Yoast and SureRank are referenced only to describe metadata import compatibility; their names belong to their respective owners.
 
-Formerly Open SEO Toolkit. Starting with v0.44.0, the plugin is named Rejima SEO. The existing WordPress plugin folder, text domain, and stored identifiers remain stable for in-place updates.
+## Version 0.44.2
+
+The plugin folder, PHP entry point, translation domain, and admin URL now use `rejima-seo`. See [the upgrade instructions](readme.txt) when moving from v0.44.1 or earlier. Saved SEO settings, metadata, redirects, and existing sitemap links and shortcodes carry forward.
 
 ## Version 0.44.1
 
@@ -10,7 +12,7 @@ Maintenance release: prepare plugin-table queries, escape displayed counts, clar
 
 ## Version 0.44.0
 
-This is the first release under the Rejima SEO name; versions 0.1.0 through 0.43.0 were named Open SEO Toolkit.
+This was the first release under the Rejima SEO display name.
 
 Redirect settings can now ask an administrator before creating a redirect after a published post URL changes. The default remains an automatic 301. Pending prompts show the old and new paths, allow the target to be edited, and expire after one day.
 
@@ -36,11 +38,11 @@ Redirects can import supported Yoast SEO Premium rules found in the site's local
 
 ## Version 0.38.0
 
-WooCommerce cart, checkout, and account pages are omitted from XML and HTML sitemaps and receive noindex when Open SEO owns SEO output. Query-string filter URLs are not generated as sitemap entries; other faceted URL controls remain to be added.
+WooCommerce cart, checkout, and account pages are omitted from XML and HTML sitemaps and receive noindex when Rejima SEO owns SEO output. Query-string filter URLs are not generated as sitemap entries; other faceted URL controls remain to be added.
 
 ## Version 0.37.0
 
-Open SEO → Archive robots can add noindex to search, author, and date archives, plus selected public post type archives. Existing post and term controls remain in effect, and archive rules follow Open SEO's SEO-output ownership checks.
+Rejima SEO → Archive robots can add noindex to search, author, and date archives, plus selected public post type archives. Existing post and term controls remain in effect, and archive rules follow Rejima SEO's SEO-output ownership checks.
 
 ## Version 0.36.0
 
@@ -48,7 +50,7 @@ Redirects can now be enabled, disabled, or deleted in bulk from the current filt
 
 ## Version 0.35.0
 
-Open SEO → Schema Builder now manages up to 10 reusable JSON-LD templates. Each template has a Schema.org type, a JSON properties object, default public post types, and per-item default, disabled, or selected modes. Templates support post, author, date, image, and WooCommerce placeholders. The builder checks JSON syntax, property-key shape, supported placeholders, and duplicate types within a content type; it does not validate Schema.org vocabularies or rich-result eligibility.
+Rejima SEO → Schema Builder now manages up to 10 reusable JSON-LD templates. Each template has a Schema.org type, a JSON properties object, default public post types, and per-item default, disabled, or selected modes. Templates support post, author, date, image, and WooCommerce placeholders. The builder checks JSON syntax, property-key shape, supported placeholders, and duplicate types within a content type; it does not validate Schema.org vocabularies or rich-result eligibility.
 
 ## Version 0.34.0
 
@@ -78,7 +80,7 @@ Site settings now include optional LocalBusiness structured data for the homepag
 
 ## Version 0.28.0
 
-Add `[open_seo_html_sitemap]` to a page to show a paged HTML sitemap. It uses the selected public post types and taxonomies and the per-ID exclusions from XML sitemap settings, and omits noindex items and items with custom canonicals. The `per_page` attribute can be set from 10 to 200 (default 100), for example `[open_seo_html_sitemap per_page="50"]`.
+Add `[rejima_seo_html_sitemap]` to a page to show a paged HTML sitemap. It uses the selected public post types and taxonomies and the per-ID exclusions from XML sitemap settings, and omits noindex items and items with custom canonicals. The `per_page` attribute can be set from 10 to 200 (default 100), for example `[open_seo_html_sitemap per_page="50"]`.
 
 ## Version 0.27.0
 
@@ -94,7 +96,7 @@ WooCommerce product and variation schema now reads GTIN/EAN/UPC values from matc
 
 ## Version 0.24.0
 
-The metadata importer now supports front-page defaults and common per-post and per-taxonomy SEO fields from Yoast SEO and SureRank, including titles, descriptions, canonicals, social fields, post focus keyphrases, and supported robots directives. Known template tokens are converted and expanded. It preserves source data and skips existing Open SEO values.
+The metadata importer now supports front-page defaults and common per-post and per-taxonomy SEO fields from Yoast SEO and SureRank, including titles, descriptions, canonicals, social fields, post focus keyphrases, and supported robots directives. Known template tokens are converted and expanded. It preserves source data and skips existing Rejima SEO values.
 
 ## Version 0.23.0
 
@@ -112,13 +114,13 @@ The post editor now includes live search-result and social-card previews that fo
 
 WooCommerce product schema now reads matching existing product attributes automatically and includes gallery images. Product category and product taxonomy archives expose their current-page catalog items as an `ItemList` when products are visible.
 
-The Open SEO admin menu now includes a paginated bulk editor for SEO titles, meta descriptions, social titles, and social descriptions. Each field is opt-in per item, and clearing a selected field removes its custom override.
+The Rejima SEO admin menu now includes a paginated bulk editor for SEO titles, meta descriptions, social titles, and social descriptions. Each field is opt-in per item, and clearing a selected field removes its custom override.
 
 Redirect rules can now opt in to forwarding incoming query parameters. Exact path matching and dropping query parameters remain the defaults; this behavior is preserved in CSV import/export.
 
 Post and taxonomy editors can now set `nofollow` independently from `noindex`; both settings feed WordPress’s robots metadata, and the sitemap continues to omit noindex objects.
 
-The Open SEO menu also has a paginated image alt-text editor with per-image updates and a search filter, so editors can review and correct existing values without running the filename helper.
+The Rejima SEO menu also has a paginated image alt-text editor with per-image updates and a search filter, so editors can review and correct existing values without running the filename helper.
 
 This release adds opt-in IndexNow URL notifications, with a generated verification key, automatic submissions for eligible published content, an editor request button, and a short local response history. It also includes optional, owner-keyed OpenAI metadata suggestions that return as editable drafts. The AI setting is off by default, content is sent only after an editor clicks the request button, and the request asks the API not to store the response.
 
@@ -130,11 +132,11 @@ Content checks now accept one focus keyphrase, up to four related keyphrases, an
 
 Structured data connects site identity, web pages, breadcrumbs, blog posts, and WooCommerce products in JSON-LD. Product schema includes current price and stock, aggregate ratings when available, optional catalog facts, and variation-specific price, stock, SKU, identifiers, and selected-option URLs.
 
-When a supported SEO plugin is active, Open SEO avoids duplicate SEO tags, sitemap, and product schema output where it can detect a conflict. The importer copies supported front-page defaults and Yoast/SureRank post and term metadata into `_ost_*` fields and leaves all source metadata untouched. Existing Open SEO values are never overwritten. Other global settings, schemas, and redirect data are not imported yet. Deactivate the other SEO plugin when ready to let Open SEO manage page output.
+When a supported SEO plugin is active, Rejima SEO avoids duplicate SEO tags, sitemap, and product schema output where it can detect a conflict. The importer copies supported front-page defaults and Yoast/SureRank post and term metadata into `_ost_*` fields and leaves all source metadata untouched. Existing Rejima SEO values are never overwritten. Other global settings, schemas, and redirect data are not imported yet. Deactivate the other SEO plugin when ready to let Rejima SEO manage page output.
 
 ## Current limitations
 
-- The sitemap index is `/open-seo-sitemap.xml`; child maps contain up to 1,000 URLs each, with owner-selected post types and taxonomies. Up to 500 post IDs and 500 term IDs can be excluded. Noindex and explicitly canonicalized items are omitted. Post maps include featured, embedded, and WooCommerce gallery image URLs when available.
+- The sitemap index is `/rejima-seo-sitemap.xml`; child maps contain up to 1,000 URLs each, with owner-selected post types and taxonomies. Up to 500 post IDs and 500 term IDs can be excluded. Noindex and explicitly canonicalized items are omitted. Post maps include featured, embedded, and WooCommerce gallery image URLs when available.
 - The HTML sitemap is opt-in through the shortcode and uses the same selected content types, per-ID exclusions, noindex rules, and custom-canonical exclusions. It paginates at up to 200 items per section; it does not provide separate News or Video sitemap formats.
 - Redirects require pretty permalinks. Exact rules take precedence over anchored regex rules; incoming queries are ignored for matching and dropped by default, with per-rule forwarding available. CSV imports are limited to 1,000 rows and 1 MB. External redirect converters, deleted-content redirects, and query-based matching remain on the roadmap. Optional 404 logging is disabled by default; request paths may contain personal information, so disclose it when enabling the feature.
 - AI usage is optional and may be billed by OpenAI. The site owner supplies and stores the API key in WordPress; the plugin does not encrypt it. Content checks are heuristic and do not infer language-specific word forms; editors can enter forms manually. Custom schema validates JSON syntax but not Schema.org meaning or rich-result eligibility. The local SEO audit does not crawl links, validate rich results, or assess performance. Search Console reports cover seven search types, supported generative AI scope, optional query/page substring filtering, daily clicks/impressions charts, and Google's returned top rows for selectable periods in the latest 16 months; report history and complete query/page datasets remain on the roadmap. Broader variation-attribute mapping, bulk AI generation, and image alt-quality checks also remain. IndexNow is optional and sends only eligible same-host URLs when enabled.
@@ -144,4 +146,4 @@ When a supported SEO plugin is active, Open SEO avoids duplicate SEO tags, sitem
 
 ## Development and release
 
-The plugin entry point is `open-seo-toolkit.php`; `readme.txt` follows the WordPress.org plugin directory format. The code is GPL-2.0-or-later.
+The plugin entry point is `rejima-seo.php`; `readme.txt` follows the WordPress.org plugin directory format. The code is GPL-2.0-or-later.
