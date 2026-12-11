@@ -4,7 +4,7 @@ Tags: seo, sitemap, woocommerce, schema
 Requires at least: 6.4
 Requires PHP: 7.4
 Tested up to: 7.2
-Stable tag: 0.44.2
+Stable tag: 0.45.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -64,6 +64,12 @@ Optional IndexNow notifications connect to `https://api.indexnow.org/indexnow`. 
 
 Optional Google Search Console reports use the Google OAuth and Search Console APIs. An administrator supplies their own Google OAuth web-client ID and secret, connects a Google account, and selects a property that account can access. The plugin requests the `webmasters.readonly` scope. When an administrator opens the report, the plugin sends the selected property, search type (web, web multimodal, image, video, News tab, Discover, or Google News), performance scope (overall or generative AI for supported search types), date range, and optional query or page URL substring filter to Google, then displays returned clicks, impressions, and click-through rate; average position is shown where Google provides it. Google documents generative AI performance data from May 18, 2026. Reports are cached on the site for up to 10 minutes. The OAuth client secret and refresh token are stored in the WordPress database; the refresh token is removed when the administrator disconnects or uninstalls the plugin. Search Console may omit low-volume rows, so query and page tables are not complete exports. See [Google OAuth documentation](https://developers.google.com/identity/protocols/oauth2/web-server), [Search Console API documentation](https://developers.google.com/webmaster-tools/v1/searchanalytics/query), [Google API Terms](https://developers.google.com/terms), and [Google Privacy Policy](https://policies.google.com/privacy).
 
+== Google News ==
+
+Enable News SEO in the Rejima SEO settings and select the public post types you use for news articles. Set the publication name and language or use your site defaults. You can exclude categories and their descendants, and editors can exclude individual articles from the News sitemap and ask Google News to omit them.
+
+Open the News sitemap link in settings or submit it separately in Search Console. It lists eligible articles published in the last two days and splits at 1,000 entries per sitemap. Articles with a custom canonical, noindex, or a password are left out. Eligible articles can receive NewsArticle markup after they age out of the sitemap. When automatic NewsArticle markup is active on an article, it takes precedence over a custom template of the same type.
+
 == Installation ==
 
 1. Upload the `rejima-seo` folder to `/wp-content/plugins/` or install its ZIP from the WordPress Plugins screen.
@@ -85,6 +91,10 @@ When Rejima SEO owns SEO output, moving a public item to Trash or permanently de
 When an administrator enables the ask-before-redirecting option, a published post URL change creates a site-local transient containing the post ID, title, old path, and new path. It expires after one day and can be dismissed; no redirect is created unless an administrator confirms it. This information is not sent to an external service.
 
 == Changelog ==
+
+= 0.45.0 =
+* Add an optional Google News sitemap with publication name and language, post type selection, category exclusions, and per-article controls.
+* Add NewsArticle structured data for eligible articles and discovery through robots.txt.
 
 = 0.44.2 =
 * Use Rejima SEO for the plugin folder, PHP entry point, translation domain, and admin links.

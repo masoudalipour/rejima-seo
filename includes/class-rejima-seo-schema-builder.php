@@ -350,6 +350,7 @@ final class Rejima_SEO_Schema_Builder {
 			if ( 'custom' === $mode && ! in_array( $template['id'], $selected, true ) ) { continue; }
 			$type_key = strtolower( $template['type'] );
 			if ( self::is_reserved_type( $template['type'] ) || in_array( $type_key, $seen_types, true ) ) { continue; }
+			if ( 'newsarticle' === $type_key && Rejima_SEO_News::is_news_article( $post ) ) { continue; }
 			$seen_types[] = $type_key;
 			$node = array( '@type' => $template['type'], '@id' => $context['url'] . '#ost-schema-' . rawurlencode( $template['id'] ) );
 			$properties = self::resolve_value( $template['properties'], $context );

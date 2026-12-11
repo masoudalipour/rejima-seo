@@ -2,6 +2,10 @@
 
 An independent, free WordPress SEO plugin. Yoast and SureRank are referenced only to describe metadata import compatibility; their names belong to their respective owners.
 
+## Version 0.45.0
+
+Enable **Google News sitemap** in Rejima SEO settings for a news publication. Select post types, provide a publication name and language, and exclude categories or individual articles. The sitemap covers the last two days and splits at 1,000 entries. The same controls apply to automatic NewsArticle markup, which stays available for eligible older articles.
+
 ## Version 0.44.2
 
 The plugin folder, PHP entry point, translation domain, and admin URL now use `rejima-seo`. See [the upgrade instructions](readme.txt) when moving from v0.44.1 or earlier. Saved SEO settings, metadata, redirects, and existing sitemap links and shortcodes carry forward.

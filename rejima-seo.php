@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Rejima SEO
  * Description: A free, privacy-friendly SEO toolkit with metadata, sitemaps, redirects, and WooCommerce schema.
- * Version: 0.44.2
+ * Version: 0.45.0
  * Requires at least: 6.4
  * Requires PHP: 7.4
  * License: GPL-2.0-or-later
@@ -16,13 +16,14 @@ require_once __DIR__ . '/includes/class-rejima-seo-redirect-manager.php';
 require_once __DIR__ . '/includes/class-rejima-seo-bulk-editor.php';
 require_once __DIR__ . '/includes/class-rejima-seo-site-audit.php';
 require_once __DIR__ . '/includes/class-rejima-seo-html-sitemap.php';
+require_once __DIR__ . '/includes/class-rejima-seo-news.php';
 require_once __DIR__ . '/includes/class-rejima-seo-internal-link-index.php';
 require_once __DIR__ . '/includes/class-rejima-seo-search-console.php';
 require_once __DIR__ . '/includes/class-rejima-seo-schema-builder.php';
 require_once __DIR__ . '/includes/class-rejima-seo-archive-robots.php';
 
 final class Rejima_SEO {
-	const VERSION = '0.44.2';
+	const VERSION = '0.45.0';
 	const META_TITLE = '_ost_seo_title';
 	const META_DESCRIPTION = '_ost_meta_description';
 	const META_CANONICAL = '_ost_canonical_url';
@@ -36,13 +37,14 @@ final class Rejima_SEO {
 	const INDEXNOW_KEY_ACTION = 'ost_generate_indexnow_key';
 	const INDEXNOW_SUBMIT_ACTION = 'ost_submit_indexnow';
 	const FILL_ALT_ACTION = 'ost_fill_missing_alt';
-	const ROUTE_VERSION = 3;
+	const ROUTE_VERSION = 4;
 
 	public static function init() {
 		Rejima_SEO_Redirect_Manager::init();
 		Rejima_SEO_Bulk_Editor::init();
 		Rejima_SEO_Site_Audit::init();
 		Rejima_SEO_HTML_Sitemap::init();
+		Rejima_SEO_News::init();
 		Rejima_SEO_Internal_Link_Index::init();
 		Rejima_SEO_Search_Console::init();
 		Rejima_SEO_Schema_Builder::init();
@@ -301,6 +303,7 @@ final class Rejima_SEO {
 			'sitemap_excluded_posts' => self::sanitize_id_list( $excluded_posts_input, 500 ),
 			'sitemap_excluded_terms' => self::sanitize_id_list( $excluded_terms_input, 500 ),
 			'sitemap_types_submitted' => 1,
+			'news' => Rejima_SEO_News::sanitize_settings( $settings['news'] ?? array() ),
 			'templates' => $templates,
 		), $local_business );
 	}
@@ -814,6 +817,7 @@ final class Rejima_SEO {
 				echo '<input class="widefat" type="text" id="' . esc_attr( $key ) . '" name="' . esc_attr( $key ) . '" value="' . esc_attr( $value ) . '"></p>';
 			}
 		}
+		Rejima_SEO_News::render_editor_control( $post );
 		self::render_editor_previews( $post );
 		$settings = self::settings();
 		if ( $settings['ai_enabled'] && get_option( 'ost_ai_api_key', '' ) ) {
@@ -883,11 +887,11 @@ final class Rejima_SEO {
 
 	public static function save_metadata( $post_id ) {
 		if ( ! isset( $_POST['ost_metadata_nonce'] ) || ! is_string( $_POST['ost_metadata_nonce'] ) || ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['ost_metadata_nonce'] ) ), 'ost_save_metadata' ) || ( defined( 'DOING_AUTOSAVE' ) && DOING_AUTOSAVE ) || wp_is_post_revision( $post_id ) || ! current_user_can( 'edit_post', $post_id ) ) { return; }
-		foreach ( array( '_ost_focus_keyphrase', '_ost_keyphrase_forms', '_ost_related_keyphrases', '_ost_keyphrase_synonyms', '_ost_cornerstone', self::META_TITLE, self::META_DESCRIPTION, self::META_CANONICAL, '_ost_noindex', '_ost_nofollow', '_ost_og_title', '_ost_og_description', '_ost_og_image', '_ost_twitter_title', '_ost_twitter_description', '_ost_twitter_image' ) as $key ) {
+		foreach ( array( '_ost_focus_keyphrase', '_ost_keyphrase_forms', '_ost_related_keyphrases', '_ost_keyphrase_synonyms', '_ost_cornerstone', self::META_TITLE, self::META_DESCRIPTION, self::META_CANONICAL, '_ost_noindex', '_ost_nofollow', Rejima_SEO_News::EXCLUDE_META, '_ost_og_title', '_ost_og_description', '_ost_og_image', '_ost_twitter_title', '_ost_twitter_description', '_ost_twitter_image' ) as $key ) {
 			if ( ! isset( $_POST[ $key ] ) ) { continue; }
 			$value = wp_unslash( $_POST[ $key ] );
 			if ( ! is_scalar( $value ) ) { continue; }
-			if ( in_array( $key, array( '_ost_noindex', '_ost_nofollow', '_ost_cornerstone' ), true ) ) { $value = '1' === (string) $value ? '1' : ''; }
+			if ( in_array( $key, array( '_ost_noindex', '_ost_nofollow', '_ost_cornerstone', Rejima_SEO_News::EXCLUDE_META ), true ) ) { $value = '1' === (string) $value ? '1' : ''; }
 			elseif ( in_array( $key, array( '_ost_keyphrase_forms', '_ost_related_keyphrases', '_ost_keyphrase_synonyms' ), true ) ) { $value = self::sanitize_phrase_list( $value, '_ost_related_keyphrases' === $key ? 4 : 10 ); }
 			else { $value = in_array( $key, array( self::META_CANONICAL, '_ost_og_image', '_ost_twitter_image' ), true ) ? esc_url_raw( $value ) : sanitize_text_field( $value ); }
 			if ( '' === $value ) { delete_post_meta( $post_id, $key ); } else { update_post_meta( $post_id, $key, $value ); }
@@ -1263,11 +1267,12 @@ final class Rejima_SEO {
 		if ( $data['image'] ) { $page['primaryImageOfPage'] = array( '@type' => 'ImageObject', 'url' => esc_url_raw( $data['image'] ) ); }
 
 		$post_id = is_singular() ? get_queried_object_id() : 0;
-		if ( $post_id && 'post' === get_post_type( $post_id ) ) {
+		$is_news_article = $post_id && Rejima_SEO_News::is_news_article( get_queried_object() );
+		if ( $is_news_article || ( $post_id && 'post' === get_post_type( $post_id ) ) ) {
 			$article_id = $data['canonical'] . '#article';
 			$author_id = (int) get_post_field( 'post_author', $post_id );
 			$article = array(
-				'@type' => 'BlogPosting',
+				'@type' => $is_news_article ? 'NewsArticle' : 'BlogPosting',
 				'@id' => $article_id,
 				'headline' => $data['title'],
 				'datePublished' => get_post_time( DATE_W3C, true, $post_id ),
@@ -1369,6 +1374,7 @@ final class Rejima_SEO {
 	}
 
 	public static function register_sitemap_route() {
+		Rejima_SEO_News::register_route();
 		add_rewrite_rule( '^(?:rejima-seo|open-seo)-sitemap\.xml$', 'index.php?ost_sitemap=1', 'top' );
 		add_rewrite_rule( '^ost-indexnow-([A-Za-z0-9-]{8,128})\.txt$', 'index.php?ost_indexnow_key=$matches[1]', 'top' );
 		add_rewrite_rule( '^llms\.txt$', 'index.php?ost_llms=1', 'top' );
@@ -1388,7 +1394,7 @@ final class Rejima_SEO {
 			update_option( 'ost_route_version', self::ROUTE_VERSION, false );
 		}
 	}
-	public static function query_vars( $vars ) { $vars[] = 'ost_sitemap'; $vars[] = 'ost_sitemap_page'; $vars[] = 'ost_sitemap_type'; $vars[] = 'ost_indexnow_key'; $vars[] = 'ost_llms'; $vars[] = 'ost_markdown'; $vars[] = 'ost_html_page'; $vars[] = 'ost_html_type'; return $vars; }
+	public static function query_vars( $vars ) { $vars[] = 'ost_sitemap'; $vars[] = 'ost_sitemap_page'; $vars[] = 'ost_sitemap_type'; $vars[] = 'ost_indexnow_key'; $vars[] = 'ost_llms'; $vars[] = 'ost_markdown'; $vars[] = 'ost_html_page'; $vars[] = 'ost_html_type'; $vars[] = 'ost_news_sitemap'; $vars[] = 'ost_news_page'; return $vars; }
 
 	private static function indexnow_key_file_url( $key ) {
 		if ( ! get_option( 'permalink_structure' ) ) { return add_query_arg( 'ost_indexnow_key', rawurlencode( (string) $key ), home_url( '/' ) ); }
@@ -1811,7 +1817,7 @@ final class Rejima_SEO {
 		<div class="wrap"><h1><?php esc_html_e( 'Rejima SEO', 'rejima-seo' ); ?></h1>
 		<?php if ( ! self::toolkit_owns_output() ) : ?><div class="notice notice-warning"><p><?php esc_html_e( 'Another SEO plugin is active. Rejima SEO suppresses its metadata, sitemap, and product schema output where it can detect a conflict. Import your data where supported, then deactivate the other SEO plugin to let Rejima SEO manage output.', 'rejima-seo' ); ?></p></div><?php endif; ?>
 		<h2><?php esc_html_e( 'Site defaults', 'rejima-seo' ); ?></h2><form method="post" action="options.php"><?php settings_fields( 'ost_settings' ); ?>
-		<table class="form-table"><tr><th><label for="ost-site-title">Site title</label></th><td><input class="regular-text" id="ost-site-title" name="ost_settings[site_title]" value="<?php echo esc_attr( $s['site_title'] ); ?>"></td></tr><tr><th><label for="ost-description">Default description</label></th><td><textarea class="large-text" rows="3" id="ost-description" name="ost_settings[description]"><?php echo esc_textarea( $s['description'] ); ?></textarea></td></tr><tr><th><label for="ost-image">Default social image URL</label></th><td><input class="regular-text" type="url" id="ost-image" name="ost_settings[social_image]" value="<?php echo esc_attr( $s['social_image'] ); ?>"></td></tr></table><?php self::render_schema_settings( $s ); ?><?php self::render_sitemap_settings( $s ); ?><?php self::render_ai_settings( $s ); ?><?php self::render_indexnow_settings( $s ); ?><?php self::render_llms_settings( $s ); ?><?php self::render_image_settings( $s ); ?><?php self::render_template_settings( $s['templates'] ); ?><?php submit_button(); ?></form>
+		<table class="form-table"><tr><th><label for="ost-site-title">Site title</label></th><td><input class="regular-text" id="ost-site-title" name="ost_settings[site_title]" value="<?php echo esc_attr( $s['site_title'] ); ?>"></td></tr><tr><th><label for="ost-description">Default description</label></th><td><textarea class="large-text" rows="3" id="ost-description" name="ost_settings[description]"><?php echo esc_textarea( $s['description'] ); ?></textarea></td></tr><tr><th><label for="ost-image">Default social image URL</label></th><td><input class="regular-text" type="url" id="ost-image" name="ost_settings[social_image]" value="<?php echo esc_attr( $s['social_image'] ); ?>"></td></tr></table><?php self::render_schema_settings( $s ); ?><?php self::render_sitemap_settings( $s ); ?><?php Rejima_SEO_News::render_settings(); ?><?php self::render_ai_settings( $s ); ?><?php self::render_indexnow_settings( $s ); ?><?php self::render_llms_settings( $s ); ?><?php self::render_image_settings( $s ); ?><?php self::render_template_settings( $s['templates'] ); ?><?php submit_button(); ?></form>
 		<?php self::render_ai_key_settings(); ?>
 		<h2><?php esc_html_e( 'IndexNow setup', 'rejima-seo' ); ?></h2><?php self::render_indexnow_tools(); ?>
 		<?php self::render_image_alt_tools(); ?>
