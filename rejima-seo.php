@@ -81,6 +81,7 @@ final class Rejima_SEO {
 		add_filter( 'query_vars', array( __CLASS__, 'query_vars' ) );
 		add_action( 'parse_request', array( __CLASS__, 'resolve_sitemap_alias' ), 1 );
 		add_action( 'template_redirect', array( __CLASS__, 'output_sitemap' ), 1 );
+		add_filter( 'wp_sitemaps_enabled', array( __CLASS__, 'filter_core_sitemaps' ) );
 		add_filter( 'robots_txt', array( __CLASS__, 'advertise_sitemap' ), 15, 2 );
 		add_action( 'template_redirect', array( __CLASS__, 'output_indexnow_key_file' ), -1 );
 		add_action( 'template_redirect', array( __CLASS__, 'output_llms_txt' ), -1 );
@@ -1487,7 +1488,7 @@ final class Rejima_SEO {
 	 */
 	public static function resolve_sitemap_alias( $wp ) {
 		$path = trim( $wp->request, '/' );
-		if ( ! preg_match( '/^(?:sitemap_index|([a-z0-9_-]+)-sitemap([1-9][0-9]*)?)\.xml$/D', $path, $match ) || ! self::toolkit_owns_output() ) {
+		if ( ! preg_match( '/^(?:sitemap_index|wp-sitemap|([a-z0-9_-]+)-sitemap([1-9][0-9]*)?)\.xml$/D', $path, $match ) || ! self::toolkit_owns_output() ) {
 			return;
 		}
 		$vars = array( 'ost_sitemap' => 1 );
@@ -1508,6 +1509,11 @@ final class Rejima_SEO {
 			$vars['ost_sitemap_object'] = $name;
 		}
 		$wp->query_vars = $vars;
+	}
+
+	// Avoid advertising a second sitemap that ignores the site's exclusions.
+	public static function filter_core_sitemaps( $enabled ) {
+		return $enabled && ! self::toolkit_owns_output();
 	}
 
 	public static function advertise_sitemap( $output, $public ) {

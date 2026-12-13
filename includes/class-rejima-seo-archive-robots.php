@@ -41,6 +41,7 @@ final class Rejima_SEO_Archive_Robots {
 		return array(
 			'search'       => ! empty( $stored['search'] ),
 			'author'       => ! empty( $stored['author'] ),
+			'author_ids'   => wp_parse_id_list( $stored['author_ids'] ?? array() ),
 			'empty_author' => ! empty( $stored['empty_author'] ),
 			'date'         => ! empty( $stored['date'] ),
 			'post_types'   => self::selected( $stored['post_types'] ?? array(), self::public_archive_types() ),
@@ -60,6 +61,17 @@ final class Rejima_SEO_Archive_Robots {
 		foreach ( $flags as $field => $key ) {
 			if ( ! array_key_exists( $field, $stored ) && isset( $source[ $key ] ) && in_array( $source[ $key ], array( true, false, 1, 0, '1', '0' ), true ) ) {
 				$changes[ $field ] = (int) $source[ $key ];
+			}
+		}
+
+		if ( ! array_key_exists( 'author_ids', $stored ) ) {
+			$authors = get_users( array(
+				'fields'     => 'ID',
+				'meta_key'   => 'wpseo_noindex_author',
+				'meta_value' => 'on',
+			) );
+			if ( $authors ) {
+				$changes['author_ids'] = wp_parse_id_list( $authors );
 			}
 		}
 
@@ -127,6 +139,8 @@ final class Rejima_SEO_Archive_Robots {
 					<label style="display:block;margin:8px 0"><input type="checkbox" name="archive_robots[search]" value="1" <?php checked( $settings['search'] ); ?>> <?php esc_html_e( 'Search results', 'rejima-seo' ); ?></label>
 					<label style="display:block;margin:8px 0"><input type="checkbox" name="archive_robots[author]" value="1" <?php checked( $settings['author'] ); ?>> <?php esc_html_e( 'Author archives', 'rejima-seo' ); ?></label>
 					<label style="display:block;margin:8px 0"><input type="checkbox" name="archive_robots[empty_author]" value="1" <?php checked( $settings['empty_author'] ); ?>> <?php esc_html_e( 'Author archives without published posts', 'rejima-seo' ); ?></label>
+					<label for="ost-noindex-author-ids"><?php esc_html_e( 'Additional author IDs to noindex, separated by commas', 'rejima-seo' ); ?></label>
+					<input type="text" class="regular-text" id="ost-noindex-author-ids" name="archive_robots[author_ids]" value="<?php echo esc_attr( implode( ', ', $settings['author_ids'] ) ); ?>">
 					<label style="display:block;margin:8px 0"><input type="checkbox" name="archive_robots[date]" value="1" <?php checked( $settings['date'] ); ?>> <?php esc_html_e( 'Date archives', 'rejima-seo' ); ?></label>
 				</fieldset>
 				<?php if ( self::public_archive_types() ) : ?>
@@ -155,6 +169,7 @@ final class Rejima_SEO_Archive_Robots {
 		check_admin_referer( self::SAVE_ACTION );
 		$posted = isset( $_POST['archive_robots'] ) && is_array( $_POST['archive_robots'] ) ? wp_unslash( $_POST['archive_robots'] ) : array();
 		$settings = array(
+			'author_ids' => isset( $posted['author_ids'] ) && is_string( $posted['author_ids'] ) ? array_filter( wp_parse_id_list( $posted['author_ids'] ) ) : array(),
 			'post_types' => self::selected( $posted['post_types'] ?? array(), self::public_archive_types() ),
 			'taxonomies' => self::selected( $posted['taxonomies'] ?? array(), self::taxonomies() ),
 		);
@@ -170,9 +185,9 @@ final class Rejima_SEO_Archive_Robots {
 		if ( is_admin() || ! is_array( $robots ) || ! Rejima_SEO::toolkit_owns_output() ) { return $robots; }
 		$settings = self::settings();
 		$should_noindex = ( is_search() && $settings['search'] ) || ( is_author() && $settings['author'] ) || ( is_date() && $settings['date'] );
-		if ( is_author() && $settings['empty_author'] && ! $should_noindex ) {
+		if ( is_author() && ! $should_noindex ) {
 			$author = get_queried_object_id();
-			$should_noindex = ! $author || ! count_user_posts( $author, 'post', true );
+			$should_noindex = in_array( $author, $settings['author_ids'], true ) || ( $settings['empty_author'] && ( ! $author || ! count_user_posts( $author, 'post', true ) ) );
 		}
 		if ( is_category() || is_tag() || is_tax() ) {
 			$term = get_queried_object();
