@@ -18,8 +18,7 @@ final class Rejima_SEO_HTML_Sitemap {
 		$settings = get_option( 'ost_settings', array() );
 		$settings = is_array( $settings ) ? $settings : array();
 		if ( 'posts' === $group ) {
-			$available = array_values( array_diff( get_post_types( array( 'public' => true ), 'names' ), array( 'attachment' ) ) );
-			$key = 'sitemap_post_types';
+			return Rejima_SEO::sitemap_post_types( $settings );
 		} else {
 			$available = array_values( get_taxonomies( array( 'public' => true, 'publicly_queryable' => true ), 'names' ) );
 			$key = 'sitemap_taxonomies';
@@ -77,6 +76,7 @@ final class Rejima_SEO_HTML_Sitemap {
 		$query = new WP_Query( array(
 			'post_type' => $post_type,
 			'post_status' => 'publish',
+			'has_password' => false,
 			'posts_per_page' => $per_page,
 			'paged' => $section_page,
 			'orderby' => 'title',
@@ -102,7 +102,7 @@ final class Rejima_SEO_HTML_Sitemap {
 		if ( ! $object ) { return ''; }
 		$section_key = 'term_' . $taxonomy;
 		$section_page = self::section_page( $section_key, $active_section, $page );
-		$args = array( 'taxonomy' => $taxonomy, 'hide_empty' => true, 'exclude' => self::excluded_ids( 'sitemap_excluded_terms' ), 'meta_query' => self::visibility_meta_query() );
+		$args = array( 'taxonomy' => $taxonomy, 'hide_empty' => true, 'exclude' => Rejima_SEO_Archive_Robots::sitemap_exclusions( array( $taxonomy ), self::excluded_ids( 'sitemap_excluded_terms' ) ), 'meta_query' => self::visibility_meta_query() );
 		$total = get_terms( array_merge( $args, array( 'fields' => 'count' ) ) );
 		$terms = get_terms( array_merge( $args, array( 'fields' => 'all', 'number' => $per_page, 'offset' => ( $section_page - 1 ) * $per_page, 'orderby' => 'name', 'order' => 'ASC' ) ) );
 		$html = '<section class="ost-html-sitemap__section"><h2>' . esc_html( $object->labels->name ) . '</h2>';
