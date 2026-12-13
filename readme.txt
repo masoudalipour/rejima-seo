@@ -4,7 +4,7 @@ Tags: seo, sitemap, woocommerce, schema
 Requires at least: 6.4
 Requires PHP: 7.4
 Tested up to: 7.2
-Stable tag: 0.46.0
+Stable tag: 0.47.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -20,6 +20,8 @@ Rejima SEO is an independent plugin and is not affiliated with or endorsed by Yo
 * Provides editable title and description templates for public post types and common archive views.
 * Lets editors set SEO titles, descriptions, canonicals, noindex/nofollow controls, and social metadata on public posts and taxonomy terms.
 * Lets administrators add noindex to search, author, date, and selected public post type archives.
+* Optionally redirects public attachment pages to their media files with HTTP 301. The Yoast importer copies the media redirect preference when the Rejima SEO setting is unset.
+* Protects exact WooCommerce brand permalinks when stale rewrite rules resolve them as media attachments or missing pages.
 * Provides a paginated image alt-text editor with search and explicit per-image updates.
 * Creates a configurable paged XML sitemap index at `/open-seo-sitemap.xml` for selected public post types and taxonomies, with per-ID exclusions, noindex/canonical exclusions, image entries for featured, embedded, and WooCommerce gallery images, and automatic exclusion of WooCommerce cart, checkout, and account pages.
 * Shows live search-result and social-card previews in the content editor as title, description, and image fields change.
@@ -91,6 +93,10 @@ When Rejima SEO owns SEO output, moving a public item to Trash or permanently de
 When an administrator enables the ask-before-redirecting option, a published post URL change creates a site-local transient containing the post ID, title, old path, and new path. It expires after one day and can be dismissed; no redirect is created unless an administrator confirms it. This information is not sent to an external service.
 
 == Changelog ==
+
+= 0.47.0 =
+* Add optional 301 redirects from public attachment pages to media files. Preserve existing choices during Yoast import and defer to other active SEO providers.
+* Recover localized WooCommerce brand archives when stale permalink rules would otherwise route them to a same-slug attachment or a missing page.
 
 = 0.46.0 =
 * Import supported Yoast title and description templates for content types, taxonomy archives, post type archives (including the WooCommerce shop), author and date archives, search results, and the 404 page.

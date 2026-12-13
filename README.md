@@ -2,6 +2,12 @@
 
 An independent, free WordPress SEO plugin. Yoast and SureRank are referenced only to describe metadata import compatibility; their names belong to their respective owners.
 
+## Version 0.47.0
+
+Under **Rejima SEO → Media attachment pages**, enable permanent redirects to media files. The setting defaults to off. Importing from Yoast copies its media redirect preference when this setting has never been saved. Existing installations that imported before 0.47.0 can run the import again before saving this setting. Rejima lets the active SEO provider handle attachment redirects until it takes over SEO output.
+
+If WordPress matches a localized WooCommerce brand permalink to an attachment or a missing page, Rejima checks the complete permalink against the registered brand term before restoring the archive. This also protects brand archives during migration while Yoast is active.
+
 ## Version 0.46.0
 
 The Yoast importer now copies supported title and description templates for content types, taxonomies, post type archives (including the WooCommerce shop), author and date archives, search results, and the 404 page. Use **Rejima SEO → Import metadata** while Yoast is still active. Select the checkbox only if you want to replace saved templates that match Rejima SEO defaults. The import counts templates with unsupported variables so you can review them in Yoast.
