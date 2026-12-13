@@ -2,6 +2,12 @@
 
 An independent, free WordPress SEO plugin. Yoast and SureRank are referenced only to describe metadata import compatibility; their names belong to their respective owners.
 
+## Version 0.48.0
+
+XML and HTML sitemaps now include eligible WordPress Pages. Upgrading a nonempty selection adds Pages because earlier releases did not offer that choice. Uncheck Pages to opt out. An empty selection stays empty.
+
+Run **Import metadata** again while Yoast is active to bring over archive noindex rules. Review **Rejima SEO → Archive robots** and any term overrides. Once Rejima manages output, existing submissions to `/sitemap_index.xml` continue to work with pretty permalinks. See the [upgrade and verification notes](docs/releases/v0.48.0.md).
+
 ## Version 0.47.0
 
 Under **Rejima SEO → Media attachment pages**, enable permanent redirects to media files. The setting defaults to off. Importing from Yoast copies its media redirect preference when this setting has never been saved. Existing installations that imported before 0.47.0 can run the import again before saving this setting. Rejima lets the active SEO provider handle attachment redirects until it takes over SEO output.

@@ -4,7 +4,7 @@ Tags: seo, sitemap, woocommerce, schema
 Requires at least: 6.4
 Requires PHP: 7.4
 Tested up to: 7.2
-Stable tag: 0.47.0
+Stable tag: 0.48.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -19,11 +19,11 @@ Rejima SEO is an independent plugin and is not affiliated with or endorsed by Yo
 * Provides SEO titles, meta descriptions, canonicals, Open Graph, and X/Twitter metadata for public content and taxonomy terms.
 * Provides editable title and description templates for public post types and common archive views.
 * Lets editors set SEO titles, descriptions, canonicals, noindex/nofollow controls, and social metadata on public posts and taxonomy terms.
-* Lets administrators add noindex to search, author, date, and selected public post type archives.
+* Lets administrators add noindex to search, date, author, empty author, individual author, public post type, and taxonomy archives. Yoast imports can fill in missing archive settings. Individual terms can override taxonomy defaults.
 * Optionally redirects public attachment pages to their media files with HTTP 301. The Yoast importer copies the media redirect preference when the Rejima SEO setting is unset.
 * Protects exact WooCommerce brand permalinks when stale rewrite rules resolve them as media attachments or missing pages.
 * Provides a paginated image alt-text editor with search and explicit per-image updates.
-* Creates a configurable paged XML sitemap index at `/open-seo-sitemap.xml` for selected public post types and taxonomies, with per-ID exclusions, noindex/canonical exclusions, image entries for featured, embedded, and WooCommerce gallery images, and automatic exclusion of WooCommerce cart, checkout, and account pages.
+* Creates a configurable paged XML sitemap index at `/rejima-seo-sitemap.xml` and `/sitemap_index.xml` with pretty permalinks for selected public content types including Pages and taxonomies, with per-ID exclusions, noindex/canonical exclusions, image entries for featured, embedded, and WooCommerce gallery images, and automatic exclusion of WooCommerce cart, checkout, and account pages.
 * Shows live search-result and social-card previews in the content editor as title, description, and image fields change.
 * Reads matching WooCommerce product and variation attributes for brand, manufacturer, GTIN/EAN/UPC, color, size, material, pattern, model, and MPN schema fields; includes product gallery images and visible product archive items.
 * Provides a paginated bulk editor for SEO title, meta description, social title, and social description fields, with explicit per-field apply controls.
@@ -41,7 +41,7 @@ Rejima SEO is an independent plugin and is not affiliated with or endorsed by Yo
 * Can copy supported Yoast SEO Premium redirect rules into Rejima SEO as disabled entries for review; the source data is retained.
 * Offers optional 404 path logging, disabled by default. With pretty permalinks enabled, it retains up to 500 distinct paths, expires paths 30 days after their last hit, omits query strings, and does not record IP addresses, user agents, or referrers. Logged paths can be used to create 301 redirects.
 * Provides a local SEO health audit for search visibility, HTTPS, permalinks, SEO plugin conflicts, media-library alt text, and saved meta descriptions. Findings link to relevant admin screens; the audit does not crawl external pages or make automatic changes.
-* Provides a paged HTML sitemap through the `[open_seo_html_sitemap]` shortcode. It follows the XML sitemap's selected public post types, taxonomies, and per-ID exclusions, and omits noindex items and items with a custom canonical URL.
+* Provides a paged HTML sitemap through the `[rejima_seo_html_sitemap]` shortcode. It follows the XML sitemap's selected public post types, taxonomies, and per-ID exclusions, and omits noindex items and items with a custom canonical URL.
 * Offers optional LocalBusiness JSON-LD on the homepage, linked to the site publisher, with business type, address, contact details, coordinates, opening hours, service areas, and price range.
 * Includes global title, description, and social image defaults, plus a one-time rewrite-rule refresh.
 * Lets site owners set an Organization or Person publisher name, URL, logo/image, and up to 20 public social profiles for structured data.
@@ -93,6 +93,12 @@ When Rejima SEO owns SEO output, moving a public item to Trash or permanently de
 When an administrator enables the ask-before-redirecting option, a published post URL change creates a site-local transient containing the post ID, title, old path, and new path. It expires after one day and can be dismissed; no redirect is created unless an administrator confirms it. This information is not sent to an external service.
 
 == Changelog ==
+
+= 0.48.0 =
+* Restore eligible Pages to XML and HTML sitemaps on upgrade. Preserve empty selections and support opting out of Pages.
+* Exclude password-protected content and respect shop and taxonomy archive visibility in both sitemaps.
+* Keep the Yoast sitemap index URL and eligible content map URLs with pretty permalinks. Point the WordPress sitemap index to the same content when Rejima controls output.
+* Import date, author, empty author, individual author, post type archive and taxonomy noindex rules, including term indexing exceptions. Run the Yoast import again to fill in missing settings.
 
 = 0.47.0 =
 * Add optional 301 redirects from public attachment pages to media files. Preserve existing choices during Yoast import and defer to other active SEO providers.
