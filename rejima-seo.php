@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Rejima SEO
  * Description: A free, privacy-friendly SEO toolkit with metadata, sitemaps, redirects, and WooCommerce schema.
- * Version: 0.46.0
+ * Version: 0.47.0
  * Requires at least: 6.4
  * Requires PHP: 7.4
  * License: GPL-2.0-or-later
@@ -17,13 +17,14 @@ require_once __DIR__ . '/includes/class-rejima-seo-bulk-editor.php';
 require_once __DIR__ . '/includes/class-rejima-seo-site-audit.php';
 require_once __DIR__ . '/includes/class-rejima-seo-html-sitemap.php';
 require_once __DIR__ . '/includes/class-rejima-seo-news.php';
+require_once __DIR__ . '/includes/class-rejima-seo-media.php';
 require_once __DIR__ . '/includes/class-rejima-seo-internal-link-index.php';
 require_once __DIR__ . '/includes/class-rejima-seo-search-console.php';
 require_once __DIR__ . '/includes/class-rejima-seo-schema-builder.php';
 require_once __DIR__ . '/includes/class-rejima-seo-archive-robots.php';
 
 final class Rejima_SEO {
-	const VERSION = '0.46.0';
+	const VERSION = '0.47.0';
 	const META_TITLE = '_ost_seo_title';
 	const META_DESCRIPTION = '_ost_meta_description';
 	const META_CANONICAL = '_ost_canonical_url';
@@ -46,6 +47,7 @@ final class Rejima_SEO {
 		Rejima_SEO_Site_Audit::init();
 		Rejima_SEO_HTML_Sitemap::init();
 		Rejima_SEO_News::init();
+		Rejima_SEO_Media::init();
 		Rejima_SEO_Internal_Link_Index::init();
 		Rejima_SEO_Search_Console::init();
 		Rejima_SEO_Schema_Builder::init();
@@ -299,6 +301,7 @@ final class Rejima_SEO {
 			'llms_enabled' => $llms_enabled,
 			'llms_post_types' => $llms_post_types,
 			'auto_alt_enabled' => $auto_alt_enabled,
+			'redirect_attachments' => (int) in_array( $settings['redirect_attachments'] ?? 0, array( 1, '1' ), true ),
 			'sitemap_post_types' => $sitemap_post_types,
 			'sitemap_taxonomies' => $sitemap_taxonomies,
 			'sitemap_excluded_posts' => self::sanitize_id_list( $excluded_posts_input, 500 ),
@@ -754,6 +757,12 @@ final class Rejima_SEO {
 
 	private static function render_image_settings( $settings ) {
 		?>
+		<h2><?php esc_html_e( 'Media attachment pages', 'rejima-seo' ); ?></h2>
+		<label>
+			<input type="checkbox" name="ost_settings[redirect_attachments]" value="1" <?php checked( 1, $settings['redirect_attachments'] ?? 0 ); ?>>
+			<?php esc_html_e( 'Permanently redirect public attachment pages to their media files (301)', 'rejima-seo' ); ?>
+		</label>
+		<p class="description"><?php esc_html_e( 'This takes effect when Rejima SEO manages SEO output. WordPress may also redirect attachments when attachment pages are disabled in core.', 'rejima-seo' ); ?></p>
 		<h2><?php esc_html_e( 'Image alt text', 'rejima-seo' ); ?></h2>
 		<p><?php esc_html_e( 'When enabled, missing alt text can be suggested from an image filename and its parent post title. Existing alt text is never replaced. This local helper does not analyze image contents.', 'rejima-seo' ); ?></p>
 		<table class="form-table"><tbody>
@@ -1905,7 +1914,7 @@ final class Rejima_SEO {
 			);
 			?></p></div>
 		<?php endif; ?>
-		<h2><?php esc_html_e( 'Import metadata', 'rejima-seo' ); ?></h2><p><?php esc_html_e( 'Copy supported SEO fields from Yoast SEO or SureRank. The Yoast importer also copies templates for posts, taxonomies, archives, search results, and the 404 page. The import preserves source data and custom Rejima SEO settings.', 'rejima-seo' ); ?></p>
+		<h2><?php esc_html_e( 'Import metadata', 'rejima-seo' ); ?></h2><p><?php esc_html_e( 'Copy supported SEO fields from Yoast SEO or SureRank. The Yoast importer also copies the media attachment redirect setting and templates for posts, taxonomies, archives, search results, and the 404 page. The import preserves source data and custom Rejima SEO settings.', 'rejima-seo' ); ?></p>
 		<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
 			<input type="hidden" name="action" value="<?php echo esc_attr( self::IMPORT_ACTION ); ?>">
 			<?php wp_nonce_field( self::IMPORT_ACTION ); ?>
@@ -2011,6 +2020,11 @@ final class Rejima_SEO {
 				$templates['description'][ $key ] = $source_settings[ 'metadesc-' . $suffix ] ?? '';
 			}
 			$source_image = $source_settings['open_graph_frontpage_image'] ?? '';
+			$media = $source_settings['disable-attachment'] ?? null;
+			if ( ! array_key_exists( 'redirect_attachments', $raw ) && in_array( $media, array( true, false, 1, 0, '1', '0' ), true ) ) {
+				$updated['redirect_attachments'] = (int) $media;
+				++$imported;
+			}
 			$separator = $source_settings['separator'] ?? 'sc-dash';
 			$separators = array(
 				'sc-dash' => '-', 'sc-ndash' => '–', 'sc-mdash' => '—', 'sc-colon' => ':',
