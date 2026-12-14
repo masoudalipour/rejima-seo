@@ -12,15 +12,15 @@ final class Rejima_SEO_Internal_Link_Index {
 	const DB_VERSION = 1;
 	const BATCH_SIZE = 5;
 	const MAX_LINKS_PER_POST = 100;
-	const REBUILD_ACTION = 'ost_rebuild_internal_link_index';
+	const REBUILD_ACTION = 'rejima_seo_rebuild_internal_link_index';
 	private static $target_cache = array();
 
 	public static function init() {
 		add_action( 'plugins_loaded', array( __CLASS__, 'maybe_upgrade' ), 6 );
 		add_action( 'admin_menu', array( __CLASS__, 'add_menu' ), 100 );
 		add_action( 'admin_post_' . self::REBUILD_ACTION, array( __CLASS__, 'start_rebuild' ) );
-		add_action( 'ost_internal_links_scan_batch', array( __CLASS__, 'scan_batch' ) );
-		add_action( 'ost_internal_links_index_post', array( __CLASS__, 'index_saved_post_async' ) );
+		add_action( 'rejima_seo_internal_links_scan_batch', array( __CLASS__, 'scan_batch' ) );
+		add_action( 'rejima_seo_internal_links_index_post', array( __CLASS__, 'index_saved_post_async' ) );
 		add_action( 'save_post', array( __CLASS__, 'index_saved_post' ), 20, 3 );
 		add_action( 'before_delete_post', array( __CLASS__, 'remove_deleted_post' ) );
 	}
@@ -39,19 +39,20 @@ final class Rejima_SEO_Internal_Link_Index {
 			KEY target_id (target_id)
 		) {$charset_collate};";
 		dbDelta( $sql );
-		update_option( 'ost_internal_link_db_version', self::DB_VERSION, false );
+		update_option( 'rejima_seo_internal_link_db_version', self::DB_VERSION, false );
 	}
 
 	public static function maybe_upgrade() {
-		if ( (int) get_option( 'ost_internal_link_db_version', 0 ) < self::DB_VERSION ) { self::activate(); }
-		if ( 'running' === get_option( 'ost_internal_link_scan_status' ) && ! wp_next_scheduled( 'ost_internal_links_scan_batch' ) ) {
-			wp_schedule_single_event( time() + 5, 'ost_internal_links_scan_batch' );
+		if ( ! get_option( 'rejima_seo_prefix_migrated' ) ) { return; }
+		if ( (int) get_option( 'rejima_seo_internal_link_db_version', 0 ) < self::DB_VERSION ) { self::activate(); }
+		if ( 'running' === get_option( 'rejima_seo_internal_link_scan_status' ) && ! wp_next_scheduled( 'rejima_seo_internal_links_scan_batch' ) ) {
+			wp_schedule_single_event( time() + 5, 'rejima_seo_internal_links_scan_batch' );
 		}
 	}
 
 	private static function table_name() {
 		global $wpdb;
-		return $wpdb->prefix . 'ost_internal_links';
+		return $wpdb->prefix . 'rejima_seo_internal_links';
 	}
 
 	private static function public_post_types() {
@@ -127,7 +128,7 @@ final class Rejima_SEO_Internal_Link_Index {
 	public static function index_saved_post( $post_id, $post, $update ) {
 		if ( wp_is_post_revision( $post_id ) || wp_is_post_autosave( $post_id ) ) { return; }
 		$args = array( (int) $post_id );
-		if ( ! wp_next_scheduled( 'ost_internal_links_index_post', $args ) ) { wp_schedule_single_event( time() + 5, 'ost_internal_links_index_post', $args ); }
+		if ( ! wp_next_scheduled( 'rejima_seo_internal_links_index_post', $args ) ) { wp_schedule_single_event( time() + 5, 'rejima_seo_internal_links_index_post', $args ); }
 	}
 
 	public static function index_saved_post_async( $post_id ) {
@@ -137,7 +138,7 @@ final class Rejima_SEO_Internal_Link_Index {
 	public static function remove_deleted_post( $post_id ) {
 		global $wpdb;
 		$table = self::table_name();
-		wp_clear_scheduled_hook( 'ost_internal_links_index_post', array( (int) $post_id ) );
+		wp_clear_scheduled_hook( 'rejima_seo_internal_links_index_post', array( (int) $post_id ) );
 		$wpdb->query( $wpdb->prepare( 'DELETE FROM %i WHERE source_id = %d OR target_id = %d', $table, (int) $post_id, (int) $post_id ) );
 	}
 
@@ -146,11 +147,11 @@ final class Rejima_SEO_Internal_Link_Index {
 		check_admin_referer( self::REBUILD_ACTION );
 		global $wpdb;
 		$wpdb->query( $wpdb->prepare( 'DELETE FROM %i', self::table_name() ) );
-		update_option( 'ost_internal_link_scan_cursor', 0, false );
-		update_option( 'ost_internal_link_scan_status', 'running', false );
-		wp_clear_scheduled_hook( 'ost_internal_links_scan_batch' );
-		wp_schedule_single_event( time() + 5, 'ost_internal_links_scan_batch' );
-		wp_safe_redirect( admin_url( 'admin.php?page=ost-internal-links&ost_scan=started' ) );
+		update_option( 'rejima_seo_internal_link_scan_cursor', 0, false );
+		update_option( 'rejima_seo_internal_link_scan_status', 'running', false );
+		wp_clear_scheduled_hook( 'rejima_seo_internal_links_scan_batch' );
+		wp_schedule_single_event( time() + 5, 'rejima_seo_internal_links_scan_batch' );
+		wp_safe_redirect( admin_url( 'admin.php?page=rejima-seo-internal-links&rejima_seo_scan=started' ) );
 		exit;
 	}
 
@@ -173,22 +174,22 @@ final class Rejima_SEO_Internal_Link_Index {
 	}
 
 	public static function scan_batch() {
-		if ( 'running' !== get_option( 'ost_internal_link_scan_status' ) ) { return; }
-		$ids = self::next_batch_ids( (int) get_option( 'ost_internal_link_scan_cursor', 0 ) );
+		if ( 'running' !== get_option( 'rejima_seo_internal_link_scan_status' ) ) { return; }
+		$ids = self::next_batch_ids( (int) get_option( 'rejima_seo_internal_link_scan_cursor', 0 ) );
 		if ( ! $ids ) {
-			update_option( 'ost_internal_link_scan_status', 'complete', false );
-			wp_clear_scheduled_hook( 'ost_internal_links_scan_batch' );
+			update_option( 'rejima_seo_internal_link_scan_status', 'complete', false );
+			wp_clear_scheduled_hook( 'rejima_seo_internal_links_scan_batch' );
 			return;
 		}
 		foreach ( $ids as $post_id ) { self::index_post( $post_id ); }
-		update_option( 'ost_internal_link_scan_cursor', max( $ids ), false );
+		update_option( 'rejima_seo_internal_link_scan_cursor', max( $ids ), false );
 		if ( count( $ids ) < self::BATCH_SIZE ) {
-			update_option( 'ost_internal_link_scan_status', 'complete', false );
-			wp_clear_scheduled_hook( 'ost_internal_links_scan_batch' );
+			update_option( 'rejima_seo_internal_link_scan_status', 'complete', false );
+			wp_clear_scheduled_hook( 'rejima_seo_internal_links_scan_batch' );
 			return;
 		}
-		wp_clear_scheduled_hook( 'ost_internal_links_scan_batch' );
-		wp_schedule_single_event( time() + 5, 'ost_internal_links_scan_batch' );
+		wp_clear_scheduled_hook( 'rejima_seo_internal_links_scan_batch' );
+		wp_schedule_single_event( time() + 5, 'rejima_seo_internal_links_scan_batch' );
 	}
 
 	public static function counts( $post_id ) {
@@ -199,12 +200,12 @@ final class Rejima_SEO_Internal_Link_Index {
 	}
 
 	public static function add_menu() {
-		add_submenu_page( 'rejima-seo', __( 'Internal links', 'rejima-seo' ), __( 'Internal links', 'rejima-seo' ), 'manage_options', 'ost-internal-links', array( __CLASS__, 'render_page' ) );
+		add_submenu_page( 'rejima-seo', __( 'Internal links', 'rejima-seo' ), __( 'Internal links', 'rejima-seo' ), 'manage_options', 'rejima-seo-internal-links', array( __CLASS__, 'render_page' ) );
 	}
 
 	public static function render_page() {
 		if ( ! current_user_can( 'manage_options' ) ) { wp_die( esc_html__( 'You do not have permission to view this page.', 'rejima-seo' ) ); }
-		$status = get_option( 'ost_internal_link_scan_status', 'not_started' );
+		$status = get_option( 'rejima_seo_internal_link_scan_status', 'not_started' );
 		?>
 		<div class="wrap">
 			<h1><?php esc_html_e( 'Internal links', 'rejima-seo' ); ?></h1>
@@ -213,7 +214,7 @@ final class Rejima_SEO_Internal_Link_Index {
 				<div class="notice notice-info inline"><p><?php printf(
 					/* translators: %d is the highest content ID processed by the background scan. */
 					esc_html__( 'The background scan is running. It has reached content ID %d; this page may be refreshed to see progress.', 'rejima-seo' ),
-					esc_html( (string) absint( get_option( 'ost_internal_link_scan_cursor', 0 ) ) )
+					esc_html( (string) absint( get_option( 'rejima_seo_internal_link_scan_cursor', 0 ) ) )
 				); ?></p></div>
 			<?php elseif ( 'complete' === $status ) : ?>
 				<div class="notice notice-success inline"><p><?php esc_html_e( 'The link index is ready and will refresh as published content is saved.', 'rejima-seo' ); ?></p></div>
@@ -245,7 +246,7 @@ final class Rejima_SEO_Internal_Link_Index {
 				FROM %i p
 				LEFT JOIN ( SELECT target_id, SUM(link_count) AS total FROM %i GROUP BY target_id ) incoming ON incoming.target_id = p.ID
 				LEFT JOIN ( SELECT source_id, SUM(link_count) AS total FROM %i GROUP BY source_id ) outgoing ON outgoing.source_id = p.ID
-				LEFT JOIN ( SELECT post_id, 1 AS flag FROM %i WHERE meta_key = '_ost_cornerstone' AND meta_value = '1' GROUP BY post_id ) cornerstone ON cornerstone.post_id = p.ID
+				LEFT JOIN ( SELECT post_id, 1 AS flag FROM %i WHERE meta_key = '_rejima_seo_cornerstone' AND meta_value = '1' GROUP BY post_id ) cornerstone ON cornerstone.post_id = p.ID
 				WHERE p.post_status = 'publish' AND p.post_type IN ({$placeholders})
 				ORDER BY inbound ASC, p.post_modified_gmt ASC LIMIT 100",
 				...$args

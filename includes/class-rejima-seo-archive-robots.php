@@ -9,8 +9,8 @@
 if ( ! defined( 'ABSPATH' ) ) { exit; }
 
 final class Rejima_SEO_Archive_Robots {
-	const OPTION_KEY = 'ost_archive_robots';
-	const SAVE_ACTION = 'ost_save_archive_robots';
+	const OPTION_KEY = 'rejima_seo_archive_robots';
+	const SAVE_ACTION = 'rejima_seo_save_archive_robots';
 
 	public static function init() {
 		add_action( 'admin_menu', array( __CLASS__, 'add_menu' ), 140 );
@@ -108,8 +108,8 @@ final class Rejima_SEO_Archive_Robots {
 			'hide_empty' => false,
 			'meta_query' => array(
 				'relation' => 'OR',
-				array( 'key' => '_ost_noindex', 'compare' => 'NOT EXISTS' ),
-				array( 'key' => '_ost_noindex', 'compare' => '!=', 'value' => '0' ),
+				array( 'key' => '_rejima_seo_noindex', 'compare' => 'NOT EXISTS' ),
+				array( 'key' => '_rejima_seo_noindex', 'compare' => '!=', 'value' => '0' ),
 			),
 		) );
 		return is_wp_error( $ids ) ? $excluded : array_unique( array_merge( $excluded, $ids ) );
@@ -120,13 +120,13 @@ final class Rejima_SEO_Archive_Robots {
 	}
 
 	public static function add_menu() {
-		add_submenu_page( 'rejima-seo', __( 'Archive robots', 'rejima-seo' ), __( 'Archive robots', 'rejima-seo' ), 'manage_options', 'ost-archive-robots', array( __CLASS__, 'render_page' ) );
+		add_submenu_page( 'rejima-seo', __( 'Archive robots', 'rejima-seo' ), __( 'Archive robots', 'rejima-seo' ), 'manage_options', 'rejima-seo-archive-robots', array( __CLASS__, 'render_page' ) );
 	}
 
 	public static function render_page() {
 		if ( ! current_user_can( 'manage_options' ) ) { wp_die( esc_html__( 'You do not have permission to change archive robots settings.', 'rejima-seo' ) ); }
 		$settings = self::settings();
-		$notice = isset( $_GET['ost_archive_robots_notice'] ) && is_string( $_GET['ost_archive_robots_notice'] ) ? sanitize_key( wp_unslash( $_GET['ost_archive_robots_notice'] ) ) : '';
+		$notice = Rejima_SEO::query_key( 'rejima_seo_archive_robots_notice' );
 		?>
 		<div class="wrap">
 			<h1><?php esc_html_e( 'Archive robots', 'rejima-seo' ); ?></h1>
@@ -139,8 +139,8 @@ final class Rejima_SEO_Archive_Robots {
 					<label style="display:block;margin:8px 0"><input type="checkbox" name="archive_robots[search]" value="1" <?php checked( $settings['search'] ); ?>> <?php esc_html_e( 'Search results', 'rejima-seo' ); ?></label>
 					<label style="display:block;margin:8px 0"><input type="checkbox" name="archive_robots[author]" value="1" <?php checked( $settings['author'] ); ?>> <?php esc_html_e( 'Author archives', 'rejima-seo' ); ?></label>
 					<label style="display:block;margin:8px 0"><input type="checkbox" name="archive_robots[empty_author]" value="1" <?php checked( $settings['empty_author'] ); ?>> <?php esc_html_e( 'Author archives without published posts', 'rejima-seo' ); ?></label>
-					<label for="ost-noindex-author-ids"><?php esc_html_e( 'Additional author IDs to noindex, separated by commas', 'rejima-seo' ); ?></label>
-					<input type="text" class="regular-text" id="ost-noindex-author-ids" name="archive_robots[author_ids]" value="<?php echo esc_attr( implode( ', ', $settings['author_ids'] ) ); ?>">
+					<label for="rejima-seo-noindex-author-ids"><?php esc_html_e( 'Additional author IDs to noindex, separated by commas', 'rejima-seo' ); ?></label>
+					<input type="text" class="regular-text" id="rejima-seo-noindex-author-ids" name="archive_robots[author_ids]" value="<?php echo esc_attr( implode( ', ', $settings['author_ids'] ) ); ?>">
 					<label style="display:block;margin:8px 0"><input type="checkbox" name="archive_robots[date]" value="1" <?php checked( $settings['date'] ); ?>> <?php esc_html_e( 'Date archives', 'rejima-seo' ); ?></label>
 				</fieldset>
 				<?php if ( self::public_archive_types() ) : ?>
@@ -167,7 +167,7 @@ final class Rejima_SEO_Archive_Robots {
 	public static function save() {
 		if ( ! current_user_can( 'manage_options' ) ) { wp_die( esc_html__( 'You do not have permission to save archive robots settings.', 'rejima-seo' ) ); }
 		check_admin_referer( self::SAVE_ACTION );
-		$posted = isset( $_POST['archive_robots'] ) && is_array( $_POST['archive_robots'] ) ? wp_unslash( $_POST['archive_robots'] ) : array();
+		$posted = isset( $_POST['archive_robots'] ) && is_array( $_POST['archive_robots'] ) ? map_deep( wp_unslash( $_POST['archive_robots'] ), 'sanitize_text_field' ) : array();
 		$settings = array(
 			'author_ids' => isset( $posted['author_ids'] ) && is_string( $posted['author_ids'] ) ? array_filter( wp_parse_id_list( $posted['author_ids'] ) ) : array(),
 			'post_types' => self::selected( $posted['post_types'] ?? array(), self::public_archive_types() ),
@@ -177,7 +177,7 @@ final class Rejima_SEO_Archive_Robots {
 			$settings[ $flag ] = (int) ( '1' === ( $posted[ $flag ] ?? '' ) );
 		}
 		update_option( self::OPTION_KEY, $settings, false );
-		wp_safe_redirect( add_query_arg( array( 'page' => 'ost-archive-robots', 'ost_archive_robots_notice' => 'saved' ), admin_url( 'admin.php' ) ) );
+		wp_safe_redirect( add_query_arg( array( 'page' => 'rejima-seo-archive-robots', 'rejima_seo_archive_robots_notice' => 'saved' ), admin_url( 'admin.php' ) ) );
 		exit;
 	}
 
@@ -192,7 +192,7 @@ final class Rejima_SEO_Archive_Robots {
 		if ( is_category() || is_tag() || is_tax() ) {
 			$term = get_queried_object();
 			if ( $term instanceof WP_Term && in_array( $term->taxonomy, $settings['taxonomies'], true ) ) {
-				$should_noindex = $should_noindex || '0' !== get_term_meta( $term->term_id, '_ost_noindex', true );
+				$should_noindex = $should_noindex || '0' !== get_term_meta( $term->term_id, '_rejima_seo_noindex', true );
 			}
 		} elseif ( is_post_type_archive() && ! is_search() ) {
 			$types = (array) get_query_var( 'post_type' );

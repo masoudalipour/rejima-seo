@@ -15,19 +15,19 @@ final class Rejima_SEO_Redirect_Manager {
 	const MAX_ENABLED_REGEX_RULES = 500;
 	const MAX_404_PATHS = 500;
 	const NOT_FOUND_RETENTION_DAYS = 30;
-	const ADD_ACTION = 'ost_add_redirect';
-	const DELETE_ACTION = 'ost_delete_redirect';
-	const TOGGLE_ACTION = 'ost_toggle_redirect';
-	const BULK_ACTION = 'ost_bulk_redirects';
-	const IMPORT_ACTION = 'ost_import_redirects';
-	const YOAST_IMPORT_ACTION = 'ost_import_yoast_redirects';
-	const DISMISS_PENDING_ACTION = 'ost_dismiss_pending_redirect';
-	const SAVE_SLUG_PROMPT_ACTION = 'ost_save_slug_redirect_prompt';
-	const DISMISS_SLUG_PENDING_ACTION = 'ost_dismiss_slug_redirect';
-	const SLUG_PENDING_TRANSIENT = 'ost_pending_slug_redirects';
-	const EXPORT_ACTION = 'ost_export_redirects';
-	const SAVE_404_SETTINGS_ACTION = 'ost_save_404_settings';
-	const CLEAR_404_LOG_ACTION = 'ost_clear_404_log';
+	const ADD_ACTION = 'rejima_seo_add_redirect';
+	const DELETE_ACTION = 'rejima_seo_delete_redirect';
+	const TOGGLE_ACTION = 'rejima_seo_toggle_redirect';
+	const BULK_ACTION = 'rejima_seo_bulk_redirects';
+	const IMPORT_ACTION = 'rejima_seo_import_redirects';
+	const YOAST_IMPORT_ACTION = 'rejima_seo_import_yoast_redirects';
+	const DISMISS_PENDING_ACTION = 'rejima_seo_dismiss_pending_redirect';
+	const SAVE_SLUG_PROMPT_ACTION = 'rejima_seo_save_slug_redirect_prompt';
+	const DISMISS_SLUG_PENDING_ACTION = 'rejima_seo_dismiss_slug_redirect';
+	const SLUG_PENDING_TRANSIENT = 'rejima_seo_pending_slug_redirects';
+	const EXPORT_ACTION = 'rejima_seo_export_redirects';
+	const SAVE_404_SETTINGS_ACTION = 'rejima_seo_save_404_settings';
+	const CLEAR_404_LOG_ACTION = 'rejima_seo_clear_404_log';
 
 	public static function init() {
 		add_action( 'plugins_loaded', array( __CLASS__, 'maybe_upgrade' ), 5 );
@@ -45,10 +45,8 @@ final class Rejima_SEO_Redirect_Manager {
 		add_action( 'admin_post_' . self::SAVE_404_SETTINGS_ACTION, array( __CLASS__, 'save_404_settings' ) );
 		add_action( 'admin_post_' . self::CLEAR_404_LOG_ACTION, array( __CLASS__, 'clear_404_log' ) );
 		add_action( 'admin_init', array( __CLASS__, 'add_privacy_policy_content' ), 30 );
-		add_action( 'admin_notices', array( __CLASS__, 'render_pending_redirect_notices' ) );
-		add_action( 'admin_notices', array( __CLASS__, 'render_pending_slug_redirect_notices' ) );
 		add_action( 'init', array( __CLASS__, 'ensure_cleanup_schedule' ), 5 );
-		add_action( 'ost_cleanup_404_log', array( __CLASS__, 'cleanup_expired_not_found_log' ) );
+		add_action( 'rejima_seo_cleanup_404_log', array( __CLASS__, 'cleanup_expired_not_found_log' ) );
 		add_action( 'post_updated', array( __CLASS__, 'maybe_add_slug_redirect' ), 10, 3 );
 		add_action( 'wp_trash_post', array( __CLASS__, 'maybe_queue_deleted_url' ), 5, 1 );
 		add_action( 'before_delete_post', array( __CLASS__, 'maybe_queue_deleted_url' ), 5, 2 );
@@ -96,23 +94,24 @@ final class Rejima_SEO_Redirect_Manager {
 
 		dbDelta( $sql );
 		dbDelta( $not_found_sql );
-		update_option( 'ost_redirect_db_version', self::DB_VERSION, false );
+		update_option( 'rejima_seo_redirect_db_version', self::DB_VERSION, false );
 	}
 
 	public static function maybe_upgrade() {
-		if ( (int) get_option( 'ost_redirect_db_version', 0 ) < self::DB_VERSION ) {
+		if ( ! get_option( 'rejima_seo_prefix_migrated' ) ) { return; }
+		if ( (int) get_option( 'rejima_seo_redirect_db_version', 0 ) < self::DB_VERSION ) {
 			self::activate();
 		}
 	}
 
 	private static function table_name() {
 		global $wpdb;
-		return $wpdb->prefix . 'ost_redirects';
+		return $wpdb->prefix . 'rejima_seo_redirects';
 	}
 
 	private static function not_found_table_name() {
 		global $wpdb;
-		return $wpdb->prefix . 'ost_404_log';
+		return $wpdb->prefix . 'rejima_seo_404_log';
 	}
 
 	public static function add_menu() {
@@ -121,12 +120,12 @@ final class Rejima_SEO_Redirect_Manager {
 			__( 'Redirects', 'rejima-seo' ),
 			__( 'Redirects', 'rejima-seo' ),
 			'manage_options',
-			'ost-redirects',
+			'rejima-seo-redirects',
 			array( __CLASS__, 'render_page' )
 		);
 	}
 
-	private static function pending_redirect_key() { return 'ost_pending_redirects_' . get_current_user_id(); }
+	private static function pending_redirect_key() { return 'rejima_seo_pending_redirects_' . get_current_user_id(); }
 
 	private static function pending_redirects() {
 		$stored = get_transient( self::pending_redirect_key() );
@@ -188,9 +187,10 @@ final class Rejima_SEO_Redirect_Manager {
 	}
 
 	public static function save_slug_redirect_prompt() {
-		self::require_admin_action( self::SAVE_SLUG_PROMPT_ACTION );
-		$enabled = isset( $_POST['enabled'] ) && is_scalar( $_POST['enabled'] ) && '1' === (string) wp_unslash( $_POST['enabled'] );
-		update_option( 'ost_slug_redirect_prompt', $enabled ? 1 : 0, false );
+		self::require_admin_post();
+		check_admin_referer( self::SAVE_SLUG_PROMPT_ACTION );
+		$enabled = isset( $_POST['enabled'] ) && is_scalar( $_POST['enabled'] ) && '1' === sanitize_key( wp_unslash( $_POST['enabled'] ) );
+		update_option( 'rejima_seo_slug_redirect_prompt', $enabled ? 1 : 0, false );
 		self::redirect_to_page( 'slug_prompt_saved' );
 	}
 
@@ -199,7 +199,7 @@ final class Rejima_SEO_Redirect_Manager {
 		foreach ( self::pending_slug_redirects() as $item ) :
 			$nonce_key = substr( hash( 'sha256', $item['source_path'] ), 0, 12 );
 			?>
-			<div class="notice notice-warning">
+			<div class="notice notice-warning inline">
 				<p><strong><?php printf(
 					/* translators: %s is the title of the published item whose URL changed. */
 					esc_html__( 'The published URL for “%s” changed.', 'rejima-seo' ),
@@ -209,8 +209,8 @@ final class Rejima_SEO_Redirect_Manager {
 				<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" style="display:inline-block;margin-right:8px">
 					<input type="hidden" name="action" value="<?php echo esc_attr( self::ADD_ACTION ); ?>"><input type="hidden" name="source_path" value="<?php echo esc_attr( $item['source_path'] ); ?>"><input type="hidden" name="status_code" value="301"><input type="hidden" name="preserve_query" value="0"><input type="hidden" name="is_regex" value="0"><input type="hidden" name="pending_type" value="slug">
 					<?php wp_nonce_field( self::ADD_ACTION ); ?>
-					<label for="ost-slug-target-<?php echo esc_attr( $nonce_key ); ?>"><?php esc_html_e( 'Redirect to', 'rejima-seo' ); ?></label>
-					<input id="ost-slug-target-<?php echo esc_attr( $nonce_key ); ?>" name="target_path" type="text" value="<?php echo esc_attr( $item['target_path'] ); ?>" required>
+					<label for="rejima-seo-slug-target-<?php echo esc_attr( $nonce_key ); ?>"><?php esc_html_e( 'Redirect to', 'rejima-seo' ); ?></label>
+					<input id="rejima-seo-slug-target-<?php echo esc_attr( $nonce_key ); ?>" name="target_path" type="text" value="<?php echo esc_attr( $item['target_path'] ); ?>" required>
 					<button class="button button-primary" type="submit"><?php esc_html_e( 'Create 301 redirect', 'rejima-seo' ); ?></button>
 				</form>
 				<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" style="display:inline-block">
@@ -223,21 +223,28 @@ final class Rejima_SEO_Redirect_Manager {
 	}
 
 	public static function dismiss_pending_slug_redirect() {
+		self::require_admin_post();
 		$source = isset( $_POST['source_path'] ) && is_string( $_POST['source_path'] ) ? self::normalize_path( wp_unslash( $_POST['source_path'] ) ) : false;
 		if ( ! $source ) { self::redirect_to_page( 'invalid' ); }
 		$nonce_key = substr( hash( 'sha256', $source ), 0, 12 );
-		self::require_admin_action( self::DISMISS_SLUG_PENDING_ACTION . '_' . $nonce_key );
+		check_admin_referer( self::DISMISS_SLUG_PENDING_ACTION . '_' . $nonce_key );
 		self::remove_pending_slug_redirect( $source );
 		self::redirect_to_page( 'pending_dismissed' );
 	}
 
 	public static function maybe_queue_deleted_url( $post_id, $post = null ) {
-		if ( ! current_user_can( 'manage_options' ) || ! Rejima_SEO::toolkit_owns_output() ) { return; }
+		if ( ! current_user_can( 'manage_options' ) || ! get_option( 'permalink_structure' ) || ! Rejima_SEO::toolkit_owns_output() ) { return; }
 		$post = $post instanceof WP_Post ? $post : get_post( $post_id );
 		$was_public = $post instanceof WP_Post && ( 'publish' === $post->post_status || ( 'trash' === $post->post_status && 'publish' === get_post_meta( $post->ID, '_wp_trash_meta_status', true ) ) );
 		if ( ! ( $post instanceof WP_Post ) || ! $was_public || ! empty( $post->post_password ) || 'attachment' === $post->post_type ) { return; }
 		$post_type = get_post_type_object( $post->post_type );
-		if ( ! $post_type || ! $post_type->public || ! $post_type->publicly_queryable ) { return; }
+		if ( ! $post_type || ! $post_type->public || ! is_post_type_viewable( $post_type ) ) { return; }
+		// The trash permalink may contain __trashed or a numeric query URL.
+		if ( 'trash' === $post->post_status ) {
+			$post = clone $post;
+			$post->post_status = 'publish';
+			$post->post_name = preg_replace( '/__trashed(?:-\d+)?$/', '', $post->post_name );
+		}
 		$source = self::normalize_path( get_permalink( $post ) );
 		if ( ! $source || '/' === $source ) { return; }
 		global $wpdb;
@@ -253,7 +260,7 @@ final class Rejima_SEO_Redirect_Manager {
 		if ( ! current_user_can( 'manage_options' ) ) { return; }
 		$items = self::pending_redirects();
 		foreach ( $items as $item ) : ?>
-			<div class="notice notice-warning">
+			<div class="notice notice-warning inline">
 				<p><strong><?php printf(
 					/* translators: %s is the title of the public item that was moved to Trash or deleted. */
 					esc_html__( 'A public item, “%s”, was moved to Trash or deleted.', 'rejima-seo' ),
@@ -263,8 +270,8 @@ final class Rejima_SEO_Redirect_Manager {
 				<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" style="display:inline-block;margin-right:8px">
 					<input type="hidden" name="action" value="<?php echo esc_attr( self::ADD_ACTION ); ?>"><input type="hidden" name="source_path" value="<?php echo esc_attr( $item['source_path'] ); ?>"><input type="hidden" name="status_code" value="301"><input type="hidden" name="preserve_query" value="0"><input type="hidden" name="is_regex" value="0"><input type="hidden" name="pending_id" value="<?php echo esc_attr( (string) $item['post_id'] ); ?>">
 					<?php wp_nonce_field( self::ADD_ACTION ); ?>
-					<label for="ost-pending-target-<?php echo esc_attr( (string) $item['post_id'] ); ?>"><?php esc_html_e( 'Redirect to', 'rejima-seo' ); ?></label>
-					<input id="ost-pending-target-<?php echo esc_attr( (string) $item['post_id'] ); ?>" name="target_path" type="text" placeholder="/destination/" required>
+					<label for="rejima-seo-pending-target-<?php echo esc_attr( (string) $item['post_id'] ); ?>"><?php esc_html_e( 'Redirect to', 'rejima-seo' ); ?></label>
+					<input id="rejima-seo-pending-target-<?php echo esc_attr( (string) $item['post_id'] ); ?>" name="target_path" type="text" placeholder="/destination/" required>
 					<button class="button button-primary" type="submit"><?php esc_html_e( 'Create 301 redirect', 'rejima-seo' ); ?></button>
 				</form>
 				<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" style="display:inline-block;margin-right:8px">
@@ -283,7 +290,8 @@ final class Rejima_SEO_Redirect_Manager {
 
 	public static function dismiss_pending_redirect() {
 		$post_id = isset( $_POST['post_id'] ) && is_scalar( $_POST['post_id'] ) ? absint( wp_unslash( $_POST['post_id'] ) ) : 0;
-		self::require_admin_action( self::DISMISS_PENDING_ACTION . '_' . $post_id );
+		self::require_admin_post();
+		check_admin_referer( self::DISMISS_PENDING_ACTION . '_' . $post_id );
 		if ( $post_id ) { self::remove_pending_redirect( $post_id ); }
 		self::redirect_to_page( 'pending_dismissed' );
 	}
@@ -298,11 +306,11 @@ final class Rejima_SEO_Redirect_Manager {
 		}
 
 		global $wpdb;
-		$search = isset( $_GET['redirect_search'] ) && is_string( $_GET['redirect_search'] ) ? sanitize_text_field( wp_unslash( $_GET['redirect_search'] ) ) : '';
-		$status_filter = isset( $_GET['redirect_status'] ) && is_scalar( $_GET['redirect_status'] ) ? absint( wp_unslash( $_GET['redirect_status'] ) ) : 0;
+		$search = Rejima_SEO::query_text( 'redirect_search' );
+		$status_filter = Rejima_SEO::query_number( 'redirect_status' );
 		$valid_statuses = array( 301, 302, 307, 308, 410, 451 );
 		if ( ! in_array( $status_filter, $valid_statuses, true ) ) { $status_filter = 0; }
-		$current_page = max( 1, isset( $_GET['redirect_page'] ) && is_scalar( $_GET['redirect_page'] ) ? absint( wp_unslash( $_GET['redirect_page'] ) ) : 1 );
+		$current_page = max( 1, Rejima_SEO::query_number( 'redirect_page', 1 ) );
 		$per_page = 100;
 		$has_search = '' !== $search ? 1 : 0;
 		$like = $has_search ? '%' . $wpdb->esc_like( $search ) . '%' : '';
@@ -350,17 +358,19 @@ final class Rejima_SEO_Redirect_Manager {
 				ARRAY_A
 			);
 		}
-		$notice    = isset( $_GET['ost_redirect_notice'] ) ? sanitize_key( wp_unslash( $_GET['ost_redirect_notice'] ) ) : '';
-		$report = get_transient( 'ost_redirect_import_' . get_current_user_id() );
-		if ( false !== $report ) { delete_transient( 'ost_redirect_import_' . get_current_user_id() ); }
-		$yoast_report = get_transient( 'ost_redirect_yoast_import_' . get_current_user_id() );
-		if ( false !== $yoast_report ) { delete_transient( 'ost_redirect_yoast_import_' . get_current_user_id() ); }
-		$logging_enabled = (bool) get_option( 'ost_404_logging_enabled', 0 );
-		$slug_prompt_enabled = (bool) get_option( 'ost_slug_redirect_prompt', 0 );
+		$notice    = Rejima_SEO::query_key( 'rejima_seo_redirect_notice' );
+		$report = get_transient( 'rejima_seo_redirect_import_' . get_current_user_id() );
+
+		$yoast_report = get_transient( 'rejima_seo_redirect_yoast_import_' . get_current_user_id() );
+
+		$logging_enabled = (bool) get_option( 'rejima_seo_404_logging_enabled', 0 );
+		$slug_prompt_enabled = (bool) get_option( 'rejima_seo_slug_redirect_prompt', 0 );
 		$not_found_rows = $wpdb->get_results( $wpdb->prepare( 'SELECT request_path, hits, first_seen, last_seen FROM %i ORDER BY last_seen DESC LIMIT 100', self::not_found_table_name() ), ARRAY_A );
 		?>
 		<div class="wrap">
 			<h1><?php esc_html_e( 'Redirects', 'rejima-seo' ); ?></h1>
+			<?php self::render_pending_redirect_notices(); ?>
+			<?php self::render_pending_slug_redirect_notices(); ?>
 			<p><?php esc_html_e( 'Create exact or regular-expression redirects for paths on this site. Targets stay on this site. Source query strings are ignored when matching. Destination query strings are dropped by default; each rule can opt to carry the incoming query parameters. Rules are stored locally and require pretty permalinks.', 'rejima-seo' ); ?></p>
 			<?php if ( 'added' === $notice ) : ?><div class="notice notice-success is-dismissible"><p><?php esc_html_e( 'Redirect added.', 'rejima-seo' ); ?></p></div><?php endif; ?>
 			<?php if ( 'deleted' === $notice ) : ?><div class="notice notice-success is-dismissible"><p><?php esc_html_e( 'Redirect deleted.', 'rejima-seo' ); ?></p></div><?php endif; ?>
@@ -374,18 +384,18 @@ final class Rejima_SEO_Redirect_Manager {
 			<?php if ( 'bulk_deleted' === $notice ) : ?><div class="notice notice-success is-dismissible"><p><?php printf(
 					/* translators: %d is the number of redirect rules deleted. */
 					esc_html__( '%d redirect rules deleted.', 'rejima-seo' ),
-					esc_html( (string) ( isset( $_GET['ost_redirect_updated'] ) ? absint( wp_unslash( $_GET['ost_redirect_updated'] ) ) : 0 ) )
+					esc_html( (string) ( Rejima_SEO::query_number( 'rejima_seo_redirect_updated' ) ) )
 				); ?></p></div><?php endif; ?>
 			<?php if ( 'bulk_enabled' === $notice ) : ?><div class="notice notice-info is-dismissible"><p><?php printf(
 					/* translators: %1$d is the count enabled; %2$d is the count skipped by limits or loop protection. */
 					esc_html__( '%1$d redirect rules enabled. %2$d were skipped because of redirect limits or loop protection.', 'rejima-seo' ),
-					esc_html( (string) ( isset( $_GET['ost_redirect_updated'] ) ? absint( wp_unslash( $_GET['ost_redirect_updated'] ) ) : 0 ) ),
-					esc_html( (string) ( isset( $_GET['ost_redirect_skipped'] ) ? absint( wp_unslash( $_GET['ost_redirect_skipped'] ) ) : 0 ) )
+					esc_html( (string) ( Rejima_SEO::query_number( 'rejima_seo_redirect_updated' ) ) ),
+					esc_html( (string) ( Rejima_SEO::query_number( 'rejima_seo_redirect_skipped' ) ) )
 				); ?></p></div><?php endif; ?>
 			<?php if ( 'bulk_disabled' === $notice ) : ?><div class="notice notice-success is-dismissible"><p><?php printf(
 					/* translators: %d is the number of redirect rules disabled. */
 					esc_html__( '%d redirect rules disabled.', 'rejima-seo' ),
-					esc_html( (string) ( isset( $_GET['ost_redirect_updated'] ) ? absint( wp_unslash( $_GET['ost_redirect_updated'] ) ) : 0 ) )
+					esc_html( (string) ( Rejima_SEO::query_number( 'rejima_seo_redirect_updated' ) ) )
 				); ?></p></div><?php endif; ?>
 			<?php if ( 'imported' === $notice && is_array( $report ) ) : ?><div class="notice notice-info"><p><?php printf(
 					/* translators: %1$d is the count added; %2$d is the count skipped as duplicates; %3$d is the count rejected as invalid. */
@@ -402,7 +412,7 @@ final class Rejima_SEO_Redirect_Manager {
 					esc_html( (string) absint( $yoast_report['skipped'] ) ),
 					esc_html( (string) absint( $yoast_report['invalid'] ) )
 				); ?></p></div><?php endif; ?>
-			<?php if ( 'yoast_empty' === $notice ) : ?><div class="notice notice-warning"><p><?php esc_html_e( 'No supported Yoast redirect data was found in the local options.', 'rejima-seo' ); ?></p></div><?php endif; ?>
+			<?php if ( 'yoast_empty' === $notice ) : ?><div class="notice notice-warning inline"><p><?php esc_html_e( 'No supported Yoast redirect data was found in the local options.', 'rejima-seo' ); ?></p></div><?php endif; ?>
 			<?php if ( '404_settings_saved' === $notice ) : ?><div class="notice notice-success is-dismissible"><p><?php esc_html_e( '404 logging settings saved.', 'rejima-seo' ); ?></p></div><?php endif; ?>
 			<?php if ( '404_log_cleared' === $notice ) : ?><div class="notice notice-success is-dismissible"><p><?php esc_html_e( 'The 404 log was cleared.', 'rejima-seo' ); ?></p></div><?php endif; ?>
 			<?php if ( 'slug_prompt_saved' === $notice ) : ?><div class="notice notice-success is-dismissible"><p><?php esc_html_e( 'Published URL change behavior saved.', 'rejima-seo' ); ?></p></div><?php endif; ?>
@@ -438,7 +448,7 @@ final class Rejima_SEO_Redirect_Manager {
 				</form>
 					<table class="widefat striped"><thead><tr><th><?php esc_html_e( 'Request path', 'rejima-seo' ); ?></th><th><?php esc_html_e( 'Hits', 'rejima-seo' ); ?></th><th><?php esc_html_e( 'First seen (UTC)', 'rejima-seo' ); ?></th><th><?php esc_html_e( 'Last seen (UTC)', 'rejima-seo' ); ?></th><th><?php esc_html_e( 'Create redirect', 'rejima-seo' ); ?></th></tr></thead><tbody>
 					<?php foreach ( $not_found_rows as $row ) : ?>
-						<tr><td><code><?php echo esc_html( $row['request_path'] ); ?></code></td><td><?php echo esc_html( number_format_i18n( (int) $row['hits'] ) ); ?></td><td><?php echo esc_html( $row['first_seen'] ); ?></td><td><?php echo esc_html( $row['last_seen'] ); ?></td><td><form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>"><input type="hidden" name="action" value="<?php echo esc_attr( self::ADD_ACTION ); ?>"><input type="hidden" name="source_path" value="<?php echo esc_attr( $row['request_path'] ); ?>"><input type="hidden" name="status_code" value="301"><input type="hidden" name="preserve_query" value="0"><input type="hidden" name="is_regex" value="0"><?php wp_nonce_field( self::ADD_ACTION ); ?><label class="screen-reader-text" for="ost-404-target-<?php echo esc_attr( substr( hash( 'sha256', $row['request_path'] ), 0, 12 ) ); ?>"><?php esc_html_e( 'Destination path', 'rejima-seo' ); ?></label><input id="ost-404-target-<?php echo esc_attr( substr( hash( 'sha256', $row['request_path'] ), 0, 12 ) ); ?>" name="target_path" type="text" placeholder="/destination/" required><button class="button button-secondary" type="submit"><?php esc_html_e( 'Add 301', 'rejima-seo' ); ?></button></form></td></tr>
+						<tr><td><code><?php echo esc_html( $row['request_path'] ); ?></code></td><td><?php echo esc_html( number_format_i18n( (int) $row['hits'] ) ); ?></td><td><?php echo esc_html( $row['first_seen'] ); ?></td><td><?php echo esc_html( $row['last_seen'] ); ?></td><td><form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>"><input type="hidden" name="action" value="<?php echo esc_attr( self::ADD_ACTION ); ?>"><input type="hidden" name="source_path" value="<?php echo esc_attr( $row['request_path'] ); ?>"><input type="hidden" name="status_code" value="301"><input type="hidden" name="preserve_query" value="0"><input type="hidden" name="is_regex" value="0"><?php wp_nonce_field( self::ADD_ACTION ); ?><label class="screen-reader-text" for="rejima-seo-404-target-<?php echo esc_attr( substr( hash( 'sha256', $row['request_path'] ), 0, 12 ) ); ?>"><?php esc_html_e( 'Destination path', 'rejima-seo' ); ?></label><input id="rejima-seo-404-target-<?php echo esc_attr( substr( hash( 'sha256', $row['request_path'] ), 0, 12 ) ); ?>" name="target_path" type="text" placeholder="/destination/" required><button class="button button-secondary" type="submit"><?php esc_html_e( 'Add 301', 'rejima-seo' ); ?></button></form></td></tr>
 					<?php endforeach; ?>
 					</tbody></table>
 					<p class="description"><?php printf(
@@ -455,10 +465,10 @@ final class Rejima_SEO_Redirect_Manager {
 				<input type="hidden" name="action" value="<?php echo esc_attr( self::ADD_ACTION ); ?>">
 				<?php wp_nonce_field( self::ADD_ACTION ); ?>
 				<table class="form-table" role="presentation">
-					<tr><th scope="row"><label for="ost-redirect-source"><?php esc_html_e( 'Source path', 'rejima-seo' ); ?></label></th><td><input class="regular-text" id="ost-redirect-source" name="source_path" type="text" placeholder="/old-page/" required><p class="description"><?php esc_html_e( 'Use a path on this site, such as /old-page/. Do not include a query string.', 'rejima-seo' ); ?></p></td></tr>
+					<tr><th scope="row"><label for="rejima-seo-redirect-source"><?php esc_html_e( 'Source path', 'rejima-seo' ); ?></label></th><td><input class="regular-text" id="rejima-seo-redirect-source" name="source_path" type="text" placeholder="/old-page/" required><p class="description"><?php esc_html_e( 'Use a path on this site, such as /old-page/. Do not include a query string.', 'rejima-seo' ); ?></p></td></tr>
 				<tr><th scope="row"><?php esc_html_e( 'Match type', 'rejima-seo' ); ?></th><td><input type="hidden" name="is_regex" value="0"><label><input type="checkbox" name="is_regex" value="1"> <?php esc_html_e( 'Treat the source as a regular expression', 'rejima-seo' ); ?></label><p class="description"><?php esc_html_e( 'Regex sources must begin with ^ and end with $. Use $1, $2, and so on in the target to reuse capture groups. Keep expressions specific; evaluation has match and depth limits. Up to 500 enabled regex rules are allowed.', 'rejima-seo' ); ?></p></td></tr>
-					<tr><th scope="row"><label for="ost-redirect-target"><?php esc_html_e( 'Target path', 'rejima-seo' ); ?></label></th><td><input class="regular-text" id="ost-redirect-target" name="target_path" type="text" placeholder="/new-page/"><p class="description"><?php esc_html_e( 'Required for 301, 302, 307, and 308. Leave blank for 410 or 451.', 'rejima-seo' ); ?></p></td></tr>
-				<tr><th scope="row"><label for="ost-redirect-status"><?php esc_html_e( 'Response', 'rejima-seo' ); ?></label></th><td><select id="ost-redirect-status" name="status_code"><option value="301">301 — <?php esc_html_e( 'Permanent', 'rejima-seo' ); ?></option><option value="302">302 — <?php esc_html_e( 'Temporary', 'rejima-seo' ); ?></option><option value="307">307 — <?php esc_html_e( 'Temporary, preserve method', 'rejima-seo' ); ?></option><option value="308">308 — <?php esc_html_e( 'Permanent, preserve method', 'rejima-seo' ); ?></option><option value="410">410 — <?php esc_html_e( 'Gone', 'rejima-seo' ); ?></option><option value="451">451 — <?php esc_html_e( 'Unavailable for legal reasons', 'rejima-seo' ); ?></option></select></td></tr>
+					<tr><th scope="row"><label for="rejima-seo-redirect-target"><?php esc_html_e( 'Target path', 'rejima-seo' ); ?></label></th><td><input class="regular-text" id="rejima-seo-redirect-target" name="target_path" type="text" placeholder="/new-page/"><p class="description"><?php esc_html_e( 'Required for 301, 302, 307, and 308. Leave blank for 410 or 451.', 'rejima-seo' ); ?></p></td></tr>
+				<tr><th scope="row"><label for="rejima-seo-redirect-status"><?php esc_html_e( 'Response', 'rejima-seo' ); ?></label></th><td><select id="rejima-seo-redirect-status" name="status_code"><option value="301">301 — <?php esc_html_e( 'Permanent', 'rejima-seo' ); ?></option><option value="302">302 — <?php esc_html_e( 'Temporary', 'rejima-seo' ); ?></option><option value="307">307 — <?php esc_html_e( 'Temporary, preserve method', 'rejima-seo' ); ?></option><option value="308">308 — <?php esc_html_e( 'Permanent, preserve method', 'rejima-seo' ); ?></option><option value="410">410 — <?php esc_html_e( 'Gone', 'rejima-seo' ); ?></option><option value="451">451 — <?php esc_html_e( 'Unavailable for legal reasons', 'rejima-seo' ); ?></option></select></td></tr>
 				<tr><th scope="row"><?php esc_html_e( 'Query parameters', 'rejima-seo' ); ?></th><td><input type="hidden" name="preserve_query" value="0"><label><input type="checkbox" name="preserve_query" value="1"> <?php esc_html_e( 'Carry incoming query parameters to the destination URL', 'rejima-seo' ); ?></label><p class="description"><?php esc_html_e( 'Off by default. This applies only to redirect responses, not 410 or 451 rules.', 'rejima-seo' ); ?></p></td></tr>
 				</table>
 				<?php submit_button( __( 'Add redirect', 'rejima-seo' ) ); ?>
@@ -466,21 +476,21 @@ final class Rejima_SEO_Redirect_Manager {
 
 			<h2><?php esc_html_e( 'Current rules', 'rejima-seo' ); ?></h2>
 			<form method="get" action="<?php echo esc_url( admin_url( 'admin.php' ) ); ?>" class="search-form">
-				<input type="hidden" name="page" value="ost-redirects">
-				<label class="screen-reader-text" for="ost-redirect-search"><?php esc_html_e( 'Search redirect paths', 'rejima-seo' ); ?></label>
-				<input type="search" id="ost-redirect-search" name="redirect_search" value="<?php echo esc_attr( $search ); ?>" placeholder="<?php esc_attr_e( 'Search paths', 'rejima-seo' ); ?>">
-				<label class="screen-reader-text" for="ost-redirect-status-filter"><?php esc_html_e( 'Filter by response', 'rejima-seo' ); ?></label>
-				<select id="ost-redirect-status-filter" name="redirect_status"><option value="0"><?php esc_html_e( 'All responses', 'rejima-seo' ); ?></option><?php foreach ( $valid_statuses as $filter_status ) : ?><option value="<?php echo esc_attr( (string) $filter_status ); ?>" <?php selected( $status_filter, $filter_status ); ?>><?php echo esc_html( (string) $filter_status ); ?></option><?php endforeach; ?></select>
+				<input type="hidden" name="page" value="rejima-seo-redirects">
+				<label class="screen-reader-text" for="rejima-seo-redirect-search"><?php esc_html_e( 'Search redirect paths', 'rejima-seo' ); ?></label>
+				<input type="search" id="rejima-seo-redirect-search" name="redirect_search" value="<?php echo esc_attr( $search ); ?>" placeholder="<?php esc_attr_e( 'Search paths', 'rejima-seo' ); ?>">
+				<label class="screen-reader-text" for="rejima-seo-redirect-status-filter"><?php esc_html_e( 'Filter by response', 'rejima-seo' ); ?></label>
+				<select id="rejima-seo-redirect-status-filter" name="redirect_status"><option value="0"><?php esc_html_e( 'All responses', 'rejima-seo' ); ?></option><?php foreach ( $valid_statuses as $filter_status ) : ?><option value="<?php echo esc_attr( (string) $filter_status ); ?>" <?php selected( $status_filter, $filter_status ); ?>><?php echo esc_html( (string) $filter_status ); ?></option><?php endforeach; ?></select>
 				<?php submit_button( __( 'Filter', 'rejima-seo' ), 'secondary', 'submit', false ); ?>
 			</form>
 			<?php if ( empty( $redirects ) ) : ?>
 				<p><?php esc_html_e( 'No redirect rules yet.', 'rejima-seo' ); ?></p>
 			<?php else : ?>
-				<form id="ost-bulk-redirects" method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
+				<form id="rejima-seo-bulk-redirects" method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
 					<input type="hidden" name="action" value="<?php echo esc_attr( self::BULK_ACTION ); ?>">
 					<?php wp_nonce_field( self::BULK_ACTION ); ?>
-					<label for="ost-redirect-bulk-action"><?php esc_html_e( 'With selected rules', 'rejima-seo' ); ?></label>
-					<select id="ost-redirect-bulk-action" name="bulk_action"><option value=""><?php esc_html_e( 'Choose an action', 'rejima-seo' ); ?></option><option value="enable"><?php esc_html_e( 'Enable', 'rejima-seo' ); ?></option><option value="disable"><?php esc_html_e( 'Disable', 'rejima-seo' ); ?></option><option value="delete"><?php esc_html_e( 'Delete', 'rejima-seo' ); ?></option></select>
+					<label for="rejima-seo-redirect-bulk-action"><?php esc_html_e( 'With selected rules', 'rejima-seo' ); ?></label>
+					<select id="rejima-seo-redirect-bulk-action" name="bulk_action"><option value=""><?php esc_html_e( 'Choose an action', 'rejima-seo' ); ?></option><option value="enable"><?php esc_html_e( 'Enable', 'rejima-seo' ); ?></option><option value="disable"><?php esc_html_e( 'Disable', 'rejima-seo' ); ?></option><option value="delete"><?php esc_html_e( 'Delete', 'rejima-seo' ); ?></option></select>
 					<?php submit_button( __( 'Apply', 'rejima-seo' ), 'secondary', 'submit', false ); ?>
 				</form>
 				<table class="widefat striped">
@@ -488,7 +498,7 @@ final class Rejima_SEO_Redirect_Manager {
 					<tbody>
 					<?php foreach ( $redirects as $redirect ) : ?>
 						<tr>
-							<td><input type="checkbox" form="ost-bulk-redirects" name="redirect_ids[]" value="<?php echo esc_attr( (string) $redirect['id'] ); ?>" aria-label="<?php echo esc_attr(
+							<td><input type="checkbox" form="rejima-seo-bulk-redirects" name="redirect_ids[]" value="<?php echo esc_attr( (string) $redirect['id'] ); ?>" aria-label="<?php echo esc_attr(
 								sprintf(
 									/* translators: %s is the redirect source path. */
 									__( 'Select redirect from %s', 'rejima-seo' ),
@@ -513,12 +523,12 @@ final class Rejima_SEO_Redirect_Manager {
 					esc_html( (string) count( $redirects ) ),
 					esc_html( (string) absint( $total ) )
 				); ?></p>
-				<?php if ( $total_pages > 1 ) : ?><p class="tablenav-pages"><?php if ( $current_page > 1 ) : ?><a class="button" href="<?php echo esc_url( add_query_arg( array( 'page' => 'ost-redirects', 'redirect_search' => $search, 'redirect_status' => $status_filter, 'redirect_page' => $current_page - 1 ), admin_url( 'admin.php' ) ) ); ?>"><?php esc_html_e( 'Previous', 'rejima-seo' ); ?></a><?php endif; ?> <span><?php printf(
+				<?php if ( $total_pages > 1 ) : ?><p class="tablenav-pages"><?php if ( $current_page > 1 ) : ?><a class="button" href="<?php echo esc_url( add_query_arg( array( 'page' => 'rejima-seo-redirects', 'redirect_search' => rawurlencode( $search ), 'redirect_status' => $status_filter, 'redirect_page' => $current_page - 1 ), admin_url( 'admin.php' ) ) ); ?>"><?php esc_html_e( 'Previous', 'rejima-seo' ); ?></a><?php endif; ?> <span><?php printf(
 							/* translators: %1$d is the current results page; %2$d is the total number of results pages. */
 							esc_html__( 'Page %1$d of %2$d', 'rejima-seo' ),
 							esc_html( (string) absint( $current_page ) ),
 							esc_html( (string) absint( $total_pages ) )
-						); ?></span> <?php if ( $current_page < $total_pages ) : ?><a class="button" href="<?php echo esc_url( add_query_arg( array( 'page' => 'ost-redirects', 'redirect_search' => $search, 'redirect_status' => $status_filter, 'redirect_page' => $current_page + 1 ), admin_url( 'admin.php' ) ) ); ?>"><?php esc_html_e( 'Next', 'rejima-seo' ); ?></a><?php endif; ?></p><?php endif; ?>
+						); ?></span> <?php if ( $current_page < $total_pages ) : ?><a class="button" href="<?php echo esc_url( add_query_arg( array( 'page' => 'rejima-seo-redirects', 'redirect_search' => rawurlencode( $search ), 'redirect_status' => $status_filter, 'redirect_page' => $current_page + 1 ), admin_url( 'admin.php' ) ) ); ?>"><?php esc_html_e( 'Next', 'rejima-seo' ); ?></a><?php endif; ?></p><?php endif; ?>
 			<?php endif; ?>
 			<h2><?php esc_html_e( 'Import and export', 'rejima-seo' ); ?></h2>
 			<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" style="display:inline-block;margin-right:12px">
@@ -545,13 +555,14 @@ final class Rejima_SEO_Redirect_Manager {
 	}
 
 	public static function add_redirect() {
-		self::require_admin_action( self::ADD_ACTION );
-		$source_value = isset( $_POST['source_path'] ) && is_string( $_POST['source_path'] ) ? wp_unslash( $_POST['source_path'] ) : '';
-		$target_value = isset( $_POST['target_path'] ) && is_string( $_POST['target_path'] ) ? wp_unslash( $_POST['target_path'] ) : '';
-		$status_value = isset( $_POST['status_code'] ) && is_scalar( $_POST['status_code'] ) ? wp_unslash( $_POST['status_code'] ) : 0;
-		$preserve_query = isset( $_POST['preserve_query'] ) && is_scalar( $_POST['preserve_query'] ) && '1' === (string) wp_unslash( $_POST['preserve_query'] );
-		$is_regex = isset( $_POST['is_regex'] ) && is_scalar( $_POST['is_regex'] ) && '1' === (string) wp_unslash( $_POST['is_regex'] );
-		$result = self::store_redirect( $source_value, $target_value, absint( $status_value ), false, true, $preserve_query, $is_regex );
+		self::require_admin_post();
+		check_admin_referer( self::ADD_ACTION );
+		$source_value = isset( $_POST['source_path'] ) && is_string( $_POST['source_path'] ) ? self::sanitize_rule( wp_unslash( $_POST['source_path'] ) ) : '';
+		$target_value = isset( $_POST['target_path'] ) && is_string( $_POST['target_path'] ) ? self::sanitize_rule( wp_unslash( $_POST['target_path'] ) ) : '';
+		$status_value = isset( $_POST['status_code'] ) && is_scalar( $_POST['status_code'] ) ? absint( wp_unslash( $_POST['status_code'] ) ) : 0;
+		$preserve_query = isset( $_POST['preserve_query'] ) && is_scalar( $_POST['preserve_query'] ) && '1' === sanitize_key( wp_unslash( $_POST['preserve_query'] ) );
+		$is_regex = isset( $_POST['is_regex'] ) && is_scalar( $_POST['is_regex'] ) && '1' === sanitize_key( wp_unslash( $_POST['is_regex'] ) );
+		$result = self::store_redirect( $source_value, $target_value, $status_value, false, true, $preserve_query, $is_regex );
 		$pending_id = isset( $_POST['pending_id'] ) && is_scalar( $_POST['pending_id'] ) ? absint( wp_unslash( $_POST['pending_id'] ) ) : 0;
 		$pending_type = isset( $_POST['pending_type'] ) && is_scalar( $_POST['pending_type'] ) ? sanitize_key( wp_unslash( $_POST['pending_type'] ) ) : '';
 		if ( 'added' === $result && 'slug' === $pending_type ) { self::remove_pending_slug_redirect( $source_value ); }
@@ -580,18 +591,19 @@ final class Rejima_SEO_Redirect_Manager {
 	}
 
 	public static function export_redirects() {
-		self::require_admin_action( self::EXPORT_ACTION );
+		self::require_admin_post();
+		check_admin_referer( self::EXPORT_ACTION );
 		global $wpdb;
 		nocache_headers();
 		header( 'Content-Type: text/csv; charset=utf-8' );
 		header( 'Content-Disposition: attachment; filename="rejima-seo-redirects.csv"' );
 		// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fopen -- php://output is the CSV download response stream.
 		$output = fopen( 'php://output', 'w' );
-		fputcsv( $output, array( 'source_path', 'target_path', 'status_code', 'enabled', 'preserve_query', 'is_regex' ) );
+		fputcsv( $output, array( 'source_path', 'target_path', 'status_code', 'enabled', 'preserve_query', 'is_regex' ), ',', '"', '' );
 		$offset = 0;
 		do {
 			$redirects = $wpdb->get_results( $wpdb->prepare( 'SELECT source_path, target_path, status_code, enabled, preserve_query, is_regex FROM %i ORDER BY id ASC LIMIT %d OFFSET %d', self::table_name(), 500, $offset ), ARRAY_A );
-			foreach ( $redirects as $redirect ) { fputcsv( $output, array( $redirect['source_path'], $redirect['target_path'], (int) $redirect['status_code'], (int) $redirect['enabled'], (int) $redirect['preserve_query'], (int) $redirect['is_regex'] ) ); }
+			foreach ( $redirects as $redirect ) { fputcsv( $output, array( $redirect['source_path'], $redirect['target_path'], (int) $redirect['status_code'], (int) $redirect['enabled'], (int) $redirect['preserve_query'], (int) $redirect['is_regex'] ), ',', '"', '' ); }
 			$offset += count( $redirects );
 		} while ( count( $redirects ) === 500 );
 		// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fclose -- Closes the php://output CSV response stream.
@@ -600,15 +612,16 @@ final class Rejima_SEO_Redirect_Manager {
 	}
 
 	public static function import_redirects() {
-		self::require_admin_action( self::IMPORT_ACTION );
-		if ( ! isset( $_FILES['redirect_csv'] ) || ! is_array( $_FILES['redirect_csv'] ) || ! isset( $_FILES['redirect_csv']['error'], $_FILES['redirect_csv']['size'], $_FILES['redirect_csv']['tmp_name'] ) || ! is_string( $_FILES['redirect_csv']['tmp_name'] ) || UPLOAD_ERR_OK !== (int) $_FILES['redirect_csv']['error'] || (int) $_FILES['redirect_csv']['size'] > 1048576 || ! is_uploaded_file( $_FILES['redirect_csv']['tmp_name'] ) ) {
+		self::require_admin_post();
+		check_admin_referer( self::IMPORT_ACTION );
+		if ( ! isset( $_FILES['redirect_csv'] ) || ! is_array( $_FILES['redirect_csv'] ) || ! isset( $_FILES['redirect_csv']['error'], $_FILES['redirect_csv']['size'], $_FILES['redirect_csv']['tmp_name'] ) || ! is_string( $_FILES['redirect_csv']['tmp_name'] ) || UPLOAD_ERR_OK !== $_FILES['redirect_csv']['error'] || ! is_int( $_FILES['redirect_csv']['size'] ) || $_FILES['redirect_csv']['size'] > 1048576 || ! is_uploaded_file( $_FILES['redirect_csv']['tmp_name'] ) ) {
 			self::redirect_to_page( 'import_error' );
 		}
 
 		// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fopen -- Reads the temporary file from a verified WordPress upload.
 		$handle = fopen( $_FILES['redirect_csv']['tmp_name'], 'rb' );
 		if ( false === $handle ) { self::redirect_to_page( 'import_error' ); }
-		$headers = fgetcsv( $handle, 4096, ',' );
+		$headers = fgetcsv( $handle, 0, ',', '"', '' );
 		if ( ! is_array( $headers ) ) {
 			// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fclose -- Closes the verified uploaded CSV after a parse error.
 			fclose( $handle );
@@ -624,7 +637,7 @@ final class Rejima_SEO_Redirect_Manager {
 
 		$report = array( 'added' => 0, 'skipped' => 0, 'invalid' => 0 );
 		$row_count = 0;
-		while ( ( $row = fgetcsv( $handle, 4096, ',' ) ) !== false && $row_count < 1000 ) {
+		while ( $row_count < 1000 && ( $row = fgetcsv( $handle, 0, ',', '"', '' ) ) !== false ) {
 			++$row_count;
 			$source_value = $row[ $columns['source_path'] ] ?? '';
 			$target_value = $row[ $columns['target_path'] ] ?? '';
@@ -642,15 +655,16 @@ final class Rejima_SEO_Redirect_Manager {
 			elseif ( 'duplicate' === $result ) { ++$report['skipped']; }
 			else { ++$report['invalid']; }
 		}
-		if ( $row_count >= 1000 && false !== fgetcsv( $handle, 4096, ',' ) ) { ++$report['invalid']; }
+		if ( $row_count >= 1000 && false !== fgetcsv( $handle, 0, ',', '"', '' ) ) { ++$report['invalid']; }
 		// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fclose -- Closes the verified uploaded CSV stream.
 		fclose( $handle );
-		set_transient( 'ost_redirect_import_' . get_current_user_id(), $report, MINUTE_IN_SECONDS );
+		set_transient( 'rejima_seo_redirect_import_' . get_current_user_id(), $report, MINUTE_IN_SECONDS );
 		self::redirect_to_page( 'imported' );
 	}
 
 	public static function import_yoast_redirects() {
-		self::require_admin_action( self::YOAST_IMPORT_ACTION );
+		self::require_admin_post();
+		check_admin_referer( self::YOAST_IMPORT_ACTION );
 		$report = array( 'added' => 0, 'skipped' => 0, 'invalid' => 0 );
 		$sources = array(
 			'base' => get_option( 'wpseo-premium-redirects-base', array() ),
@@ -676,20 +690,21 @@ final class Rejima_SEO_Redirect_Manager {
 				if ( ! $source || ( '' !== (string) $target_value && ! $target ) ) { ++$report['invalid']; continue; }
 				$status = absint( $status_value );
 				if ( ! $status ) { $status = 301; }
-				$result = self::store_redirect( $source, $target ? $target : '', $status, false, false, false, $is_regex );
+				$result = self::store_redirect( (string) $origin_value, (string) $target_value, $status, false, false, false, $is_regex );
 				if ( 'added' === $result ) { ++$report['added']; }
 				elseif ( 'duplicate' === $result ) { ++$report['skipped']; }
 				else { ++$report['invalid']; }
 			}
 		}
 		if ( 0 === $processed ) { self::redirect_to_page( 'yoast_empty' ); }
-		set_transient( 'ost_redirect_yoast_import_' . get_current_user_id(), $report, MINUTE_IN_SECONDS );
+		set_transient( 'rejima_seo_redirect_yoast_import_' . get_current_user_id(), $report, MINUTE_IN_SECONDS );
 		self::redirect_to_page( 'yoast_imported' );
 	}
 
 	public static function delete_redirect() {
 		$id = isset( $_POST['redirect_id'] ) && is_scalar( $_POST['redirect_id'] ) ? absint( wp_unslash( $_POST['redirect_id'] ) ) : 0;
-		self::require_admin_action( self::DELETE_ACTION . '_' . $id );
+		self::require_admin_post();
+		check_admin_referer( self::DELETE_ACTION . '_' . $id );
 		if ( ! $id ) {
 			self::redirect_to_page( 'invalid' );
 		}
@@ -701,26 +716,27 @@ final class Rejima_SEO_Redirect_Manager {
 
 	public static function toggle_redirect() {
 		$id = isset( $_POST['redirect_id'] ) && is_scalar( $_POST['redirect_id'] ) ? absint( wp_unslash( $_POST['redirect_id'] ) ) : 0;
-		self::require_admin_action( self::TOGGLE_ACTION . '_' . $id );
+		self::require_admin_post();
+		check_admin_referer( self::TOGGLE_ACTION . '_' . $id );
 		if ( ! $id ) { self::redirect_to_page( 'invalid' ); }
 
 		global $wpdb;
 		$table = self::table_name();
-		$redirect = $wpdb->get_row( $wpdb->prepare( "SELECT source_path, target_path, status_code, enabled, is_regex FROM {$table} WHERE id = %d LIMIT 1", $id ), ARRAY_A );
+		$redirect = $wpdb->get_row( $wpdb->prepare( "SELECT source_path, target_path, status_code, enabled, is_regex FROM %i WHERE id = %d LIMIT 1", $table, $id ), ARRAY_A );
 		if ( ! $redirect ) { self::redirect_to_page( 'invalid' ); }
 		$enable = ! (int) $redirect['enabled'];
-		if ( $enable && ! empty( $redirect['is_regex'] ) && (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$table} WHERE enabled = 1 AND is_regex = 1" ) >= self::MAX_ENABLED_REGEX_RULES ) { self::redirect_to_page( 'limit' ); }
+		if ( $enable && ! empty( $redirect['is_regex'] ) && (int) $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(*) FROM %i WHERE enabled = 1 AND is_regex = 1', $table ) ) >= self::MAX_ENABLED_REGEX_RULES ) { self::redirect_to_page( 'limit' ); }
 		if ( $enable && empty( $redirect['is_regex'] ) && $redirect['target_path'] && self::would_loop( $redirect['source_path'], $redirect['target_path'] ) ) { self::redirect_to_page( 'loop' ); }
 		$wpdb->update( $table, array( 'enabled' => $enable ? 1 : 0, 'updated_at' => current_time( 'mysql', true ) ), array( 'id' => $id ), array( '%d', '%s' ), array( '%d' ) );
 		self::redirect_to_page( $enable ? 'enabled' : 'disabled' );
 	}
 
 	public static function bulk_redirects() {
-		self::require_admin_action( self::BULK_ACTION );
+		self::require_admin_post();
+		check_admin_referer( self::BULK_ACTION );
 		$action = isset( $_POST['bulk_action'] ) && is_scalar( $_POST['bulk_action'] ) ? sanitize_key( wp_unslash( $_POST['bulk_action'] ) ) : '';
-		$raw_ids = isset( $_POST['redirect_ids'] ) && is_array( $_POST['redirect_ids'] ) ? wp_unslash( $_POST['redirect_ids'] ) : array();
-		$raw_ids = array_filter( $raw_ids, 'is_scalar' );
-		$ids = array_values( array_unique( array_filter( array_map( 'absint', $raw_ids ) ) ) );
+		$raw_ids = isset( $_POST['redirect_ids'] ) && is_array( $_POST['redirect_ids'] ) ? array_filter( map_deep( wp_unslash( $_POST['redirect_ids'] ), 'absint' ), 'is_int' ) : array();
+		$ids = array_values( array_unique( array_filter( $raw_ids ) ) );
 		$ids = array_slice( $ids, 0, 100 );
 		if ( ! in_array( $action, array( 'enable', 'disable', 'delete' ), true ) || ! $ids ) { self::redirect_to_page( 'bulk_invalid' ); }
 
@@ -730,48 +746,50 @@ final class Rejima_SEO_Redirect_Manager {
 		$skipped = 0;
 		if ( 'delete' === $action ) {
 			foreach ( $ids as $id ) { $deleted = $wpdb->delete( $table, array( 'id' => $id ), array( '%d' ) ); if ( false !== $deleted && $deleted > 0 ) { ++$updated; } }
-			self::redirect_to_page( 'bulk_deleted', array( 'ost_redirect_updated' => $updated ) );
+			self::redirect_to_page( 'bulk_deleted', array( 'rejima_seo_redirect_updated' => $updated ) );
 		}
 		if ( 'disable' === $action ) {
 			foreach ( $ids as $id ) { $result = $wpdb->update( $table, array( 'enabled' => 0, 'updated_at' => current_time( 'mysql', true ) ), array( 'id' => $id ), array( '%d', '%s' ), array( '%d' ) ); if ( false !== $result && $result > 0 ) { ++$updated; } }
-			self::redirect_to_page( 'bulk_disabled', array( 'ost_redirect_updated' => $updated ) );
+			self::redirect_to_page( 'bulk_disabled', array( 'rejima_seo_redirect_updated' => $updated ) );
 		}
 
 		foreach ( $ids as $id ) {
-			$redirect = $wpdb->get_row( $wpdb->prepare( "SELECT source_path, target_path, enabled, is_regex FROM {$table} WHERE id = %d LIMIT 1", $id ), ARRAY_A );
+			$redirect = $wpdb->get_row( $wpdb->prepare( "SELECT source_path, target_path, enabled, is_regex FROM %i WHERE id = %d LIMIT 1", $table, $id ), ARRAY_A );
 			if ( ! $redirect ) { ++$skipped; continue; }
 			if ( ! (int) $redirect['enabled'] ) {
-				if ( ! empty( $redirect['is_regex'] ) && (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$table} WHERE enabled = 1 AND is_regex = 1" ) >= self::MAX_ENABLED_REGEX_RULES ) { ++$skipped; continue; }
+				if ( ! empty( $redirect['is_regex'] ) && (int) $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(*) FROM %i WHERE enabled = 1 AND is_regex = 1', $table ) ) >= self::MAX_ENABLED_REGEX_RULES ) { ++$skipped; continue; }
 				if ( empty( $redirect['is_regex'] ) && $redirect['target_path'] && self::would_loop( $redirect['source_path'], $redirect['target_path'] ) ) { ++$skipped; continue; }
 				$result = $wpdb->update( $table, array( 'enabled' => 1, 'updated_at' => current_time( 'mysql', true ) ), array( 'id' => $id ), array( '%d', '%s' ), array( '%d' ) );
 				if ( false !== $result && $result > 0 ) { ++$updated; } else { ++$skipped; }
 			}
 		}
-		self::redirect_to_page( 'bulk_enabled', array( 'ost_redirect_updated' => $updated, 'ost_redirect_skipped' => $skipped ) );
+		self::redirect_to_page( 'bulk_enabled', array( 'rejima_seo_redirect_updated' => $updated, 'rejima_seo_redirect_skipped' => $skipped ) );
 	}
 
 	public static function save_404_settings() {
-		self::require_admin_action( self::SAVE_404_SETTINGS_ACTION );
-		$enabled = isset( $_POST['enabled'] ) && is_scalar( $_POST['enabled'] ) && '1' === (string) wp_unslash( $_POST['enabled'] );
-		update_option( 'ost_404_logging_enabled', $enabled ? 1 : 0, false );
+		self::require_admin_post();
+		check_admin_referer( self::SAVE_404_SETTINGS_ACTION );
+		$enabled = isset( $_POST['enabled'] ) && is_scalar( $_POST['enabled'] ) && '1' === sanitize_key( wp_unslash( $_POST['enabled'] ) );
+		update_option( 'rejima_seo_404_logging_enabled', $enabled ? 1 : 0, false );
 		if ( $enabled ) { self::ensure_cleanup_schedule(); }
-		if ( ! $enabled && ! self::has_not_found_rows() ) { wp_clear_scheduled_hook( 'ost_cleanup_404_log' ); }
+		if ( ! $enabled && ! self::has_not_found_rows() ) { wp_clear_scheduled_hook( 'rejima_seo_cleanup_404_log' ); }
 		self::redirect_to_page( '404_settings_saved' );
 	}
 
 	public static function ensure_cleanup_schedule() {
-		if ( get_option( 'ost_404_logging_enabled', 0 ) && ! wp_next_scheduled( 'ost_cleanup_404_log' ) ) { wp_schedule_event( time() + HOUR_IN_SECONDS, 'daily', 'ost_cleanup_404_log' ); }
+		if ( get_option( 'rejima_seo_404_logging_enabled', 0 ) && ! wp_next_scheduled( 'rejima_seo_cleanup_404_log' ) ) { wp_schedule_event( time() + HOUR_IN_SECONDS, 'daily', 'rejima_seo_cleanup_404_log' ); }
 	}
 
 	public static function deactivate_cleanup() {
-		wp_clear_scheduled_hook( 'ost_cleanup_404_log' );
+		wp_clear_scheduled_hook( 'rejima_seo_cleanup_404_log' );
 	}
 
 	public static function clear_404_log() {
-		self::require_admin_action( self::CLEAR_404_LOG_ACTION );
+		self::require_admin_post();
+		check_admin_referer( self::CLEAR_404_LOG_ACTION );
 		global $wpdb;
 		$wpdb->query( $wpdb->prepare( 'DELETE FROM %i', self::not_found_table_name() ) );
-		if ( ! get_option( 'ost_404_logging_enabled', 0 ) ) { wp_clear_scheduled_hook( 'ost_cleanup_404_log' ); }
+		if ( ! get_option( 'rejima_seo_404_logging_enabled', 0 ) ) { wp_clear_scheduled_hook( 'rejima_seo_cleanup_404_log' ); }
 		self::redirect_to_page( '404_log_cleared' );
 	}
 
@@ -782,30 +800,28 @@ final class Rejima_SEO_Redirect_Manager {
 
 	public static function cleanup_expired_not_found_log() {
 		self::cleanup_not_found_log();
-		if ( ! get_option( 'ost_404_logging_enabled', 0 ) && ! self::has_not_found_rows() ) { wp_clear_scheduled_hook( 'ost_cleanup_404_log' ); }
+		if ( ! get_option( 'rejima_seo_404_logging_enabled', 0 ) && ! self::has_not_found_rows() ) { wp_clear_scheduled_hook( 'rejima_seo_cleanup_404_log' ); }
 	}
 
 	public static function add_privacy_policy_content() {
-		if ( ! function_exists( 'wp_add_privacy_policy_content' ) || ! get_option( 'ost_404_logging_enabled', 0 ) ) { return; }
+		if ( ! function_exists( 'wp_add_privacy_policy_content' ) || ! get_option( 'rejima_seo_404_logging_enabled', 0 ) ) { return; }
 		$content = '<p>' . esc_html__( 'Rejima SEO can optionally log paths that return a 404 response. When enabled, it stores up to 500 distinct request paths and hit counts locally. A path expires 30 days after its last hit. It does not store query strings, IP addresses, user agents, or referrers. Request paths may contain personal information. Site administrators can view and clear the log under Rejima SEO → Redirects.', 'rejima-seo' ) . '</p>';
 		wp_add_privacy_policy_content( __( 'Rejima SEO', 'rejima-seo' ), $content );
 	}
 
 	private static function cleanup_not_found_log() {
-		if ( get_transient( 'ost_404_log_cleanup' ) ) { return; }
+		if ( get_transient( 'rejima_seo_404_log_cleanup' ) ) { return; }
 		global $wpdb;
 		$cutoff = gmdate( 'Y-m-d H:i:s', time() - self::NOT_FOUND_RETENTION_DAYS * DAY_IN_SECONDS );
 		$wpdb->query( $wpdb->prepare( 'DELETE FROM %i WHERE last_seen < %s', self::not_found_table_name(), $cutoff ) );
-		set_transient( 'ost_404_log_cleanup', 1, DAY_IN_SECONDS );
+		set_transient( 'rejima_seo_404_log_cleanup', 1, DAY_IN_SECONDS );
 	}
 
 	private static function log_not_found_path() {
-		if ( ! get_option( 'ost_404_logging_enabled', 0 ) || ! get_option( 'permalink_structure' ) || ! is_404() ) { return; }
-		$method = isset( $_SERVER['REQUEST_METHOD'] ) && is_string( $_SERVER['REQUEST_METHOD'] ) ? strtoupper( $_SERVER['REQUEST_METHOD'] ) : '';
+		if ( ! get_option( 'rejima_seo_404_logging_enabled', 0 ) || ! get_option( 'permalink_structure' ) || ! is_404() ) { return; }
+		$method = isset( $_SERVER['REQUEST_METHOD'] ) && is_string( $_SERVER['REQUEST_METHOD'] ) ? strtoupper( sanitize_key( wp_unslash( $_SERVER['REQUEST_METHOD'] ) ) ) : '';
 		if ( ! in_array( $method, array( 'GET', 'HEAD' ), true ) ) { return; }
-		$request_uri = isset( $_SERVER['REQUEST_URI'] ) && is_string( $_SERVER['REQUEST_URI'] ) ? wp_unslash( $_SERVER['REQUEST_URI'] ) : '/';
-		$request_path = wp_parse_url( $request_uri, PHP_URL_PATH );
-		$path = self::normalize_path( is_string( $request_path ) ? $request_path : '/' );
+		$path = self::normalize_path( self::request_path() );
 		if ( ! $path || '/' === $path ) { return; }
 
 		self::cleanup_not_found_log();
@@ -819,25 +835,57 @@ final class Rejima_SEO_Redirect_Manager {
 		if ( $overflow ) { $wpdb->query( $wpdb->prepare( 'DELETE FROM %i ORDER BY last_seen ASC, id ASC LIMIT %d', $table, $overflow ) ); }
 	}
 
-	private static function require_admin_action( $action ) {
+	private static function require_admin_post() {
 		if ( ! current_user_can( 'manage_options' ) ) {
 			wp_die( esc_html__( 'You do not have permission to perform this action.', 'rejima-seo' ) );
 		}
-		check_admin_referer( $action );
+		if ( ! isset( $_SERVER['REQUEST_METHOD'] ) || ! is_string( $_SERVER['REQUEST_METHOD'] ) || 'POST' !== sanitize_text_field( wp_unslash( $_SERVER['REQUEST_METHOD'] ) ) ) { wp_die( esc_html__( 'A POST request is required.', 'rejima-seo' ) ); }
 	}
 
 	private static function redirect_to_page( $notice, $extra_args = array() ) {
-		$args = array_merge( array( 'page' => 'ost-redirects', 'ost_redirect_notice' => sanitize_key( $notice ) ), is_array( $extra_args ) ? $extra_args : array() );
+		$args = array_merge( array( 'page' => 'rejima-seo-redirects', 'rejima_seo_redirect_notice' => sanitize_key( $notice ) ), is_array( $extra_args ) ? $extra_args : array() );
 		wp_safe_redirect( add_query_arg( $args, admin_url( 'admin.php' ) ) );
 		exit;
 	}
 
-	private static function normalize_path( $value ) {
+	/** Reject unsafe rules instead of silently turning them into a different URL.
+	 * sanitize_text_field() alone would destroy percent-encoded international slugs.
+	 */
+	private static function sanitize_rule( $value ) {
+		if ( ! is_string( $value ) || strlen( $value ) > 4096 ) { return ''; }
+		$decoded = rawurldecode( $value );
+		if ( preg_match( '/[<>\x00-\x1f\x7f]/', $decoded ) || wp_check_invalid_utf8( $decoded ) !== $decoded ) { return ''; }
+		return trim( wp_strip_all_tags( $value ) );
+	}
+
+	public static function request_path() {
+		if ( ! isset( $_SERVER['REQUEST_URI'] ) || ! is_string( $_SERVER['REQUEST_URI'] ) ) { return ''; }
+		$path = self::sanitize_rule( explode( '?', wp_unslash( $_SERVER['REQUEST_URI'] ), 2 )[0] );
+		return '/' === substr( $path, 0, 1 ) && '//' !== substr( $path, 0, 2 ) ? $path : '';
+	}
+
+	private static function sanitize_query_args( $args, $depth = 0 ) {
+		$clean = array();
+		if ( ! is_array( $args ) || $depth > 5 ) { return $clean; }
+		foreach ( $args as $key => $value ) {
+			// Preserve case-sensitive campaign keys. Never rewrite a bad key into a good one.
+			if ( ! preg_match( '/^[a-zA-Z0-9_-]{1,128}$/D', (string) $key ) || in_array( strtolower( (string) $key ), array( '_wpnonce', '_wp_http_referer', 'password', 'access_token' ), true ) ) { continue; }
+			if ( is_array( $value ) ) {
+				$nested = self::sanitize_query_args( $value, $depth + 1 );
+				if ( $nested ) { $clean[ $key ] = $nested; }
+			} elseif ( is_string( $value ) ) {
+				$clean[ $key ] = sanitize_text_field( $value );
+			}
+		}
+		return $clean;
+	}
+
+	private static function normalize_path( $value, $strip_home = true ) {
 		if ( ! is_string( $value ) ) {
 			return false;
 		}
-		$value = trim( $value );
-		if ( '' === $value || strlen( $value ) > 4096 || false !== strpos( $value, '\\' ) || preg_match( '/[\x00-\x20\x7f]/', $value ) ) {
+		$value = self::sanitize_rule( $value );
+		if ( '' === $value || strlen( $value ) > 4096 || false !== strpos( rawurldecode( $value ), '\\' ) || 0 === strpos( $value, '//' ) || preg_match( '/[\x00-\x20\x7f]/', $value ) ) {
 			return false;
 		}
 
@@ -858,7 +906,7 @@ final class Rejima_SEO_Redirect_Manager {
 		}
 
 		$home_path = untrailingslashit( (string) wp_parse_url( home_url( '/' ), PHP_URL_PATH ) );
-		if ( '' !== $home_path && ( $path === $home_path || 0 === strpos( $path, $home_path . '/' ) ) ) {
+		if ( $strip_home && '' !== $home_path && ( $path === $home_path || 0 === strpos( $path, $home_path . '/' ) ) ) {
 			$path = substr( $path, strlen( $home_path ) );
 		}
 		$path = '/' . ltrim( $path, '/' );
@@ -872,7 +920,7 @@ final class Rejima_SEO_Redirect_Manager {
 
 	private static function normalize_regex( $value ) {
 		if ( ! is_string( $value ) ) { return false; }
-		$value = trim( $value );
+		$value = self::sanitize_rule( $value );
 		if ( '' === $value || strlen( $value ) > 2048 || preg_match( '/[\x00-\x20\x7f]/', $value ) || false !== strpos( $value, '~' ) || '^' !== substr( $value, 0, 1 ) || '$' !== substr( $value, -1 ) ) { return false; }
 		$backslashes = 0;
 		for ( $index = strlen( $value ) - 2; $index >= 0 && '\\' === $value[ $index ]; --$index ) { ++$backslashes; }
@@ -886,7 +934,7 @@ final class Rejima_SEO_Redirect_Manager {
 	}
 
 	private static function compiled_regex( $pattern ) {
-		return '(*LIMIT_MATCH=10000)(*LIMIT_DEPTH=1000)~' . $pattern . '~';
+		return '~(*LIMIT_MATCH=10000)(*LIMIT_DEPTH=1000)\A(?:' . $pattern . ')\z~D';
 	}
 
 	private static function find_redirect_for_path( $path ) {
@@ -895,17 +943,21 @@ final class Rejima_SEO_Redirect_Manager {
 			$wpdb->prepare( 'SELECT id, source_path, target_path, status_code, preserve_query, is_regex FROM %i WHERE source_hash = %s AND source_path = %s AND enabled = 1 AND is_regex = 0 LIMIT 1', self::table_name(), hash( 'sha256', $path ), $path ),
 			ARRAY_A
 		);
-		if ( $exact ) { $exact['resolved_target'] = $exact['target_path']; return $exact; }
+		if ( $exact ) {
+			$exact['resolved_target'] = $exact['target_path'] ? self::normalize_path( $exact['target_path'], false ) : '';
+			return false === $exact['resolved_target'] ? false : $exact;
+		}
 		$regexes = $wpdb->get_results( $wpdb->prepare( 'SELECT id, source_path, target_path, status_code, preserve_query, is_regex FROM %i WHERE enabled = 1 AND is_regex = 1 ORDER BY id ASC LIMIT 500', self::table_name() ), ARRAY_A );
 		foreach ( $regexes as $regex ) {
 			$matches = array();
+			if ( self::sanitize_rule( $regex['source_path'] ) !== $regex['source_path'] || false !== strpos( $regex['source_path'], '~' ) ) { continue; }
 			if ( 1 !== @preg_match( self::compiled_regex( $regex['source_path'] ), $path, $matches ) ) { continue; }
 			$resolved = preg_replace_callback(
 				'/\$(?:\{([0-9]+)\}|([0-9]+))/',
 				function( $capture ) use ( $matches ) { $group = isset( $capture[1] ) && '' !== $capture[1] ? $capture[1] : ( $capture[2] ?? '0' ); $index = (int) $group; return isset( $matches[ $index ] ) ? $matches[ $index ] : ''; },
 				$regex['target_path']
 			);
-			$regex['resolved_target'] = in_array( (int) $regex['status_code'], array( 410, 451 ), true ) ? '' : self::normalize_path( is_string( $resolved ) ? $resolved : '' );
+			$regex['resolved_target'] = in_array( (int) $regex['status_code'], array( 410, 451 ), true ) ? '' : self::normalize_path( is_string( $resolved ) ? $resolved : '', false );
 			if ( false !== $regex['resolved_target'] ) { return $regex; }
 		}
 		return false;
@@ -932,10 +984,10 @@ final class Rejima_SEO_Redirect_Manager {
 	}
 
 	public static function maybe_add_slug_redirect( $post_id, $post_after, $post_before ) {
-		if ( ! get_option( 'permalink_structure' ) || ! $post_before instanceof WP_Post || ! $post_after instanceof WP_Post || wp_is_post_revision( $post_id ) || wp_is_post_autosave( $post_id ) ) {
+		if ( ! Rejima_SEO::toolkit_owns_output() || ! get_option( 'permalink_structure' ) || ! $post_before instanceof WP_Post || ! $post_after instanceof WP_Post || wp_is_post_revision( $post_id ) || wp_is_post_autosave( $post_id ) ) {
 			return;
 		}
-		if ( 'publish' !== $post_before->post_status || 'publish' !== $post_after->post_status || $post_before->post_type !== $post_after->post_type || $post_before->post_name === $post_after->post_name ) {
+		if ( ! is_post_type_viewable( $post_after->post_type ) || 'attachment' === $post_after->post_type || $post_before->post_password || $post_after->post_password || 'publish' !== $post_before->post_status || 'publish' !== $post_after->post_status || $post_before->post_type !== $post_after->post_type || $post_before->post_name === $post_after->post_name ) {
 			return;
 		}
 
@@ -944,7 +996,7 @@ final class Rejima_SEO_Redirect_Manager {
 		if ( ! $source || ! $target || $source === $target || self::would_loop( $source, $target ) ) {
 			return;
 		}
-		if ( get_option( 'ost_slug_redirect_prompt', 0 ) ) {
+		if ( get_option( 'rejima_seo_slug_redirect_prompt', 0 ) ) {
 			global $wpdb;
 			$existing_source = $wpdb->get_var( $wpdb->prepare( 'SELECT id FROM %i WHERE source_hash = %s AND source_path = %s AND is_regex = 0 LIMIT 1', self::table_name(), hash( 'sha256', $source ), $source ) );
 			if ( ! $existing_source ) { self::queue_pending_slug_redirect( $post_id, $source, $target, get_the_title( $post_after ) ); }
@@ -960,9 +1012,7 @@ final class Rejima_SEO_Redirect_Manager {
 		}
 		if ( ! get_option( 'permalink_structure' ) ) { self::log_not_found_path(); return; }
 
-		$request_uri = isset( $_SERVER['REQUEST_URI'] ) ? wp_unslash( $_SERVER['REQUEST_URI'] ) : '/';
-		$request_path = wp_parse_url( $request_uri, PHP_URL_PATH );
-		$source       = self::normalize_path( is_string( $request_path ) ? $request_path : '/' );
+		$source = self::normalize_path( self::request_path() );
 		if ( ! $source ) {
 			return;
 		}
@@ -981,14 +1031,13 @@ final class Rejima_SEO_Redirect_Manager {
 			wp_die( esc_html__( 'This URL is no longer available.', 'rejima-seo' ), esc_html__( 'Content unavailable', 'rejima-seo' ), array( 'response' => absint( $status ), 'back_link' => false ) );
 		}
 
-		if ( ! $redirect['resolved_target'] || self::would_loop( $source, $redirect['resolved_target'] ) ) { return; }
+		if ( ! in_array( $status, array( 301, 302, 307, 308 ), true ) || ! $redirect['resolved_target'] || self::would_loop( $source, $redirect['resolved_target'] ) ) { return; }
 		$destination = home_url( $redirect['resolved_target'] );
-		if ( ! empty( $redirect['preserve_query'] ) && isset( $_SERVER['QUERY_STRING'] ) && is_string( $_SERVER['QUERY_STRING'] ) && '' !== $_SERVER['QUERY_STRING'] ) {
-			$query_args = array();
-			wp_parse_str( wp_unslash( $_SERVER['QUERY_STRING'] ), $query_args );
-			if ( $query_args ) { $destination = add_query_arg( $query_args, $destination ); }
+		if ( ! empty( $redirect['preserve_query'] ) ) {
+			// Public, read-only navigation. Use PHP's parsed query and encode every value once.
+			$query_args = self::sanitize_query_args( wp_unslash( $_GET ) );
+			if ( $query_args ) { $destination .= '?' . http_build_query( $query_args, '', '&', PHP_QUERY_RFC3986 ); }
 		}
-		wp_safe_redirect( $destination, $status, 'Rejima SEO' );
-		exit;
+		if ( wp_safe_redirect( $destination, $status, 'Rejima SEO' ) ) { exit; }
 	}
 }

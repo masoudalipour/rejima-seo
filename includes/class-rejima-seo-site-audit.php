@@ -14,7 +14,7 @@ final class Rejima_SEO_Site_Audit {
 	}
 
 	public static function add_menu() {
-		add_submenu_page( 'rejima-seo', __( 'SEO Audit', 'rejima-seo' ), __( 'SEO Audit', 'rejima-seo' ), 'manage_options', 'ost-site-audit', array( __CLASS__, 'render_page' ) );
+		add_submenu_page( 'rejima-seo', __( 'SEO Audit', 'rejima-seo' ), __( 'SEO Audit', 'rejima-seo' ), 'manage_options', 'rejima-seo-site-audit', array( __CLASS__, 'render_page' ) );
 	}
 
 	private static function active_seo_plugins() {
@@ -34,7 +34,7 @@ final class Rejima_SEO_Site_Audit {
 		$post_types = array_values( array_diff( get_post_types( array( 'public' => true ), 'names' ), array( 'attachment' ) ) );
 		if ( ! $post_types ) { return 0; }
 		$placeholders = implode( ', ', array_fill( 0, count( $post_types ), '%s' ) );
-		$args = array_merge( array( $wpdb->posts, $wpdb->postmeta, '_ost_meta_description' ), $post_types );
+		$args = array_merge( array( $wpdb->posts, $wpdb->postmeta, '_rejima_seo_meta_description' ), $post_types );
 		return (int) $wpdb->get_var(
 			$wpdb->prepare(
 				"SELECT COUNT(DISTINCT p.ID) FROM %i p LEFT JOIN %i m ON p.ID = m.post_id AND m.meta_key = %s WHERE p.post_status = 'publish' AND p.post_type IN ({$placeholders}) AND (m.meta_id IS NULL OR TRIM(m.meta_value) = '')",
@@ -110,7 +110,7 @@ final class Rejima_SEO_Site_Audit {
 				number_format_i18n( $missing_alt )
 			) : __( 'Every image attachment has saved alt text.', 'rejima-seo' ),
 			'action' => __( 'Review image alt text', 'rejima-seo' ),
-			'url' => admin_url( 'admin.php?page=ost-image-alt-editor' ),
+			'url' => admin_url( 'admin.php?page=rejima-seo-image-alt-editor' ),
 		);
 
 		$missing_descriptions = self::count_missing_descriptions();
@@ -128,7 +128,7 @@ final class Rejima_SEO_Site_Audit {
 				number_format_i18n( $missing_descriptions )
 			) : __( 'Every published public item has a saved custom meta description.', 'rejima-seo' ),
 			'action' => __( 'Review metadata', 'rejima-seo' ),
-			'url' => admin_url( 'admin.php?page=ost-bulk-editor' ),
+			'url' => admin_url( 'admin.php?page=rejima-seo-bulk-editor' ),
 		);
 
 		return $findings;
@@ -137,7 +137,7 @@ final class Rejima_SEO_Site_Audit {
 	private static function product_identifiers() {
 		if ( ! function_exists( 'wc_get_product' ) || ! current_user_can( 'edit_products' ) ) { return; }
 		// Read-only pagination of the catalog, with bounded work per admin request.
-		$page = isset( $_GET['identifier_page'] ) && is_scalar( $_GET['identifier_page'] ) ? max( 1, absint( $_GET['identifier_page'] ) ) : 1;
+		$page = max( 1, Rejima_SEO::query_number( 'identifier_page' ) );
 		$query = new WP_Query( array(
 			'post_type' => 'product', 'post_status' => 'publish', 'posts_per_page' => 100,
 			'orderby' => 'ID', 'order' => 'ASC', 'paged' => $page,
@@ -157,12 +157,12 @@ final class Rejima_SEO_Site_Audit {
 		echo '<ul>';
 		foreach ( $missing as $post ) {
 			$url = get_edit_post_link( $post->ID, 'raw' );
-			$name = esc_html( get_the_title( $post ) );
-			echo '<li>' . ( $url ? '<a href="' . esc_url( $url ) . '">' . $name . '</a>' : $name ) . '</li>';
+			$name = get_the_title( $post );
+			echo '<li>' . ( $url ? '<a href="' . esc_url( $url ) . '">' . esc_html( $name ) . '</a>' : esc_html( $name ) ) . '</li>';
 		}
 		echo '</ul>';
 		echo wp_kses_post( (string) paginate_links( array(
-			'base' => admin_url( 'admin.php?page=ost-site-audit&identifier_page=%#%' ),
+			'base' => admin_url( 'admin.php?page=rejima-seo-site-audit&identifier_page=%#%' ),
 			'current' => $page, 'total' => $query->max_num_pages, 'add_fragment' => '#product-identifiers',
 		) ) );
 	}
@@ -176,7 +176,7 @@ final class Rejima_SEO_Site_Audit {
 			<p><?php esc_html_e( 'These checks use local WordPress settings and content metadata. They do not crawl public pages, test external links, validate rich results, or measure page speed. Review each finding and make changes only when they fit your site.', 'rejima-seo' ); ?></p>
 			<table class="widefat striped"><thead><tr><th><?php esc_html_e( 'Check', 'rejima-seo' ); ?></th><th><?php esc_html_e( 'Finding', 'rejima-seo' ); ?></th><th><?php esc_html_e( 'Review', 'rejima-seo' ); ?></th></tr></thead><tbody>
 			<?php foreach ( $findings as $finding ) : ?>
-				<tr><th scope="row"><?php echo esc_html( $finding['label'] ); ?></th><td><span class="ost-audit-status ost-audit-status-<?php echo esc_attr( $finding['tone'] ); ?>"><?php echo esc_html( ucfirst( $finding['tone'] ) ); ?></span> <?php echo esc_html( $finding['detail'] ); ?></td><td><a class="button button-secondary" href="<?php echo esc_url( $finding['url'] ); ?>"><?php echo esc_html( $finding['action'] ); ?></a></td></tr>
+				<tr><th scope="row"><?php echo esc_html( $finding['label'] ); ?></th><td><span class="rejima-seo-audit-status rejima-seo-audit-status-<?php echo esc_attr( $finding['tone'] ); ?>"><?php echo esc_html( ucfirst( $finding['tone'] ) ); ?></span> <?php echo esc_html( $finding['detail'] ); ?></td><td><a class="button button-secondary" href="<?php echo esc_url( $finding['url'] ); ?>"><?php echo esc_html( $finding['action'] ); ?></a></td></tr>
 			<?php endforeach; ?>
 			</tbody></table>
 			<?php self::product_identifiers(); ?>

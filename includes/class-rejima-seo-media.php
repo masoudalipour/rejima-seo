@@ -62,7 +62,7 @@ final class Rejima_SEO_Media {
 		if ( ! in_array( $_SERVER['REQUEST_METHOD'] ?? '', array( 'GET', 'HEAD' ), true ) || ! Rejima_SEO::toolkit_owns_output() ) {
 			return;
 		}
-		$settings = get_option( 'ost_settings', array() );
+		$settings = get_option( 'rejima_seo_settings', array() );
 		if ( ! in_array( $settings['redirect_attachments'] ?? 0, array( 1, '1' ), true ) ) {
 			return;
 		}
@@ -79,7 +79,7 @@ final class Rejima_SEO_Media {
 			return;
 		}
 		$target = wp_parse_url( $url, PHP_URL_PATH );
-		$request = wp_parse_url( wp_unslash( $_SERVER['REQUEST_URI'] ?? '' ), PHP_URL_PATH );
+		$request = Rejima_SEO_Redirect_Manager::request_path();
 		if ( ! $target || ! $request || untrailingslashit( rawurldecode( $request ) ) === untrailingslashit( rawurldecode( $target ) ) ) {
 			return;
 		}

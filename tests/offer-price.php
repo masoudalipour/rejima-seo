@@ -18,7 +18,7 @@ $settings_filter = static function ( $s ) use ( &$options ) {
 	return $s;
 };
 add_filter( 'woocommerce_currency', $currency_filter, 999 );
-add_filter( 'option_ost_settings', $settings_filter, 999 );
+add_filter( 'option_rejima_seo_settings', $settings_filter, 999 );
 try {
 	$product = new WC_Product_Simple();
 	$product->set_tax_status( 'none' );
@@ -52,5 +52,5 @@ try {
 	echo "Offer price checks passed.\n";
 } finally {
 	remove_filter( 'woocommerce_currency', $currency_filter, 999 );
-	remove_filter( 'option_ost_settings', $settings_filter, 999 );
+	remove_filter( 'option_rejima_seo_settings', $settings_filter, 999 );
 }

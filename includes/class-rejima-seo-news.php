@@ -9,7 +9,7 @@
 if ( ! defined( 'ABSPATH' ) ) { exit; }
 
 final class Rejima_SEO_News {
-	const EXCLUDE_META = '_ost_news_excluded';
+	const EXCLUDE_META = '_rejima_seo_news_excluded';
 	const PAGE_SIZE = 1000;
 	const MAX_PAGES = 50000;
 
@@ -20,7 +20,7 @@ final class Rejima_SEO_News {
 	}
 
 	public static function register_route() {
-		add_rewrite_rule( '^rejima-seo-news-sitemap\.xml$', 'index.php?ost_news_sitemap=1', 'top' );
+		add_rewrite_rule( '^rejima-seo-news-sitemap\.xml$', 'index.php?rejima_seo_news_sitemap=1', 'top' );
 	}
 
 	private static function post_types() {
@@ -61,13 +61,13 @@ final class Rejima_SEO_News {
 	}
 
 	private static function settings() {
-		$settings = get_option( 'ost_settings', array() );
+		$settings = get_option( 'rejima_seo_settings', array() );
 		return self::sanitize_settings( is_array( $settings ) ? ( $settings['news'] ?? array() ) : array() );
 	}
 
 	private static function sitemap_url( $page = 0 ) {
-		$url = get_option( 'permalink_structure' ) ? home_url( '/rejima-seo-news-sitemap.xml' ) : add_query_arg( 'ost_news_sitemap', '1', home_url( '/' ) );
-		return $page ? add_query_arg( 'ost_news_page', $page, $url ) : $url;
+		$url = get_option( 'permalink_structure' ) ? home_url( '/rejima-seo-news-sitemap.xml' ) : add_query_arg( 'rejima_seo_news_sitemap', '1', home_url( '/' ) );
+		return $page ? add_query_arg( 'rejima_seo_news_page', $page, $url ) : $url;
 	}
 
 	private static function excluded_category_ids( $settings ) {
@@ -81,25 +81,25 @@ final class Rejima_SEO_News {
 		<p><?php esc_html_e( 'Use this for news articles. It lists eligible articles published in the last two days and adds NewsArticle structured data to eligible articles of any age.', 'rejima-seo' ); ?></p>
 		<table class="form-table"><tbody>
 			<tr><th scope="row"><?php esc_html_e( 'Enable News SEO', 'rejima-seo' ); ?></th><td><label>
-				<input type="checkbox" name="ost_settings[news][enabled]" value="1" <?php checked( $settings['enabled'] ); ?>>
+				<input type="checkbox" name="rejima_seo_settings[news][enabled]" value="1" <?php checked( $settings['enabled'] ); ?>>
 				<?php esc_html_e( 'Publish a separate News sitemap and add NewsArticle structured data', 'rejima-seo' ); ?>
 			</label></td></tr>
 			<tr><th scope="row"><label for="rejima-news-name"><?php esc_html_e( 'Publication name', 'rejima-seo' ); ?></label></th><td>
-				<input class="regular-text" id="rejima-news-name" name="ost_settings[news][publication_name]" value="<?php echo esc_attr( $settings['publication_name'] ); ?>">
+				<input class="regular-text" id="rejima-news-name" name="rejima_seo_settings[news][publication_name]" value="<?php echo esc_attr( $settings['publication_name'] ); ?>">
 				<p class="description"><?php esc_html_e( 'Use the name shown on your articles in Google News. Leave blank to use the site title.', 'rejima-seo' ); ?></p>
 			</td></tr>
 			<tr><th scope="row"><label for="rejima-news-language"><?php esc_html_e( 'Publication language', 'rejima-seo' ); ?></label></th><td>
-				<input id="rejima-news-language" name="ost_settings[news][language]" maxlength="5" pattern="[A-Za-z]{2,3}|[Zz][Hh]-[Cc][Nn]|[Zz][Hh]-[Tt][Ww]" placeholder="<?php echo esc_attr( self::language_from_locale() ); ?>" value="<?php echo esc_attr( $settings['language'] ); ?>">
+				<input id="rejima-news-language" name="rejima_seo_settings[news][language]" maxlength="5" pattern="[A-Za-z]{2,3}|[Zz][Hh]-[Cc][Nn]|[Zz][Hh]-[Tt][Ww]" placeholder="<?php echo esc_attr( self::language_from_locale() ); ?>" value="<?php echo esc_attr( $settings['language'] ); ?>">
 				<p class="description"><?php esc_html_e( 'Enter a two- or three-letter ISO 639 code, zh-cn, or zh-tw. Leave blank to use the site language.', 'rejima-seo' ); ?></p>
 			</td></tr>
 			<tr><th scope="row"><?php esc_html_e( 'News post types', 'rejima-seo' ); ?></th><td>
 				<?php foreach ( self::post_types() as $type => $object ) : ?>
-					<label><input type="checkbox" name="ost_settings[news][post_types][]" value="<?php echo esc_attr( $type ); ?>" <?php checked( in_array( $type, $settings['post_types'], true ) ); ?>> <?php echo esc_html( $object->labels->name ); ?></label><br>
+					<label><input type="checkbox" name="rejima_seo_settings[news][post_types][]" value="<?php echo esc_attr( $type ); ?>" <?php checked( in_array( $type, $settings['post_types'], true ) ); ?>> <?php echo esc_html( $object->labels->name ); ?></label><br>
 				<?php endforeach; ?>
 				<p class="description"><?php esc_html_e( 'Select at least one post type to publish the News sitemap.', 'rejima-seo' ); ?></p>
 			</td></tr>
 			<tr><th scope="row"><label for="rejima-news-categories"><?php esc_html_e( 'Exclude categories', 'rejima-seo' ); ?></label></th><td>
-				<input class="regular-text" id="rejima-news-categories" name="ost_settings[news][excluded_categories]" value="<?php echo esc_attr( $settings['excluded_categories'] ); ?>">
+				<input class="regular-text" id="rejima-news-categories" name="rejima_seo_settings[news][excluded_categories]" value="<?php echo esc_attr( $settings['excluded_categories'] ); ?>">
 				<p class="description"><?php esc_html_e( 'Optional category IDs, separated by commas or spaces. This also excludes articles in their subcategories from the News sitemap and automatic NewsArticle structured data.', 'rejima-seo' ); ?></p>
 			</td></tr>
 		</tbody></table>
@@ -117,8 +117,8 @@ final class Rejima_SEO_News {
 		if ( ! self::selected_post( $post, self::settings() ) ) { return; }
 		?>
 		<p>
-			<input type="hidden" name="_ost_news_excluded" value="0">
-			<label><input type="checkbox" name="_ost_news_excluded" value="1" <?php checked( '1', get_post_meta( $post->ID, self::EXCLUDE_META, true ) ); ?>>
+			<input type="hidden" name="_rejima_seo_news_excluded" value="0">
+			<label><input type="checkbox" name="_rejima_seo_news_excluded" value="1" <?php checked( '1', get_post_meta( $post->ID, self::EXCLUDE_META, true ) ); ?>>
 				<?php esc_html_e( 'Exclude this article from the News sitemap and ask Google News to omit it from news results', 'rejima-seo' ); ?>
 			</label>
 		</p>
@@ -128,7 +128,7 @@ final class Rejima_SEO_News {
 	public static function is_news_article( $post ) {
 		$settings = self::settings();
 		if ( ! self::selected_post( $post, $settings ) || Rejima_SEO::is_utility_page( $post ) || 'publish' !== $post->post_status || '' !== $post->post_password
-			|| '1' === get_post_meta( $post->ID, self::EXCLUDE_META, true ) || '1' === get_post_meta( $post->ID, '_ost_noindex', true )
+			|| '1' === get_post_meta( $post->ID, self::EXCLUDE_META, true ) || '1' === get_post_meta( $post->ID, '_rejima_seo_noindex', true )
 			|| '' !== get_post_meta( $post->ID, Rejima_SEO::META_CANONICAL, true ) ) {
 			return false;
 		}
@@ -167,9 +167,9 @@ final class Rejima_SEO_News {
 	}
 
 	public static function output_sitemap() {
-		if ( ! get_query_var( 'ost_news_sitemap' ) ) { return; }
+		if ( ! get_query_var( 'rejima_seo_news_sitemap' ) ) { return; }
 		$settings = self::settings();
-		$page_raw = get_query_var( 'ost_news_page', '' );
+		$page_raw = get_query_var( 'rejima_seo_news_page', '' );
 		$valid_page = is_scalar( $page_raw ) && ( '' === $page_raw || preg_match( '/^[1-9][0-9]{0,4}$/D', (string) $page_raw ) );
 		$page = $valid_page ? (int) $page_raw : 0;
 		if ( ! get_option( 'blog_public' ) || ! Rejima_SEO::toolkit_owns_output() || ! $settings['enabled'] || ! $settings['post_types']
@@ -178,7 +178,7 @@ final class Rejima_SEO_News {
 			nocache_headers();
 			exit;
 		}
-		$all_settings = get_option( 'ost_settings', array() );
+		$all_settings = get_option( 'rejima_seo_settings', array() );
 		$excluded_posts = is_array( $all_settings ) && is_string( $all_settings['sitemap_excluded_posts'] ?? null ) ? explode( ',', $all_settings['sitemap_excluded_posts'] ) : array();
 		$publication = $settings['publication_name'] ? $settings['publication_name'] : trim( wp_strip_all_tags( get_bloginfo( 'name' ) ) );
 		$language = $settings['language'] ? $settings['language'] : self::language_from_locale();
@@ -202,7 +202,7 @@ final class Rejima_SEO_News {
 			) ),
 			'meta_query' => array(
 				'relation' => 'AND',
-				self::meta_absent_or( '_ost_noindex', '!=', '1' ),
+				self::meta_absent_or( '_rejima_seo_noindex', '!=', '1' ),
 				self::meta_absent_or( self::EXCLUDE_META, '!=', '1' ),
 				self::meta_absent_or( Rejima_SEO::META_CANONICAL, '=', '' ),
 			),

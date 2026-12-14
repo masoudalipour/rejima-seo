@@ -15,7 +15,7 @@ final class Rejima_SEO_HTML_Sitemap {
 	}
 
 	private static function selected_types( $group ) {
-		$settings = get_option( 'ost_settings', array() );
+		$settings = get_option( 'rejima_seo_settings', array() );
 		$settings = is_array( $settings ) ? $settings : array();
 		if ( 'posts' === $group ) {
 			return Rejima_SEO::sitemap_post_types( $settings );
@@ -31,13 +31,13 @@ final class Rejima_SEO_HTML_Sitemap {
 	private static function visibility_meta_query() {
 		return array(
 			'relation' => 'AND',
-			array( 'relation' => 'OR', array( 'key' => '_ost_noindex', 'compare' => 'NOT EXISTS' ), array( 'key' => '_ost_noindex', 'value' => '1', 'compare' => '!=' ) ),
-			array( 'relation' => 'OR', array( 'key' => '_ost_canonical_url', 'compare' => 'NOT EXISTS' ), array( 'key' => '_ost_canonical_url', 'value' => '', 'compare' => '=' ) ),
+			array( 'relation' => 'OR', array( 'key' => '_rejima_seo_noindex', 'compare' => 'NOT EXISTS' ), array( 'key' => '_rejima_seo_noindex', 'value' => '1', 'compare' => '!=' ) ),
+			array( 'relation' => 'OR', array( 'key' => '_rejima_seo_canonical_url', 'compare' => 'NOT EXISTS' ), array( 'key' => '_rejima_seo_canonical_url', 'value' => '', 'compare' => '=' ) ),
 		);
 	}
 
 	private static function excluded_ids( $key ) {
-		$settings = get_option( 'ost_settings', array() );
+		$settings = get_option( 'rejima_seo_settings', array() );
 		$value = is_array( $settings ) && isset( $settings[ $key ] ) && is_scalar( $settings[ $key ] ) ? (string) $settings[ $key ] : '';
 		$ids = array_slice( array_values( array_unique( array_filter( array_map( 'absint', explode( ',', $value ) ) ) ) ), 0, 500 );
 		if ( 'sitemap_excluded_posts' === $key && class_exists( 'Rejima_SEO' ) ) { $ids = array_values( array_unique( array_merge( $ids, Rejima_SEO::sitemap_excluded_page_ids() ) ) ); }
@@ -52,7 +52,7 @@ final class Rejima_SEO_HTML_Sitemap {
 		if ( $total_pages < 2 ) { return ''; }
 		$items = array();
 		if ( $page > 1 ) {
-			$previous = add_query_arg( array( 'ost_html_page' => $page - 1, 'ost_html_type' => $section_key ), $base_url );
+			$previous = add_query_arg( array( 'rejima_seo_html_page' => $page - 1, 'rejima_seo_html_type' => $section_key ), $base_url );
 			$items[] = '<a rel="prev" href="' . esc_url( $previous ) . '">' . esc_html__( 'Previous', 'rejima-seo' ) . '</a>';
 		}
 		$items[] = '<span>' . sprintf(
@@ -62,10 +62,10 @@ final class Rejima_SEO_HTML_Sitemap {
 			esc_html( (string) absint( $total_pages ) )
 		) . '</span>';
 		if ( $page < $total_pages ) {
-			$next = add_query_arg( array( 'ost_html_page' => $page + 1, 'ost_html_type' => $section_key ), $base_url );
+			$next = add_query_arg( array( 'rejima_seo_html_page' => $page + 1, 'rejima_seo_html_type' => $section_key ), $base_url );
 			$items[] = '<a rel="next" href="' . esc_url( $next ) . '">' . esc_html__( 'Next', 'rejima-seo' ) . '</a>';
 		}
-		return '<nav class="ost-html-sitemap__pagination" aria-label="' . esc_attr__( 'Sitemap pages', 'rejima-seo' ) . '">' . implode( ' ', $items ) . '</nav>';
+		return '<nav class="rejima-seo-html-sitemap__pagination" aria-label="' . esc_attr__( 'Sitemap pages', 'rejima-seo' ) . '">' . implode( ' ', $items ) . '</nav>';
 	}
 
 	private static function post_type_section( $post_type, $active_section, $page, $per_page, $base_url ) {
@@ -86,7 +86,7 @@ final class Rejima_SEO_HTML_Sitemap {
 			'post__not_in' => self::excluded_ids( 'sitemap_excluded_posts' ),
 			'meta_query' => self::visibility_meta_query(),
 		) );
-		$html = '<section class="ost-html-sitemap__section"><h2>' . esc_html( $object->labels->name ) . '</h2>';
+		$html = '<section class="rejima-seo-html-sitemap__section"><h2>' . esc_html( $object->labels->name ) . '</h2>';
 		if ( $query->have_posts() ) {
 			$html .= '<ul>';
 			foreach ( $query->posts as $post ) { $html .= '<li><a href="' . esc_url( get_permalink( $post ) ) . '">' . esc_html( get_the_title( $post ) ) . '</a></li>'; }
@@ -105,7 +105,7 @@ final class Rejima_SEO_HTML_Sitemap {
 		$args = array( 'taxonomy' => $taxonomy, 'hide_empty' => true, 'exclude' => Rejima_SEO_Archive_Robots::sitemap_exclusions( array( $taxonomy ), self::excluded_ids( 'sitemap_excluded_terms' ) ), 'meta_query' => self::visibility_meta_query() );
 		$total = Rejima_SEO::sitemap_term_count( $args );
 		$terms = get_terms( array_merge( $args, array( 'fields' => 'all', 'number' => $per_page, 'offset' => ( $section_page - 1 ) * $per_page, 'orderby' => 'name', 'order' => 'ASC' ) ) );
-		$html = '<section class="ost-html-sitemap__section"><h2>' . esc_html( $object->labels->name ) . '</h2>';
+		$html = '<section class="rejima-seo-html-sitemap__section"><h2>' . esc_html( $object->labels->name ) . '</h2>';
 		if ( is_wp_error( $terms ) || is_wp_error( $total ) ) { $html .= '<p>' . esc_html__( 'This taxonomy could not be listed.', 'rejima-seo' ) . '</p>'; }
 		elseif ( $terms ) {
 			$html .= '<ul>';
@@ -116,15 +116,15 @@ final class Rejima_SEO_HTML_Sitemap {
 		return $html;
 	}
 
-	public static function render( $attributes ) {
-		$attributes = shortcode_atts( array( 'per_page' => 100 ), is_array( $attributes ) ? $attributes : array(), 'open_seo_html_sitemap' );
+	public static function render( $attributes, $content = null, $tag = 'rejima_seo_html_sitemap' ) {
+		$attributes = shortcode_atts( array( 'per_page' => 100 ), is_array( $attributes ) ? $attributes : array(), $tag );
 		$per_page = isset( $attributes['per_page'] ) && is_scalar( $attributes['per_page'] ) ? min( 200, max( 10, absint( $attributes['per_page'] ) ) ) : 100;
 		if ( ! $per_page ) { $per_page = 100; }
-		$page = isset( $_GET['ost_html_page'] ) && is_scalar( $_GET['ost_html_page'] ) ? max( 1, absint( wp_unslash( $_GET['ost_html_page'] ) ) ) : 1;
-		$active_section = isset( $_GET['ost_html_type'] ) && is_string( $_GET['ost_html_type'] ) ? sanitize_key( wp_unslash( $_GET['ost_html_type'] ) ) : '';
+		$page = max( 1, Rejima_SEO::query_number( 'rejima_seo_html_page' ) );
+		$active_section = Rejima_SEO::query_key( 'rejima_seo_html_type' );
 		$queried_id = get_queried_object_id();
 		$base_url = $queried_id ? get_permalink( $queried_id ) : home_url( '/' );
-		$html = '<div class="ost-html-sitemap">';
+		$html = '<div class="rejima-seo-html-sitemap">';
 		foreach ( self::selected_types( 'posts' ) as $post_type ) { $html .= self::post_type_section( $post_type, $active_section, $page, $per_page, $base_url ); }
 		foreach ( self::selected_types( 'taxonomies' ) as $taxonomy ) { $html .= self::taxonomy_section( $taxonomy, $active_section, $page, $per_page, $base_url ); }
 		$html .= '</div>';

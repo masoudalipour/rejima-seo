@@ -12,33 +12,30 @@ if ( ! defined( 'WP_UNINSTALL_PLUGIN' ) ) {
 }
 
 global $wpdb;
-$wpdb->query( 'DROP TABLE IF EXISTS ' . $wpdb->prefix . 'ost_404_log' );
-$wpdb->query( 'DROP TABLE IF EXISTS ' . $wpdb->prefix . 'ost_internal_links' );
-delete_option( 'ost_404_logging_enabled' );
-delete_transient( 'ost_404_log_cleanup' );
-delete_transient( 'ost_pending_slug_redirects' );
-wp_clear_scheduled_hook( 'ost_cleanup_404_log' );
-delete_option( 'ost_internal_link_db_version' );
-delete_option( 'ost_internal_link_scan_cursor' );
-delete_option( 'ost_internal_link_scan_status' );
-wp_clear_scheduled_hook( 'ost_internal_links_scan_batch' );
-if ( function_exists( '_get_cron_array' ) ) {
-	$cron = _get_cron_array();
-	foreach ( (array) $cron as $timestamp => $hooks ) {
-		if ( empty( $hooks['ost_internal_links_index_post'] ) ) { continue; }
-		foreach ( $hooks['ost_internal_links_index_post'] as $event ) {
-			wp_unschedule_event( $timestamp, 'ost_internal_links_index_post', isset( $event['args'] ) ? $event['args'] : array() );
-		}
-	}
+$wpdb->query( $wpdb->prepare( 'DROP TABLE IF EXISTS %i', $wpdb->prefix . 'rejima_seo_404_log' ) );
+$wpdb->query( $wpdb->prepare( 'DROP TABLE IF EXISTS %i', $wpdb->prefix . 'rejima_seo_internal_links' ) );
+delete_option( 'rejima_seo_404_logging_enabled' );
+delete_transient( 'rejima_seo_404_log_cleanup' );
+delete_transient( 'rejima_seo_pending_slug_redirects' );
+wp_clear_scheduled_hook( 'rejima_seo_cleanup_404_log' );
+delete_option( 'rejima_seo_internal_link_db_version' );
+delete_option( 'rejima_seo_internal_link_scan_cursor' );
+delete_option( 'rejima_seo_internal_link_scan_status' );
+wp_clear_scheduled_hook( 'rejima_seo_internal_links_scan_batch' );
+wp_unschedule_hook( 'rejima_seo_internal_links_index_post' );
+delete_option( 'rejima_seo_ai_api_key' );
+delete_option( 'rejima_seo_indexnow_key' );
+delete_option( 'rejima_seo_indexnow_history' );
+delete_option( 'rejima_seo_redirect_db_version' );
+delete_option( 'rejima_seo_route_version' );
+$rejima_seo_gsc_refresh_token = get_option( 'rejima_seo_gsc_refresh_token', '' );
+if ( is_string( $rejima_seo_gsc_refresh_token ) && '' !== $rejima_seo_gsc_refresh_token ) {
+	delete_transient( 'rejima_seo_gsc_access_' . substr( hash( 'sha256', $rejima_seo_gsc_refresh_token ), 0, 40 ) );
 }
-$gsc_refresh_token = get_option( 'ost_gsc_refresh_token', '' );
-if ( is_string( $gsc_refresh_token ) && '' !== $gsc_refresh_token ) {
-	delete_transient( 'ost_gsc_access_' . substr( hash( 'sha256', $gsc_refresh_token ), 0, 40 ) );
+$rejima_seo_gsc_report_cache_keys = get_option( 'rejima_seo_gsc_report_cache_keys', array() );
+foreach ( (array) $rejima_seo_gsc_report_cache_keys as $rejima_seo_gsc_report_cache_key ) {
+	if ( is_string( $rejima_seo_gsc_report_cache_key ) && 0 === strpos( $rejima_seo_gsc_report_cache_key, 'rejima_seo_gsc_report_' ) ) { delete_transient( $rejima_seo_gsc_report_cache_key ); }
 }
-$gsc_report_cache_keys = get_option( 'ost_gsc_report_cache_keys', array() );
-foreach ( (array) $gsc_report_cache_keys as $gsc_report_cache_key ) {
-	if ( is_string( $gsc_report_cache_key ) && 0 === strpos( $gsc_report_cache_key, 'ost_gsc_report_' ) ) { delete_transient( $gsc_report_cache_key ); }
-}
-foreach ( array( 'ost_gsc_client_id', 'ost_gsc_client_secret', 'ost_gsc_refresh_token', 'ost_gsc_connected_at', 'ost_gsc_site_url', 'ost_gsc_report_cache_keys' ) as $gsc_option ) {
-	delete_option( $gsc_option );
+foreach ( array( 'rejima_seo_gsc_client_id', 'rejima_seo_gsc_client_secret', 'rejima_seo_gsc_refresh_token', 'rejima_seo_gsc_connected_at', 'rejima_seo_gsc_site_url', 'rejima_seo_gsc_report_cache_keys' ) as $rejima_seo_gsc_option ) {
+	delete_option( $rejima_seo_gsc_option );
 }

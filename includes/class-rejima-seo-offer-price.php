@@ -26,21 +26,21 @@ final class Rejima_SEO_Offer_Price {
 
 	public static function render_settings() {
 		if ( ! function_exists( 'get_woocommerce_currency' ) ) { return; }
-		$settings = self::settings( get_option( 'ost_settings', array() )['offer_price'] ?? array() );
+		$settings = self::settings( get_option( 'rejima_seo_settings', array() )['offer_price'] ?? array() );
 		?>
 		<h2><?php esc_html_e( 'WooCommerce offer currency', 'rejima-seo' ); ?></h2>
 		<p><?php esc_html_e( 'Applies only when WooCommerce reports IRT and Rejima SEO manages output. Store prices, checkout, orders and payments keep their existing currency.', 'rejima-seo' ); ?></p>
 		<table class="form-table">
 			<tr><th scope="row"><label for="rejima-offer-currency"><?php esc_html_e( 'SEO currency override', 'rejima-seo' ); ?></label></th>
-			<td><select id="rejima-offer-currency" name="ost_settings[offer_price][currency]">
+			<td><select id="rejima-offer-currency" name="rejima_seo_settings[offer_price][currency]">
 				<option value="IRR" <?php selected( $settings['currency'], 'IRR' ); ?>><?php esc_html_e( 'Iranian rial (IRR) for Toman prices', 'rejima-seo' ); ?></option>
 				<option value="store" <?php selected( $settings['currency'], 'store' ); ?>><?php esc_html_e( 'Use store currency', 'rejima-seo' ); ?></option>
 			</select></td></tr>
 			<tr><th scope="row"><?php esc_html_e( 'Price conversion multiplier', 'rejima-seo' ); ?></th>
 			<td><?php echo esc_html( self::RIALS_PER_TOMAN ); ?> <?php esc_html_e( 'rials per Toman (fixed)', 'rejima-seo' ); ?></td></tr>
 			<tr><th scope="row"><?php esc_html_e( 'Secondary price', 'rejima-seo' ); ?></th>
-			<td><input type="hidden" name="ost_settings[offer_price][show_rials]" value="0">
-			<label><input type="checkbox" name="ost_settings[offer_price][show_rials]" value="1" <?php checked( $settings['show_rials'] ); ?>> <?php esc_html_e( 'Show the equivalent rial amount alongside the Toman price on product pages', 'rejima-seo' ); ?></label>
+			<td><input type="hidden" name="rejima_seo_settings[offer_price][show_rials]" value="0">
+			<label><input type="checkbox" name="rejima_seo_settings[offer_price][show_rials]" value="1" <?php checked( $settings['show_rials'] ); ?>> <?php esc_html_e( 'Show the equivalent rial amount alongside the Toman price on product pages', 'rejima-seo' ); ?></label>
 			<p class="description"><?php esc_html_e( 'Keep this enabled unless your theme already shows the same rial amount and currency.', 'rejima-seo' ); ?></p></td></tr>
 		</table>
 		<?php
@@ -48,7 +48,7 @@ final class Rejima_SEO_Offer_Price {
 
 	private static function converts( $currency, $display = false ) {
 		if ( 'IRT' !== $currency || ! Rejima_SEO::toolkit_owns_output() ) { return false; }
-		$settings = self::settings( get_option( 'ost_settings', array() )['offer_price'] ?? array() );
+		$settings = self::settings( get_option( 'rejima_seo_settings', array() )['offer_price'] ?? array() );
 		return 'IRR' === $settings['currency'] && ( ! $display || $settings['show_rials'] );
 	}
 

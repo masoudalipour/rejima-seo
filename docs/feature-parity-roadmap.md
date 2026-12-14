@@ -38,7 +38,7 @@ The requested target is the user-facing plugin functionality in the current prem
 
 This list excludes commercial entitlements (support response times, Academy courses, seat counts, and site limits). It does not claim that plugin code can provide another vendor's hosted AI without a user-selected provider or account.
 
-## Current baseline (0.50.0)
+## Current baseline (0.51.0)
 
 | Area | Current state | Remaining work |
 | --- | --- | --- |
@@ -53,7 +53,7 @@ This list excludes commercial entitlements (support response times, Academy cour
 | Redirects | Exact-match and anchored regex same-site rules for 301, 302, 307, 308, 410, and 451; up to 500 enabled regex rules with bounded match/depth; exact rules take precedence; runtime cycle checks; search/status filters; per-rule and bulk enable/disable/delete; hit counts; automatic 301 after a published post URL changes by default or optional one-day administrator confirmation prompt; redirect or 410 admin prompts when public items are trashed or permanently deleted; bounded CSV import/export preserving enabled, query forwarding, and regex type; supported Yoast Premium redirect options can be copied as disabled rules for review; optional 404 path log capped at 500 paths with 30-day idle expiry, no query/IP/agent/referrer data, and one-click 301 form | Other redirect-tool importers, taxonomy redirects, source-query matching |
 | Content analysis | Local focus and related keyphrase/synonym placement checks (1 focus, up to 4 related phrases, 10 synonyms, and up to 10 editor-supplied focus phrase forms), rough title/description length guidance, word/sentence counts, content-level internal/external link counts, image alt-text signals, cornerstone flag, related-page search; optional batched link index shows inbound/outbound counts and likely orphans for up to 100 saved absolute/root-relative links per post | Automatic language-aware word-form analysis, language-aware readability, rendered-page and broken-link crawling, richer recommendations, visual editor integration, bulk actions |
 | Site audit | Local admin checks for search visibility, HTTPS, permalink structure, supported SEO plugin conflicts, images without saved media-library alt text, and published items without custom meta descriptions; findings link to settings/editor screens and do not change settings | Full site crawl, broken-link scanning, schema/rich-result checks, performance signals, Search Console reports, automatic safe fixes |
-| AI and image alt text | Optional OpenAI metadata suggestions for saved posts and a single-image alt-text draft using a site-owner-supplied key; off by default, requested per item, and reviewed before save. Optional filename-based alt labels, bounded backfill, and a paginated manual image-alt editor | Product/category AI suggestions, bulk generation, provider alternatives, granular cost controls, image quality checks |
+| AI and image alt text | Optional metadata and image alt-text drafts through the WordPress AI Client or a legacy OpenAI key; off by default, requested per item, and reviewed before save. Optional filename-based alt labels, bounded backfill, and a paginated manual image-alt editor | Product/category AI suggestions, bulk generation, provider alternatives, granular cost controls, image quality checks |
 | Analytics and search services | Optional read-only Google Search Console reports for web, web multimodal, image, video, News tab, Discover, and Google News, with supported generative AI scope, selectable date ranges and equal-length period comparison, daily clicks/impressions charts, CTR, average position where available, query/page substring filters, top rows, and CSV exports; optional IndexNow submissions and bounded response history; opt-in curated `llms.txt` and Markdown views | Report history and complete query/page datasets |
 
 ## Capability checklist
@@ -96,7 +96,7 @@ This list excludes commercial entitlements (support response times, Academy cour
 - [ ] Exclude cart, checkout, account, filtered/faceted, and other low-value URLs from sitemaps and indexing when configured.
 - [ ] Product description and image-alt checks, including featured, gallery, and variation images; safe bulk-edit flow. (Short-description and saved alt-text counts cover the featured image, gallery, and up to 100 variation images; quality checks and product-specific bulk editing remain.)
 - [ ] Product-specific search/social previews and a schema preview/diagnostic view. (Products use the generic editor preview and taxonomy terms have live archive previews; offer-aware product previews and schema diagnostics remain.)
-- [ ] Optional AI-assisted product/category titles, descriptions, and image alt text via site-owner credentials. (Post SEO title/description drafts through the OpenAI API are implemented; other scopes and providers remain.)
+- [ ] Optional AI-assisted product/category titles, descriptions, and image alt text via site-owner credentials. (Post SEO title/description drafts through the WordPress AI Client or OpenAI are implemented; other scopes and providers remain.)
 
 ### Site audits, analytics, and search services
 
