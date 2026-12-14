@@ -2,6 +2,10 @@
 
 An independent, free WordPress SEO plugin. Yoast and SureRank are referenced only to describe metadata import compatibility; their names belong to their respective owners.
 
+## Version 0.53.1
+
+This patch fixes false unsaved-change warnings, keeps settings search from interrupting text composition and recognizes private site values used by privacy plugins. See the [release notes](docs/releases/v0.53.1.md) for visibility checks and upgrade guidance.
+
 ## Version 0.53.0
 
 Open **Rejima SEO** to check SEO output, search visibility and WooCommerce offer currency. Search for a setting or choose a section, edit related templates together and save changes across sections. See the [release notes](docs/releases/v0.53.0.md) for navigation and upgrade details.

@@ -72,6 +72,9 @@
 	search.blur();
 	expectClosed();
 	query('product');
+	const composing = new KeyboardEvent('keydown', { key: 'Enter', isComposing: true, bubbles: true, cancelable: true });
+	search.dispatchEvent(composing);
+	check(!composing.defaultPrevented && document.activeElement === search && !results.hidden, 'IME Enter opened a result');
 	press('Enter', document.querySelector('#title'), true);
 	expectClosed();
 	result.textContent = 'PASS';

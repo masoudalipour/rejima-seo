@@ -3,7 +3,7 @@
 if ( ! defined( 'ABSPATH' ) ) { exit; }
 
 $rejima_seo_owns_output = self::toolkit_owns_output();
-$rejima_seo_visible = (bool) get_option( 'blog_public' );
+$rejima_seo_visible = self::site_is_public();
 $rejima_seo_shop = function_exists( 'get_woocommerce_currency' );
 $rejima_seo_sections = array(
 	'overview' => array( 'dashboard', __( 'Overview', 'rejima-seo' ) ),

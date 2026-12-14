@@ -9,7 +9,9 @@
 	</nav>
 	<div class="rj-search" hidden><input id="rj-find"><div id="rj-results"></div><span id="rj-search-status"></span></div>
 	<div class="rj-content">
-		<form id="rj-settings">
+		<form id="rj-settings" data-return="https://admin.example.com/wp-admin/admin.php?page=rejima-seo">
+			<input type="hidden" name="_wpnonce" value="nonce">
+			<input type="hidden" name="_wp_http_referer" value="/wp-admin/admin.php?page=rejima-seo">
 			<section id="rj-general">
 				<input name="title" value="Saved">
 				<textarea name="summary">Original</textarea>
@@ -67,6 +69,19 @@
 		form.reset();
 		form.dispatchEvent(new Event('input'));
 		expectDirty(false, 'All edits reverted');
+		// A restored nonce is not a user edit.
+		fields._wpnonce.value = 'restored';
+		form.dispatchEvent(new Event('input'));
+		expectDirty(false, 'Restored nonce counted as an edit');
+		// Simulate a save that never navigates away (stalled, stopped or restored from bfcache).
+		form.dispatchEvent(new Event('submit', { cancelable: true }));
+		check(fields._wp_http_referer.value === location.pathname + '?page=rejima-seo#rj-general', 'Return address must be relative');
+		fields.title.value = 'Edit';
+		form.dispatchEvent(new Event('input'));
+		expectDirty(true, 'Edit after save missed');
+		fields.title.value = 'Saved';
+		form.dispatchEvent(new Event('input'));
+		expectDirty(false, 'Return address counted as an edit');
 		result.textContent = 'PASS';
 	}, { once: true });
 </script>

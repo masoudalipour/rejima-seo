@@ -4,7 +4,7 @@ Tags: seo, sitemap, woocommerce, schema
 Requires at least: 6.4
 Requires PHP: 7.4
 Tested up to: 7.2
-Stable tag: 0.53.0
+Stable tag: 0.53.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -110,6 +110,11 @@ When Rejima SEO owns SEO output, moving a public item to Trash or permanently de
 When an administrator enables the ask-before-redirecting option, a published post URL change creates a site-local transient containing the post ID, title, old path, and new path. It expires after one day and can be dismissed; no redirect is created unless an administrator confirms it. These prompts stay on the site.
 
 == Changelog ==
+
+= 0.53.1 =
+* Ignore WordPress form housekeeping fields when detecting unsaved edits. Return to the selected settings section using a relative admin URL.
+* Keep settings search from opening results while you confirm text with an input method editor.
+* Recognize nonstandard private site values in the dashboard, SEO audit, IndexNow checks and Google News sitemap. Omit sitemap links from robots.txt when indexing is discouraged.
 
 = 0.53.0 =
 * See SEO output, search visibility and store currency on the new dashboard. Open frequently used tools from the overview.

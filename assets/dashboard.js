@@ -15,7 +15,15 @@
 	const label = node => node.textContent.trim().replace(/\s+/g, ' ');
 	const panelId = node => node.id || 'rj-' + node.dataset.extra;
 	const anchor = id => links.find(link => link.hash === '#' + id);
-	const serialize = source => new URLSearchParams(new FormData(source)).toString();
+	// WordPress fields that change without a user edit: restored nonces and the return address.
+	const bookkeeping = new Set(['_wpnonce', '_wp_http_referer', 'option_page', 'action']);
+	const serialize = source => {
+		const data = new URLSearchParams();
+		for (const [name, value] of new FormData(source)) {
+			if (!bookkeeping.has(name)) data.append(name, value);
+		}
+		return data.toString();
+	};
 	function savedValues() {
 		// The browser may have restored edits before this script ran. Reset only
 		// a detached copy so native input, checkbox and select defaults apply.
@@ -97,8 +105,11 @@
 	form.addEventListener('submit', event => {
 		if (event.defaultPrevented) return;
 		dirty = false;
-		// WordPress uses this field to return to the settings page after a save.
-		form.elements._wp_http_referer.value = form.dataset.return + '#' + active.id;
+		// WordPress uses this field to return to the settings page after a save. Keep it
+		// relative: options.php rejects absolute addresses outside the home_url() host,
+		// which differs from the admin host on some installs.
+		const back = new URL(form.dataset.return, location.href);
+		form.elements._wp_http_referer.value = location.pathname + back.search + '#' + active.id;
 	});
 
 	form.querySelectorAll('.rj-template').forEach(details => {
@@ -179,6 +190,8 @@
 		if (!finder.contains(event.relatedTarget)) closeSearch();
 	});
 	finder.addEventListener('keydown', event => {
+		// Leave keys that confirm or cancel IME composition to the input method.
+		if (event.isComposing || event.keyCode === 229) return;
 		if (event.key === 'Escape') {
 			search.focus();
 			closeSearch();

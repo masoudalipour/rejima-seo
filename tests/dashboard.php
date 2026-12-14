@@ -7,6 +7,10 @@ $check = static function ( $ok, $label ) {
 	if ( ! $ok ) { throw new RuntimeException( $label ); }
 };
 $before = get_current_user_id();
+$public = get_option( 'blog_public' );
+$news_enabled = static function () {
+	return array( 'news' => array( 'enabled' => '1', 'post_types' => array( 'post' ) ) );
+};
 try {
 	wp_set_current_user( get_users( array( 'role' => 'administrator', 'number' => 1, 'fields' => 'ID' ) )[0] );
 	ob_start();
@@ -29,7 +33,25 @@ try {
 		$keys[ $group ] = $matches[1];
 	}
 	$check( ! empty( $keys['title'] ) && $keys['title'] === $keys['description'], 'Every title has a matching description' );
+	// Privacy plugins store non-zero private values; they must not read as public.
+	update_option( 'blog_public', '-1' );
+	ob_start();
+	Rejima_SEO::render_dashboard();
+	$private = ob_get_clean();
+	$check( false !== strpos( $private, 'rj-alert"><a href="' . esc_url( admin_url( 'options-reading.php' ) ) ), 'Private site reported as indexable' );
+	// WordPress passes (bool) blog_public to robots_txt, so -1 arrives as true.
+	add_filter( 'pre_option_rejima_seo_settings', $news_enabled );
+	foreach ( array( '-1', '0', '2', '1' ) as $value ) {
+		update_option( 'blog_public', $value );
+		$flag = (bool) get_option( 'blog_public' );
+		$expected = '1' === $value;
+		$check( $expected === Rejima_SEO::site_is_public(), 'Visibility mismatch for ' . $value );
+		$check( $expected === ( '' !== Rejima_SEO::advertise_sitemap( '', $flag ) ), 'Sitemap advertisement mismatch for ' . $value );
+		$check( $expected === ( '' !== Rejima_SEO_News::add_sitemap_to_robots( '', $flag ) ), 'News advertisement mismatch for ' . $value );
+	}
 	echo "Dashboard form and navigation checks passed.\n";
 } finally {
+	remove_filter( 'pre_option_rejima_seo_settings', $news_enabled );
+	update_option( 'blog_public', $public );
 	wp_set_current_user( $before );
 }

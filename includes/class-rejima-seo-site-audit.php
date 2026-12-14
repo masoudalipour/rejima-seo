@@ -71,7 +71,7 @@ final class Rejima_SEO_Site_Audit {
 
 	private static function findings() {
 		$findings = array();
-		$public = '1' === (string) get_option( 'blog_public', '1' );
+		$public = Rejima_SEO::site_is_public();
 		$findings[] = array(
 			'tone' => $public ? 'good' : 'warning',
 			'label' => __( 'Search engine visibility', 'rejima-seo' ),

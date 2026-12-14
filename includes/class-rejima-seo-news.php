@@ -152,7 +152,7 @@ final class Rejima_SEO_News {
 
 	public static function add_sitemap_to_robots( $output, $public ) {
 		$settings = self::settings();
-		if ( $public && Rejima_SEO::toolkit_owns_output() && $settings['enabled'] && $settings['post_types'] ) {
+		if ( $public && Rejima_SEO::site_is_public() && Rejima_SEO::toolkit_owns_output() && $settings['enabled'] && $settings['post_types'] ) {
 			$output = rtrim( $output ) . "\nSitemap: " . esc_url_raw( self::sitemap_url() ) . "\n";
 		}
 		return $output;
@@ -164,7 +164,7 @@ final class Rejima_SEO_News {
 		$page_raw = get_query_var( 'rejima_seo_news_page', '' );
 		$valid_page = is_scalar( $page_raw ) && ( '' === $page_raw || preg_match( '/^[1-9][0-9]{0,4}$/D', (string) $page_raw ) );
 		$page = $valid_page ? (int) $page_raw : 0;
-		if ( ! get_option( 'blog_public' ) || ! Rejima_SEO::toolkit_owns_output() || ! $settings['enabled'] || ! $settings['post_types']
+		if ( ! Rejima_SEO::site_is_public() || ! Rejima_SEO::toolkit_owns_output() || ! $settings['enabled'] || ! $settings['post_types']
 			|| ! $valid_page || $page > self::MAX_PAGES ) {
 			status_header( 404 );
 			nocache_headers();

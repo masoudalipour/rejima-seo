@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Rejima SEO
  * Description: A free, privacy-friendly SEO toolkit with metadata, sitemaps, redirects, and WooCommerce schema.
- * Version: 0.53.0
+ * Version: 0.53.1
  * Requires at least: 6.4
  * Requires PHP: 7.4
  * License: GPL-2.0-or-later
@@ -26,7 +26,7 @@ require_once __DIR__ . '/includes/class-rejima-seo-archive-robots.php';
 require_once __DIR__ . '/includes/class-rejima-seo-offer-price.php';
 
 final class Rejima_SEO {
-	const VERSION = '0.53.0';
+	const VERSION = '0.53.1';
 	const META_TITLE = '_rejima_seo_seo_title';
 	const META_DESCRIPTION = '_rejima_seo_meta_description';
 	const META_CANONICAL = '_rejima_seo_canonical_url';
@@ -743,6 +743,10 @@ final class Rejima_SEO {
 		</form>
 		<?php endif; ?>
 		<?php
+	}
+	/** Whether WordPress allows indexing. Privacy plugins store non-zero private values such as '-1'. */
+	public static function site_is_public() {
+		return '1' === (string) get_option( 'blog_public', '1' );
 	}
 	public static function toolkit_owns_output() {
 		if ( defined( 'WPSEO_VERSION' ) ) { return false; }
@@ -1672,7 +1676,7 @@ final class Rejima_SEO {
 	}
 
 	public static function advertise_sitemap( $output, $public ) {
-		if ( ! $public || ! self::toolkit_owns_output() ) {
+		if ( ! $public || ! self::site_is_public() || ! self::toolkit_owns_output() ) {
 			return $output;
 		}
 		$url = get_option( 'permalink_structure' ) ? home_url( '/sitemap_index.xml' ) : self::sitemap_url();
@@ -1825,7 +1829,7 @@ final class Rejima_SEO {
 	}
 
 	private static function is_indexnow_eligible_post( $post ) {
-		if ( ! $post instanceof WP_Post || 'publish' !== $post->post_status || 'attachment' === $post->post_type || '' !== $post->post_password || ! get_option( 'blog_public' ) ) { return false; }
+		if ( ! $post instanceof WP_Post || 'publish' !== $post->post_status || 'attachment' === $post->post_type || '' !== $post->post_password || ! self::site_is_public() ) { return false; }
 		if ( ! is_post_publicly_viewable( $post ) ) { return false; }
 		if ( self::is_utility_page( $post ) || '1' === (string) get_post_meta( $post->ID, '_rejima_seo_noindex', true ) || '' !== (string) get_post_meta( $post->ID, self::META_CANONICAL, true ) ) { return false; }
 		$url = get_permalink( $post );
