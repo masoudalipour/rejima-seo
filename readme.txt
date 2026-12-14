@@ -4,7 +4,7 @@ Tags: seo, sitemap, woocommerce, schema
 Requires at least: 6.4
 Requires PHP: 7.4
 Tested up to: 7.2
-Stable tag: 0.51.0
+Stable tag: 0.51.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -108,6 +108,12 @@ When Rejima SEO owns SEO output, moving a public item to Trash or permanently de
 When an administrator enables the ask-before-redirecting option, a published post URL change creates a site-local transient containing the post ID, title, old path, and new path. It expires after one day and can be dismissed; no redirect is created unless an administrator confirms it. These prompts stay on the site.
 
 == Changelog ==
+
+= 0.51.1 =
+* Cache redirect lookups, internal link counts and audit results. Refresh them after edits.
+* Keep existing schema templates when a submission is incomplete or invalid.
+* Share sitemap visibility checks and skip unnecessary XML queries.
+* Use WordPress AI Client settings on new WordPress 7.0+ installations. Keep separate OpenAI keys available for existing configurations and older sites.
 
 = 0.51.0 =
 * Validate redirect rules and forwarded parameters, restore regex capture matching, and show prompts only on the Redirects screen.

@@ -14,11 +14,13 @@ $currency = 'IRT';
 $options = array();
 $currency_filter = static function () use ( &$currency ) { return $currency; };
 $settings_filter = static function ( $s ) use ( &$options ) {
+	$s = is_array( $s ) ? $s : array();
 	$s['offer_price'] = $options;
 	return $s;
 };
 add_filter( 'woocommerce_currency', $currency_filter, 999 );
 add_filter( 'option_rejima_seo_settings', $settings_filter, 999 );
+add_filter( 'default_option_rejima_seo_settings', $settings_filter, 999 );
 try {
 	$product = new WC_Product_Simple();
 	$product->set_tax_status( 'none' );
@@ -53,4 +55,5 @@ try {
 } finally {
 	remove_filter( 'woocommerce_currency', $currency_filter, 999 );
 	remove_filter( 'option_rejima_seo_settings', $settings_filter, 999 );
+	remove_filter( 'default_option_rejima_seo_settings', $settings_filter, 999 );
 }

@@ -19,8 +19,11 @@ final class Rejima_SEO_Upgrade {
 		foreach ( array( 'redirects', '404_log', 'internal_links' ) as $suffix ) {
 			$old = $wpdb->prefix . 'ost_' . $suffix;
 			$new = $wpdb->prefix . 'rejima_seo_' . $suffix;
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Check the live legacy table name before migration.
 			if ( $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $wpdb->esc_like( $old ) ) ) !== $old ) { continue; }
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Never overwrite an existing destination table based on cached schema data.
 			if ( $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $wpdb->esc_like( $new ) ) ) === $new ) { continue; }
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- One-time atomic rename of an allowlisted plugin table preserves rule IDs and counters.
 			if ( false === $wpdb->query( $wpdb->prepare( 'RENAME TABLE %i TO %i', $old, $new ) ) ) {
 				return;
 			}
@@ -87,6 +90,7 @@ final class Rejima_SEO_Upgrade {
 		$new   = '_rejima_seo_' . $suffix;
 		$cursor = 0;
 		do {
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Read current metadata IDs for a single migration batch, skipping existing destination keys.
 			$rows = $wpdb->get_results( $wpdb->prepare(
 				'SELECT a.meta_id, a.%i AS object_id FROM %i a LEFT JOIN %i b ON b.%i = a.%i AND b.meta_key = %s
 				WHERE a.meta_key = %s AND a.meta_id > %d AND b.meta_id IS NULL ORDER BY a.meta_id LIMIT 500',
@@ -96,13 +100,16 @@ final class Rejima_SEO_Upgrade {
 			if ( ! $rows ) { break; }
 			$ids = array_map( 'absint', wp_list_pluck( $rows, 'meta_id' ) );
 			$cursor = end( $ids );
-			$placeholders = implode( ',', array_fill( 0, count( $ids ), '%d' ) );
+			// Recheck conflicts on write, including keys created since this batch was read.
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery -- Rename keys in place to preserve serialized bytes. Invalidate object metadata and query caches below.
 			$result = $wpdb->query( $wpdb->prepare(
-				"UPDATE %i SET meta_key = %s WHERE meta_key = %s AND meta_id IN ($placeholders)",
-				array_merge( array( $table, $new, $old ), $ids )
+				'UPDATE %i a LEFT JOIN %i b ON b.%i = a.%i AND b.meta_key = %s
+				SET a.meta_key = %s WHERE a.meta_key = %s AND a.meta_id BETWEEN %d AND %d AND b.meta_id IS NULL',
+				$table, $table, $id, $id, $new, $new, $old, reset( $ids ), $cursor
 			) );
 			if ( false === $result ) { return false; }
 			wp_cache_delete_multiple( wp_list_pluck( $rows, 'object_id' ), $type . '_meta' );
+			wp_cache_set_last_changed( $type . 's' );
 		} while ( 500 === count( $rows ) );
 		return true;
 	}

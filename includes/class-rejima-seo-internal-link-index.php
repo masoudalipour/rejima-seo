@@ -10,6 +10,7 @@ if ( ! defined( 'ABSPATH' ) ) { exit; }
 
 final class Rejima_SEO_Internal_Link_Index {
 	const DB_VERSION = 1;
+	const CACHE_GROUP = 'rejima_seo_links';
 	const BATCH_SIZE = 5;
 	const MAX_LINKS_PER_POST = 100;
 	const REBUILD_ACTION = 'rejima_seo_rebuild_internal_link_index';
@@ -39,6 +40,7 @@ final class Rejima_SEO_Internal_Link_Index {
 			KEY target_id (target_id)
 		) {$charset_collate};";
 		dbDelta( $sql );
+		wp_cache_delete( 'last_changed', self::CACHE_GROUP );
 		update_option( 'rejima_seo_internal_link_db_version', self::DB_VERSION, false );
 	}
 
@@ -79,7 +81,7 @@ final class Rejima_SEO_Internal_Link_Index {
 		} else {
 			return 0;
 		}
-		$cache_key = strtolower( $url );
+		$cache_key = get_current_blog_id() . ':' . wp_cache_get_last_changed( 'posts' ) . ':' . $url;
 		if ( array_key_exists( $cache_key, self::$target_cache ) ) { return self::$target_cache[ $cache_key ]; }
 		$target_id = url_to_postid( $url );
 		if ( ! $target_id && untrailingslashit( $url ) === untrailingslashit( home_url( '/' ) ) ) { $target_id = absint( get_option( 'page_on_front' ) ); }
@@ -117,12 +119,18 @@ final class Rejima_SEO_Internal_Link_Index {
 		$post = $post instanceof WP_Post ? $post : get_post( $post );
 		if ( ! $post ) { return; }
 		$table = self::table_name();
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery -- Replace the indexed edges for this source only.
 		$wpdb->delete( $table, array( 'source_id' => (int) $post->ID ), array( '%d' ) );
-		if ( 'publish' !== $post->post_status || ! is_post_type_viewable( $post->post_type ) || 'attachment' === $post->post_type ) { return; }
+		if ( 'publish' !== $post->post_status || ! is_post_type_viewable( $post->post_type ) || 'attachment' === $post->post_type ) {
+			wp_cache_delete( 'last_changed', self::CACHE_GROUP );
+			return;
+		}
 		$now = current_time( 'mysql', true );
 		foreach ( self::extract_targets( $post ) as $target_id => $link_count ) {
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery -- Insert a counted edge in the plugin index, invalidated after the batch.
 			$wpdb->insert( $table, array( 'source_id' => (int) $post->ID, 'target_id' => (int) $target_id, 'link_count' => (int) $link_count, 'updated_at' => $now ), array( '%d', '%d', '%d', '%s' ) );
 		}
+		wp_cache_delete( 'last_changed', self::CACHE_GROUP );
 	}
 
 	public static function index_saved_post( $post_id, $post, $update ) {
@@ -139,14 +147,18 @@ final class Rejima_SEO_Internal_Link_Index {
 		global $wpdb;
 		$table = self::table_name();
 		wp_clear_scheduled_hook( 'rejima_seo_internal_links_index_post', array( (int) $post_id ) );
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery -- Remove both incoming and outgoing edges in one operation.
 		$wpdb->query( $wpdb->prepare( 'DELETE FROM %i WHERE source_id = %d OR target_id = %d', $table, (int) $post_id, (int) $post_id ) );
+		wp_cache_delete( 'last_changed', self::CACHE_GROUP );
 	}
 
 	public static function start_rebuild() {
 		if ( ! current_user_can( 'manage_options' ) ) { wp_die( esc_html__( 'You do not have permission to rebuild this index.', 'rejima-seo' ) ); }
 		check_admin_referer( self::REBUILD_ACTION );
 		global $wpdb;
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery -- Clear the derived index for an explicitly requested rebuild.
 		$wpdb->query( $wpdb->prepare( 'DELETE FROM %i', self::table_name() ) );
+		wp_cache_delete( 'last_changed', self::CACHE_GROUP );
 		update_option( 'rejima_seo_internal_link_scan_cursor', 0, false );
 		update_option( 'rejima_seo_internal_link_scan_status', 'running', false );
 		wp_clear_scheduled_hook( 'rejima_seo_internal_links_scan_batch' );
@@ -163,11 +175,13 @@ final class Rejima_SEO_Internal_Link_Index {
 		$args = array_merge( array( $wpdb->posts, (int) $after_id ), $types, array( self::BATCH_SIZE ) );
 		return array_map(
 			'intval',
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Keyset pagination for a single-use scan cursor. Reusing an old batch could skip posts.
 			$wpdb->get_col(
+				// phpcs:ignore WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber -- The argument array includes one bound value for each generated post-type placeholder.
 				$wpdb->prepare(
-					/* phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- The generated list contains only %s tokens; post type values are bound separately. */
+					// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Only a generated list of %s tokens is interpolated.
 					"SELECT ID FROM %i WHERE ID > %d AND post_type IN ({$placeholders}) AND post_status = 'publish' ORDER BY ID ASC LIMIT %d",
-					...$args
+					$args
 				)
 			)
 		);
@@ -195,8 +209,14 @@ final class Rejima_SEO_Internal_Link_Index {
 	public static function counts( $post_id ) {
 		global $wpdb;
 		$table = self::table_name();
+		$key = md5( wp_cache_get_last_changed( self::CACHE_GROUP ) . ':' . (int) $post_id );
+		$counts = wp_cache_get( $key, self::CACHE_GROUP );
+		if ( false !== $counts ) { return $counts; }
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery -- Both edge counts come from the plugin index and share an invalidation key.
 		$row = $wpdb->get_row( $wpdb->prepare( "SELECT COALESCE((SELECT SUM(link_count) FROM %i WHERE target_id = %d), 0) AS inbound, COALESCE((SELECT SUM(link_count) FROM %i WHERE source_id = %d), 0) AS outbound", $table, (int) $post_id, $table, (int) $post_id ), ARRAY_A );
-		return array( 'inbound' => $row ? (int) $row['inbound'] : 0, 'outbound' => $row ? (int) $row['outbound'] : 0 );
+		$counts = array( 'inbound' => $row ? (int) $row['inbound'] : 0, 'outbound' => $row ? (int) $row['outbound'] : 0 );
+		if ( $row ) { wp_cache_set( $key, $counts, self::CACHE_GROUP, 5 * MINUTE_IN_SECONDS ); }
+		return $counts;
 	}
 
 	public static function add_menu() {
@@ -239,19 +259,26 @@ final class Rejima_SEO_Internal_Link_Index {
 		$placeholders = implode( ', ', array_fill( 0, count( $types ), '%s' ) );
 		$table = self::table_name();
 		$args = array_merge( array( $wpdb->posts, $table, $table, $wpdb->postmeta ), $types );
-		$rows = $wpdb->get_results(
-			$wpdb->prepare(
-				/* phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- The generated list contains only %s tokens; post type values are bound separately. */
-				"SELECT p.ID, p.post_title, p.post_type, p.post_modified_gmt, COALESCE(incoming.total, 0) AS inbound, COALESCE(outgoing.total, 0) AS outbound, COALESCE(cornerstone.flag, 0) AS cornerstone
-				FROM %i p
-				LEFT JOIN ( SELECT target_id, SUM(link_count) AS total FROM %i GROUP BY target_id ) incoming ON incoming.target_id = p.ID
-				LEFT JOIN ( SELECT source_id, SUM(link_count) AS total FROM %i GROUP BY source_id ) outgoing ON outgoing.source_id = p.ID
-				LEFT JOIN ( SELECT post_id, 1 AS flag FROM %i WHERE meta_key = '_rejima_seo_cornerstone' AND meta_value = '1' GROUP BY post_id ) cornerstone ON cornerstone.post_id = p.ID
-				WHERE p.post_status = 'publish' AND p.post_type IN ({$placeholders})
-				ORDER BY inbound ASC, p.post_modified_gmt ASC LIMIT 100",
-				...$args
-			)
-		);
+		$key = 'report:' . md5( wp_cache_get_last_changed( self::CACHE_GROUP ) . ':' . wp_cache_get_last_changed( 'posts' ) . ':' . implode( ',', $types ) );
+		$rows = wp_cache_get( $key, self::CACHE_GROUP );
+		if ( false === $rows ) {
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery -- Cached report joins both directions of the plugin index and returns only 100 rows.
+			$rows = $wpdb->get_results(
+				// phpcs:ignore WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber -- The argument array includes one bound value for each generated post-type placeholder.
+				$wpdb->prepare(
+					"SELECT p.ID, p.post_title, p.post_type, p.post_modified_gmt, COALESCE(incoming.total, 0) AS inbound, COALESCE(outgoing.total, 0) AS outbound, COALESCE(cornerstone.flag, 0) AS cornerstone
+					FROM %i p
+					LEFT JOIN ( SELECT target_id, SUM(link_count) AS total FROM %i GROUP BY target_id ) incoming ON incoming.target_id = p.ID
+					LEFT JOIN ( SELECT source_id, SUM(link_count) AS total FROM %i GROUP BY source_id ) outgoing ON outgoing.source_id = p.ID
+					LEFT JOIN ( SELECT post_id, 1 AS flag FROM %i WHERE meta_key = '_rejima_seo_cornerstone' AND meta_value = '1' GROUP BY post_id ) cornerstone ON cornerstone.post_id = p.ID
+					WHERE p.post_status = 'publish' AND p.post_type IN " .
+					// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Only %s tokens, with one bound parameter per type.
+					"({$placeholders}) ORDER BY inbound ASC, p.post_modified_gmt ASC LIMIT 100",
+					$args
+				)
+			);
+			if ( ! $wpdb->last_error ) { wp_cache_set( $key, $rows, self::CACHE_GROUP, 5 * MINUTE_IN_SECONDS ); }
+		}
 		if ( ! $rows ) { echo '<p>' . esc_html__( 'No published content is available for this report.', 'rejima-seo' ) . '</p>'; return; }
 		?>
 		<h2><?php esc_html_e( 'Content with the fewest inbound links', 'rejima-seo' ); ?></h2>

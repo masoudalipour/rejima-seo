@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Rejima SEO
  * Description: A free, privacy-friendly SEO toolkit with metadata, sitemaps, redirects, and WooCommerce schema.
- * Version: 0.51.0
+ * Version: 0.51.1
  * Requires at least: 6.4
  * Requires PHP: 7.4
  * License: GPL-2.0-or-later
@@ -26,7 +26,7 @@ require_once __DIR__ . '/includes/class-rejima-seo-archive-robots.php';
 require_once __DIR__ . '/includes/class-rejima-seo-offer-price.php';
 
 final class Rejima_SEO {
-	const VERSION = '0.51.0';
+	const VERSION = '0.51.1';
 	const META_TITLE = '_rejima_seo_seo_title';
 	const META_DESCRIPTION = '_rejima_seo_meta_description';
 	const META_CANONICAL = '_rejima_seo_canonical_url';
@@ -112,8 +112,8 @@ final class Rejima_SEO {
 
 	/** Read-only navigation, search and status text. Never use these to authorize an action. */
 	public static function query_text( $key, $default = '' ) {
-		if ( ! isset( $_GET[ $key ] ) || ! is_string( $_GET[ $key ] ) ) { return $default; }
-		return sanitize_text_field( wp_unslash( $_GET[ $key ] ) );
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only navigation and labels must work on public links without a user session.
+		return isset( $_GET[ $key ] ) && is_string( $_GET[ $key ] ) ? sanitize_text_field( wp_unslash( $_GET[ $key ] ) ) : $default;
 	}
 
 	public static function query_key( $key, $default = '' ) {
@@ -268,7 +268,7 @@ final class Rejima_SEO {
 		if ( ! isset( $_POST['rejima_seo_term_metadata_nonce'] ) || ! is_string( $_POST['rejima_seo_term_metadata_nonce'] ) || ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['rejima_seo_term_metadata_nonce'] ) ), 'rejima_seo_save_term_metadata' ) || ! current_user_can( 'edit_term', $term_id ) ) { return; }
 		foreach ( array_keys( self::term_fields() ) as $key ) {
 			if ( ! isset( $_POST[ $key ] ) || ! is_scalar( $_POST[ $key ] ) ) { continue; }
-			$value = self::posted_meta_value( $key, wp_unslash( $_POST[ $key ] ), true );
+			$value = self::posted_meta_value( $key, wp_strip_all_tags( wp_unslash( $_POST[ $key ] ) ), true );
 			if ( '' === $value ) { delete_term_meta( $term_id, $key ); } else { update_term_meta( $term_id, $key, $value ); }
 		}
 	}
@@ -687,16 +687,25 @@ final class Rejima_SEO {
 		<tr><th scope="row"><label for="rejima-seo-ai-provider"><?php esc_html_e( 'AI provider', 'rejima-seo' ); ?></label></th><td>
 			<select id="rejima-seo-ai-provider" name="rejima_seo_settings[ai_provider]">
 				<option value="wordpress" <?php selected( 'wordpress', $settings['ai_provider'] ); ?>><?php esc_html_e( 'WordPress AI Client (WordPress 7.0 or later)', 'rejima-seo' ); ?></option>
+				<?php if ( self::show_legacy_ai( $settings ) ) : ?>
 				<option value="openai" <?php selected( 'openai', $settings['ai_provider'] ); ?>><?php esc_html_e( 'OpenAI with a separate API key (legacy)', 'rejima-seo' ); ?></option>
+				<?php endif; ?>
 			</select>
-			<p class="description"><?php esc_html_e( 'Configure the site provider in WordPress before using the AI Client. Image drafts need a model that accepts images. The separate model and key below apply only to legacy OpenAI requests.', 'rejima-seo' ); ?></p>
+			<p class="description"><?php esc_html_e( 'Configure the site provider in WordPress before using the AI Client. Image drafts need a model that accepts images. Separate OpenAI keys remain available for existing configurations and older WordPress versions.', 'rejima-seo' ); ?></p>
 		</td></tr>
+		<?php if ( self::show_legacy_ai( $settings ) ) : ?>
 		<tr><th scope="row"><label for="rejima-seo-ai-model"><?php esc_html_e( 'OpenAI model', 'rejima-seo' ); ?></label></th><td><input class="regular-text" id="rejima-seo-ai-model" name="rejima_seo_settings[ai_model]" value="<?php echo esc_attr( $settings['ai_model'] ); ?>"><p class="description"><?php esc_html_e( 'Enter a text model available to the API key owner. The default can be changed if the provider retires it.', 'rejima-seo' ); ?></p></td></tr>
+		<?php endif; ?>
 		</tbody></table>
 		<?php
 	}
 
+	private static function show_legacy_ai( $settings ) {
+		return ! function_exists( 'wp_ai_client_prompt' ) || 'openai' === $settings['ai_provider'] || get_option( 'rejima_seo_ai_api_key' );
+	}
+
 	private static function render_ai_key_settings() {
+		if ( ! self::show_legacy_ai( self::settings() ) ) { return; }
 		$has_key = (bool) get_option( 'rejima_seo_ai_api_key', '' );
 		$notice = self::query_key( 'rejima_seo_ai_key' );
 		?>
@@ -905,7 +914,9 @@ final class Rejima_SEO {
 	public static function fill_missing_alt_text() {
 		if ( ! current_user_can( 'manage_options' ) ) { wp_die( esc_html__( 'You do not have permission to change image alt text.', 'rejima-seo' ) ); }
 		check_admin_referer( self::FILL_ALT_ACTION );
+		// phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query -- Explicit administrator repair, limited to 100 missing values per run. Filtering after LIMIT would strand later images.
 		$attachments = get_posts( array( 'post_type' => 'attachment', 'post_status' => 'inherit', 'post_mime_type' => 'image', 'posts_per_page' => 100, 'orderby' => 'ID', 'order' => 'ASC', 'fields' => 'ids', 'meta_query' => array( 'relation' => 'OR', array( 'key' => '_wp_attachment_image_alt', 'compare' => 'NOT EXISTS' ), array( 'key' => '_wp_attachment_image_alt', 'value' => '', 'compare' => '=' ) ) ) );
+		if ( $attachments ) { update_meta_cache( 'post', $attachments ); }
 		$filled = 0;
 		foreach ( $attachments as $attachment_id ) {
 			$current = get_post_meta( $attachment_id, '_wp_attachment_image_alt', true );
@@ -1031,7 +1042,7 @@ final class Rejima_SEO {
 		if ( ! isset( $_POST['rejima_seo_metadata_nonce'] ) || ! is_string( $_POST['rejima_seo_metadata_nonce'] ) || ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['rejima_seo_metadata_nonce'] ) ), 'rejima_seo_save_metadata' ) || ( defined( 'DOING_AUTOSAVE' ) && DOING_AUTOSAVE ) || wp_is_post_revision( $post_id ) || ! current_user_can( 'edit_post', $post_id ) ) { return; }
 		foreach ( array( '_rejima_seo_focus_keyphrase', '_rejima_seo_keyphrase_forms', '_rejima_seo_related_keyphrases', '_rejima_seo_keyphrase_synonyms', '_rejima_seo_cornerstone', self::META_TITLE, self::META_DESCRIPTION, self::META_CANONICAL, '_rejima_seo_noindex', '_rejima_seo_nofollow', Rejima_SEO_News::EXCLUDE_META, '_rejima_seo_og_title', '_rejima_seo_og_description', '_rejima_seo_og_image', '_rejima_seo_twitter_title', '_rejima_seo_twitter_description', '_rejima_seo_twitter_image' ) as $key ) {
 			if ( ! isset( $_POST[ $key ] ) || ! is_string( $_POST[ $key ] ) ) { continue; }
-			$value = self::posted_meta_value( $key, wp_unslash( $_POST[ $key ] ) );
+			$value = self::posted_meta_value( $key, wp_strip_all_tags( wp_unslash( $_POST[ $key ] ) ) );
 			if ( '' === $value ) { delete_post_meta( $post_id, $key ); } else { update_post_meta( $post_id, $key, $value ); }
 		}
 		delete_transient( self::ai_draft_key( $post_id ) );
@@ -1213,7 +1224,8 @@ final class Rejima_SEO {
 		if ( $phrase ) {
 			$post_types = array_values( get_post_types( array( 'public' => true ), 'names' ) );
 			$post_types = array_values( array_diff( $post_types, array( 'attachment' ) ) );
-			$suggestions = get_posts( array( 'post_type' => $post_types, 'post_status' => 'publish', 's' => $phrase, 'posts_per_page' => 5, 'post__not_in' => array( (int) $post->ID ), 'orderby' => 'relevance' ) );
+			$suggestions = get_posts( array( 'post_type' => $post_types, 'post_status' => 'publish', 's' => $phrase, 'posts_per_page' => 6, 'orderby' => 'relevance' ) );
+			$suggestions = array_slice( wp_list_filter( $suggestions, array( 'ID' => $post->ID ), 'NOT' ), 0, 5 );
 			if ( $suggestions ) {
 				echo '<h3>' . esc_html__( 'Related pages from this site', 'rejima-seo' ) . '</h3><ul class="ul-disc">';
 				foreach ( $suggestions as $suggestion ) { echo '<li><a href="' . esc_url( get_edit_post_link( $suggestion->ID ) ) . '">' . esc_html( get_the_title( $suggestion ) ) . '</a></li>'; }
@@ -1861,24 +1873,29 @@ final class Rejima_SEO {
 
 	public static function sitemap_excluded_page_ids() {
 		global $wpdb;
-		static $cache = array();
-		$key = get_current_blog_id() . ':' . wp_cache_get_last_changed( 'posts' );
-		if ( isset( $cache[ $key ] ) ) {
-			return array_values( array_unique( array_merge( $cache[ $key ], self::woocommerce_sitemap_page_ids() ) ) );
+		$key = 'utility:' . md5( implode( ':', array(
+			wp_cache_get_last_changed( 'posts' ), (int) get_option( 'page_on_front' ),
+			(int) get_option( 'page_for_posts' ), (int) function_exists( 'wc_get_page_id' ),
+		) ) );
+		$cached = wp_cache_get( $key, 'rejima_seo_sitemaps' );
+		if ( false !== $cached ) {
+			return array_values( array_unique( array_merge( $cached, self::woocommerce_sitemap_page_ids() ) ) );
 		}
 		// Limit content inspection to likely candidates before the paged queries run.
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery -- Filter block and shortcode candidates before pagination without loading all published pages. Cached by posts generation.
 		$candidates = $wpdb->get_col( $wpdb->prepare(
 			"SELECT ID FROM %i WHERE post_type = 'page' AND post_status = 'publish'
 			AND (post_name = 'sample-page' OR post_content LIKE %s OR post_content LIKE %s)",
 			$wpdb->posts, '%' . $wpdb->esc_like( '[woocommerce_' ) . '%', '%wp:woocommerce/%'
 		) );
+		$query_ok = ! $wpdb->last_error;
 		$ids = array();
 		foreach ( $candidates as $candidate ) {
 			if ( self::is_utility_page( get_post( $candidate ) ) ) {
 				$ids[] = (int) $candidate;
 			}
 		}
-		$cache[ $key ] = $ids;
+		if ( $query_ok ) { wp_cache_set( $key, $ids, 'rejima_seo_sitemaps', 5 * MINUTE_IN_SECONDS ); }
 		return array_values( array_unique( array_merge( $ids, self::woocommerce_sitemap_page_ids() ) ) );
 	}
 
@@ -1894,6 +1911,33 @@ final class Rejima_SEO {
 			if ( $page_id > 0 && 'page' === get_post_type( $page_id ) ) { $ids[] = $page_id; }
 		}
 		return array_values( array_unique( $ids ) );
+	}
+
+	/** Apply visibility before pagination so page counts and URLs use the same set. */
+	public static function sitemap_filters( $excluded, $taxonomies = null, $news = false ) {
+		$visibility = array( 'relation' => 'AND' );
+		$fields = array( '_rejima_seo_noindex' => '1', self::META_CANONICAL => '' );
+		if ( $news ) { $fields[ Rejima_SEO_News::EXCLUDE_META ] = '1'; }
+		foreach ( $fields as $key => $value ) {
+			$visibility[] = array(
+				'relation' => 'OR',
+				array( 'key' => $key, 'compare' => 'NOT EXISTS' ),
+				array( 'key' => $key, 'value' => $value, 'compare' => '' === $value ? '=' : '!=' ),
+			);
+		}
+		// phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query -- Core caches these queries and invalidates on metadata edits. Filtering after LIMIT would expose incorrect page counts.
+		$args = array( 'meta_query' => $visibility );
+		$ids = array_slice( array_values( array_filter( wp_parse_id_list( $excluded ) ) ), 0, 500 );
+		if ( null === $taxonomies ) {
+			$ids = array_values( array_unique( array_merge( $ids, self::sitemap_excluded_page_ids() ) ) );
+			// phpcs:ignore WordPressVIPMinimum.Performance.WPQueryParams.PostNotIn_post__not_in -- Only configured IDs and utility pages, applied before pagination.
+			if ( $ids ) { $args['post__not_in'] = $ids; }
+		} else {
+			$ids = Rejima_SEO_Archive_Robots::sitemap_exclusions( $taxonomies, $ids );
+			// phpcs:ignore WordPressVIPMinimum.Performance.WPQueryParams.PostNotIn_exclude -- The same term exclusions must apply to the total and the page query.
+			if ( $ids ) { $args['exclude'] = $ids; }
+		}
+		return $args;
 	}
 
 	public static function sitemap_term_count( $args ) {
@@ -1916,21 +1960,32 @@ final class Rejima_SEO {
 		} elseif ( $object && 'terms' === $type ) {
 			$taxonomies = array_intersect( $taxonomies, array( $object ) );
 		}
-		$post_query_args = array( 'post_type' => $post_types ? $post_types : array( 'rejima_seo_no_matching_type' ), 'post_status' => 'publish', 'has_password' => false, 'ignore_sticky_posts' => true, 'posts_per_page' => 1000, 'paged' => 'posts' === $type && $page ? $page : 1, 'orderby' => array( 'modified' => 'DESC', 'ID' => 'DESC' ), 'fields' => 'ids', 'no_found_rows' => false, 'update_post_meta_cache' => false, 'update_post_term_cache' => false, 'meta_query' => array( 'relation' => 'AND', array( 'relation' => 'OR', array( 'key' => '_rejima_seo_noindex', 'compare' => 'NOT EXISTS' ), array( 'key' => '_rejima_seo_noindex', 'value' => '1', 'compare' => '!=' ) ), array( 'relation' => 'OR', array( 'key' => self::META_CANONICAL, 'compare' => 'NOT EXISTS' ), array( 'key' => self::META_CANONICAL, 'value' => '', 'compare' => '=' ) ) ) );
-		$excluded_posts = array_filter( array_map( 'absint', explode( ',', $settings['sitemap_excluded_posts'] ) ) );
-		$excluded_posts = array_values( array_unique( array_merge( $excluded_posts, self::sitemap_excluded_page_ids() ) ) );
-		if ( $excluded_posts ) { $post_query_args['post__not_in'] = $excluded_posts; }
-		$post_query = new WP_Query( $post_query_args );
-		$term_args = array( 'taxonomy' => $taxonomies ? $taxonomies : array( 'rejima_seo_no_matching_taxonomy' ), 'hide_empty' => true, 'meta_query' => array( 'relation' => 'AND', array( 'relation' => 'OR', array( 'key' => '_rejima_seo_noindex', 'compare' => 'NOT EXISTS' ), array( 'key' => '_rejima_seo_noindex', 'value' => '1', 'compare' => '!=' ) ), array( 'relation' => 'OR', array( 'key' => self::META_CANONICAL, 'compare' => 'NOT EXISTS' ), array( 'key' => self::META_CANONICAL, 'value' => '', 'compare' => '=' ) ) ) );
-		$excluded_terms = array_filter( array_map( 'absint', explode( ',', $settings['sitemap_excluded_terms'] ) ) );
-		$excluded_terms = Rejima_SEO_Archive_Robots::sitemap_exclusions( $taxonomies, $excluded_terms );
-		if ( $excluded_terms ) { $term_args['exclude'] = $excluded_terms; }
-		$term_count_result = self::sitemap_term_count( $term_args );
-		$term_count = is_wp_error( $term_count_result ) ? 0 : $term_count_result;
-		$term_pages = (int) ceil( $term_count / 1000 );
-		if ( 'posts' === $type && ( ! $page || $page > $post_query->max_num_pages ) ) { status_header( 404 ); exit; }
-		if ( 'terms' === $type && ( ! $page || $page > $term_pages ) ) { status_header( 404 ); exit; }
 		if ( $type && ! in_array( $type, array( 'posts', 'terms' ), true ) ) { status_header( 404 ); exit; }
+		$post_pages = 0;
+		$term_pages = 0;
+		if ( 'terms' !== $type && $post_types ) {
+			$post_query = new WP_Query( array(
+				'post_type'              => array_values( $post_types ),
+				'post_status'            => 'publish',
+				'has_password'           => false,
+				'ignore_sticky_posts'    => true,
+				'posts_per_page'         => 1000,
+				'paged'                  => 'posts' === $type && $page ? $page : 1,
+				'orderby'                => array( 'modified' => 'DESC', 'ID' => 'DESC' ),
+				'fields'                 => 'ids',
+				'update_post_meta_cache' => false,
+				'update_post_term_cache' => false,
+			) + self::sitemap_filters( $settings['sitemap_excluded_posts'] ) );
+			$post_pages = (int) $post_query->max_num_pages;
+		}
+		if ( 'posts' !== $type && $taxonomies ) {
+			$term_args = array( 'taxonomy' => array_values( $taxonomies ), 'hide_empty' => true )
+				+ self::sitemap_filters( $settings['sitemap_excluded_terms'], $taxonomies );
+			$term_count = self::sitemap_term_count( $term_args );
+			if ( ! is_wp_error( $term_count ) ) { $term_pages = (int) ceil( $term_count / 1000 ); }
+		}
+		if ( 'posts' === $type && ( ! $page || $page > $post_pages ) ) { status_header( 404 ); exit; }
+		if ( 'terms' === $type && ( ! $page || $page > $term_pages ) ) { status_header( 404 ); exit; }
 		status_header( 200 );
 		header( 'Content-Type: application/xml; charset=' . get_option( 'blog_charset' ), true );
 		echo '<?xml version="1.0" encoding="' . esc_attr( get_option( 'blog_charset' ) ) . '"?>';
@@ -1948,9 +2003,9 @@ final class Rejima_SEO {
 			echo '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">';
 			foreach ( $terms as $term ) { $term_url = get_term_link( $term ); if ( ! is_wp_error( $term_url ) ) { echo '<url><loc>' . esc_url( $term_url ) . '</loc></url>'; } }
 			echo '</urlset>';
-		} elseif ( $post_query->max_num_pages > 0 || $term_pages > 0 ) {
+		} elseif ( $post_pages > 0 || $term_pages > 0 ) {
 			echo '<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">';
-			for ( $sitemap_page = 1; $sitemap_page <= $post_query->max_num_pages; ++$sitemap_page ) { echo '<sitemap><loc>' . esc_url( self::sitemap_url( 'posts', $sitemap_page ) ) . '</loc></sitemap>'; }
+			for ( $sitemap_page = 1; $sitemap_page <= $post_pages; ++$sitemap_page ) { echo '<sitemap><loc>' . esc_url( self::sitemap_url( 'posts', $sitemap_page ) ) . '</loc></sitemap>'; }
 			for ( $sitemap_page = 1; $sitemap_page <= $term_pages; ++$sitemap_page ) { echo '<sitemap><loc>' . esc_url( self::sitemap_url( 'terms', $sitemap_page ) ) . '</loc></sitemap>'; }
 			echo '</sitemapindex>';
 		} else {
@@ -2472,6 +2527,7 @@ final class Rejima_SEO {
 			) ) );
 		}
 		$body = array( 'model' => $model, 'instructions' => $instructions, 'input' => $input, 'max_output_tokens' => $limit, 'store' => false );
+		// phpcs:ignore PluginCheck.CodeAnalysis.AIProvider.DirectIntegration -- Only for older WordPress or a separately configured legacy key. Never send that key to the site connector.
 		$response = wp_remote_post( 'https://api.openai.com/v1/responses', array(
 			'timeout' => 45, 'redirection' => 0, 'sslverify' => true, 'limit_response_size' => 30000,
 			'headers' => array( 'Authorization' => 'Bearer ' . get_option( 'rejima_seo_ai_api_key' ), 'Content-Type' => 'application/json' ),

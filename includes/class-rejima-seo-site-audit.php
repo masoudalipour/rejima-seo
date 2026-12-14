@@ -35,17 +35,29 @@ final class Rejima_SEO_Site_Audit {
 		if ( ! $post_types ) { return 0; }
 		$placeholders = implode( ', ', array_fill( 0, count( $post_types ), '%s' ) );
 		$args = array_merge( array( $wpdb->posts, $wpdb->postmeta, '_rejima_seo_meta_description' ), $post_types );
-		return (int) $wpdb->get_var(
+		$key = 'descriptions:' . md5( wp_cache_get_last_changed( 'posts' ) . implode( ',', $post_types ) );
+		$count = wp_cache_get( $key, 'rejima_seo_audit' );
+		if ( false !== $count ) { return $count; }
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery -- Cached aggregate of missing or blank descriptions across public post types.
+		$count = (int) $wpdb->get_var(
+			// phpcs:ignore WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber -- The argument array includes one bound value for each generated post-type placeholder.
 			$wpdb->prepare(
+				// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Only a generated list of %s tokens is interpolated.
 				"SELECT COUNT(DISTINCT p.ID) FROM %i p LEFT JOIN %i m ON p.ID = m.post_id AND m.meta_key = %s WHERE p.post_status = 'publish' AND p.post_type IN ({$placeholders}) AND (m.meta_id IS NULL OR TRIM(m.meta_value) = '')",
 				$args
 			)
 		);
+		if ( ! $wpdb->last_error ) { wp_cache_set( $key, $count, 'rejima_seo_audit', 5 * MINUTE_IN_SECONDS ); }
+		return $count;
 	}
 
 	private static function count_images_without_alt() {
 		global $wpdb;
-		return (int) $wpdb->get_var(
+		$key = 'alt:' . md5( wp_cache_get_last_changed( 'posts' ) );
+		$count = wp_cache_get( $key, 'rejima_seo_audit' );
+		if ( false !== $count ) { return $count; }
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery -- Cached aggregate includes whitespace-only alt text without loading attachments.
+		$count = (int) $wpdb->get_var(
 			$wpdb->prepare(
 				"SELECT COUNT(DISTINCT p.ID) FROM %i p LEFT JOIN %i m ON p.ID = m.post_id AND m.meta_key = '_wp_attachment_image_alt' WHERE p.post_type = 'attachment' AND p.post_status = 'inherit' AND p.post_mime_type LIKE %s AND (m.meta_id IS NULL OR TRIM(m.meta_value) = '')",
 				$wpdb->posts,
@@ -53,6 +65,8 @@ final class Rejima_SEO_Site_Audit {
 				'image/%'
 			)
 		);
+		if ( ! $wpdb->last_error ) { wp_cache_set( $key, $count, 'rejima_seo_audit', 5 * MINUTE_IN_SECONDS ); }
+		return $count;
 	}
 
 	private static function findings() {

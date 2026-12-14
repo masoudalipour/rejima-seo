@@ -158,14 +158,6 @@ final class Rejima_SEO_News {
 		return $output;
 	}
 
-	private static function meta_absent_or( $key, $compare, $value ) {
-		return array(
-			'relation' => 'OR',
-			array( 'key' => $key, 'compare' => 'NOT EXISTS' ),
-			array( 'key' => $key, 'compare' => $compare, 'value' => $value ),
-		);
-	}
-
 	public static function output_sitemap() {
 		if ( ! get_query_var( 'rejima_seo_news_sitemap' ) ) { return; }
 		$settings = self::settings();
@@ -188,7 +180,6 @@ final class Rejima_SEO_News {
 			'post_status' => 'publish',
 			'has_password' => false,
 			'ignore_sticky_posts' => true,
-			'post__not_in' => array_values( array_unique( array_merge( array_filter( array_map( 'absint', $excluded_posts ) ), Rejima_SEO::sitemap_excluded_page_ids() ) ) ),
 			'posts_per_page' => self::PAGE_SIZE,
 			'paged' => $page ? $page : 1,
 			'orderby' => array( 'date' => 'DESC', 'ID' => 'DESC' ),
@@ -200,15 +191,10 @@ final class Rejima_SEO_News {
 				'before' => gmdate( 'Y-m-d H:i:s', $now ),
 				'inclusive' => true,
 			) ),
-			'meta_query' => array(
-				'relation' => 'AND',
-				self::meta_absent_or( '_rejima_seo_noindex', '!=', '1' ),
-				self::meta_absent_or( self::EXCLUDE_META, '!=', '1' ),
-				self::meta_absent_or( Rejima_SEO::META_CANONICAL, '=', '' ),
-			),
-		);
+		) + Rejima_SEO::sitemap_filters( $excluded_posts, null, true );
 		$categories = self::excluded_category_ids( $settings );
 		if ( $categories ) {
+			// phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_tax_query -- Only for configured category trees within the two-day news window, before pagination.
 			$args['tax_query'] = array( array( 'taxonomy' => 'category', 'field' => 'term_id', 'terms' => $categories, 'operator' => 'NOT IN', 'include_children' => true ) );
 		}
 		$query = new WP_Query( $args );

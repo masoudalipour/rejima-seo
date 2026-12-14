@@ -12,8 +12,13 @@ if ( ! defined( 'WP_UNINSTALL_PLUGIN' ) ) {
 }
 
 global $wpdb;
+// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.DirectDatabaseQuery.SchemaChange -- Uninstall must remove the private request log, including its schema and cached rows.
 $wpdb->query( $wpdb->prepare( 'DROP TABLE IF EXISTS %i', $wpdb->prefix . 'rejima_seo_404_log' ) );
+// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.DirectDatabaseQuery.SchemaChange -- Remove only the derived link index on uninstall. User-authored rules remain intact.
 $wpdb->query( $wpdb->prepare( 'DROP TABLE IF EXISTS %i', $wpdb->prefix . 'rejima_seo_internal_links' ) );
+wp_cache_delete( 'recent', 'rejima_seo_404' );
+wp_cache_delete( 'last_changed', 'rejima_seo_links' );
+wp_cache_delete( 'last_changed', 'rejima_seo_rules' );
 delete_option( 'rejima_seo_404_logging_enabled' );
 delete_transient( 'rejima_seo_404_log_cleanup' );
 delete_transient( 'rejima_seo_pending_slug_redirects' );

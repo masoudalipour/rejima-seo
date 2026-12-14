@@ -67,8 +67,9 @@ final class Rejima_SEO_Archive_Robots {
 		if ( ! array_key_exists( 'author_ids', $stored ) ) {
 			$authors = get_users( array(
 				'fields'     => 'ID',
-				'meta_key'   => 'wpseo_noindex_author',
-				'meta_value' => 'on',
+				'count_total' => false,
+				// phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query -- One-time administrator import of an external metadata flag. Return only matching IDs.
+				'meta_query' => array( array( 'key' => 'wpseo_noindex_author', 'value' => 'on' ) ),
 			) );
 			if ( $authors ) {
 				$changes['author_ids'] = wp_parse_id_list( $authors );
@@ -105,7 +106,9 @@ final class Rejima_SEO_Archive_Robots {
 		$ids = get_terms( array(
 			'taxonomy'   => array_values( $hidden ),
 			'fields'     => 'ids',
-			'hide_empty' => false,
+			'hide_empty' => true,
+			'update_term_meta_cache' => false,
+			// phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query -- Only hidden taxonomies need this ID lookup to honor explicit per-term opt-ins.
 			'meta_query' => array(
 				'relation' => 'OR',
 				array( 'key' => '_rejima_seo_noindex', 'compare' => 'NOT EXISTS' ),

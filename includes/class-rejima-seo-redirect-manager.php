@@ -12,6 +12,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 final class Rejima_SEO_Redirect_Manager {
 	const DB_VERSION = 5;
+	const RULE_CACHE = 'rejima_seo_rules';
+	const LOG_CACHE = 'rejima_seo_404';
 	const MAX_ENABLED_REGEX_RULES = 500;
 	const MAX_404_PATHS = 500;
 	const NOT_FOUND_RETENTION_DAYS = 30;
@@ -28,6 +30,9 @@ final class Rejima_SEO_Redirect_Manager {
 	const EXPORT_ACTION = 'rejima_seo_export_redirects';
 	const SAVE_404_SETTINGS_ACTION = 'rejima_seo_save_404_settings';
 	const CLEAR_404_LOG_ACTION = 'rejima_seo_clear_404_log';
+
+	// Validate raw bytes before decoding. Text-field sanitization would strip percent-encoded slugs and damage regexes.
+	private const RULE_FILTER = array( 'options' => array( 'regexp' => '/^[^<>\x00-\x1f\x7f]{1,4096}$/D' ) );
 
 	public static function init() {
 		add_action( 'plugins_loaded', array( __CLASS__, 'maybe_upgrade' ), 5 );
@@ -94,6 +99,8 @@ final class Rejima_SEO_Redirect_Manager {
 
 		dbDelta( $sql );
 		dbDelta( $not_found_sql );
+		wp_cache_delete( 'last_changed', self::RULE_CACHE );
+		wp_cache_delete( 'recent', self::LOG_CACHE );
 		update_option( 'rejima_seo_redirect_db_version', self::DB_VERSION, false );
 	}
 
@@ -224,7 +231,7 @@ final class Rejima_SEO_Redirect_Manager {
 
 	public static function dismiss_pending_slug_redirect() {
 		self::require_admin_post();
-		$source = isset( $_POST['source_path'] ) && is_string( $_POST['source_path'] ) ? self::normalize_path( wp_unslash( $_POST['source_path'] ) ) : false;
+		$source = isset( $_POST['source_path'] ) && is_string( $_POST['source_path'] ) ? self::normalize_path( filter_var( wp_unslash( $_POST['source_path'] ), FILTER_VALIDATE_REGEXP, self::RULE_FILTER ) ) : false;
 		if ( ! $source ) { self::redirect_to_page( 'invalid' ); }
 		$nonce_key = substr( hash( 'sha256', $source ), 0, 12 );
 		check_admin_referer( self::DISMISS_SLUG_PENDING_ACTION . '_' . $nonce_key );
@@ -247,8 +254,7 @@ final class Rejima_SEO_Redirect_Manager {
 		}
 		$source = self::normalize_path( get_permalink( $post ) );
 		if ( ! $source || '/' === $source ) { return; }
-		global $wpdb;
-		$existing_source = $wpdb->get_var( $wpdb->prepare( 'SELECT id FROM %i WHERE source_hash = %s LIMIT 1', self::table_name(), hash( 'sha256', $source ) ) );
+		$existing_source = self::exact_rule( $source );
 		if ( $existing_source ) { self::remove_pending_redirect( $post->ID ); return; }
 		$items = self::pending_redirects();
 		$items = array_values( array_filter( $items, function( $item ) use ( $post_id ) { return (int) $item['post_id'] !== absint( $post_id ); } ) );
@@ -315,20 +321,30 @@ final class Rejima_SEO_Redirect_Manager {
 		$has_search = '' !== $search ? 1 : 0;
 		$like = $has_search ? '%' . $wpdb->esc_like( $search ) . '%' : '';
 		$has_status = $status_filter ? 1 : 0;
-		$total = (int) $wpdb->get_var(
-			$wpdb->prepare(
-				'SELECT COUNT(*) FROM %i WHERE ( %d = 0 OR source_path LIKE %s OR target_path LIKE %s ) AND ( %d = 0 OR status_code = %d )',
-				self::table_name(),
-				$has_search,
-				$like,
-				$like,
-				$has_status,
-				$status_filter
-			)
-		);
+		$count_key = 'total:' . md5( wp_cache_get_last_changed( self::RULE_CACHE ) . ':' . $status_filter . ':' . $search );
+		$total = wp_cache_get( $count_key, self::RULE_CACHE );
+		if ( false === $total ) {
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery -- Cached filtered count from the plugin rules table.
+			$total = (int) $wpdb->get_var(
+				$wpdb->prepare(
+					'SELECT COUNT(*) FROM %i WHERE ( %d = 0 OR source_path LIKE %s OR target_path LIKE %s ) AND ( %d = 0 OR status_code = %d )',
+					self::table_name(),
+					$has_search,
+					$like,
+					$like,
+					$has_status,
+					$status_filter
+				)
+			);
+			if ( ! $wpdb->last_error ) { wp_cache_set( $count_key, $total, self::RULE_CACHE, MINUTE_IN_SECONDS ); }
+		}
+		// Fetch hit counters live. A matching request updates these independently of rule changes.
+		$total_pages = (int) ceil( $total / $per_page );
+		$current_page = min( $current_page, max( 1, $total_pages ) );
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery -- The paged administrator view requires current hit counters from the rules table.
 		$redirects = $wpdb->get_results(
 			$wpdb->prepare(
-				'SELECT id, source_path, target_path, status_code, auto_created, enabled, preserve_query, is_regex, hits, last_hit FROM %i WHERE ( %d = 0 OR source_path LIKE %s OR target_path LIKE %s ) AND ( %d = 0 OR status_code = %d ) ORDER BY updated_at DESC LIMIT %d OFFSET %d',
+				'SELECT id, source_path, target_path, status_code, auto_created, enabled, preserve_query, is_regex, hits, last_hit FROM %i WHERE ( %d = 0 OR source_path LIKE %s OR target_path LIKE %s ) AND ( %d = 0 OR status_code = %d ) ORDER BY updated_at DESC, id DESC LIMIT %d OFFSET %d',
 				self::table_name(),
 				$has_search,
 				$like,
@@ -340,24 +356,6 @@ final class Rejima_SEO_Redirect_Manager {
 			),
 			ARRAY_A
 		);
-		$total_pages = (int) ceil( $total / $per_page );
-		if ( $total_pages > 0 && $current_page > $total_pages ) {
-			$current_page = $total_pages;
-			$redirects = $wpdb->get_results(
-				$wpdb->prepare(
-					'SELECT id, source_path, target_path, status_code, auto_created, enabled, preserve_query, is_regex, hits, last_hit FROM %i WHERE ( %d = 0 OR source_path LIKE %s OR target_path LIKE %s ) AND ( %d = 0 OR status_code = %d ) ORDER BY updated_at DESC LIMIT %d OFFSET %d',
-					self::table_name(),
-					$has_search,
-					$like,
-					$like,
-					$has_status,
-					$status_filter,
-					$per_page,
-					( $current_page - 1 ) * $per_page
-				),
-				ARRAY_A
-			);
-		}
 		$notice    = Rejima_SEO::query_key( 'rejima_seo_redirect_notice' );
 		$report = get_transient( 'rejima_seo_redirect_import_' . get_current_user_id() );
 
@@ -365,7 +363,7 @@ final class Rejima_SEO_Redirect_Manager {
 
 		$logging_enabled = (bool) get_option( 'rejima_seo_404_logging_enabled', 0 );
 		$slug_prompt_enabled = (bool) get_option( 'rejima_seo_slug_redirect_prompt', 0 );
-		$not_found_rows = $wpdb->get_results( $wpdb->prepare( 'SELECT request_path, hits, first_seen, last_seen FROM %i ORDER BY last_seen DESC LIMIT 100', self::not_found_table_name() ), ARRAY_A );
+		$not_found_rows = self::recent_404s();
 		?>
 		<div class="wrap">
 			<h1><?php esc_html_e( 'Redirects', 'rejima-seo' ); ?></h1>
@@ -557,8 +555,8 @@ final class Rejima_SEO_Redirect_Manager {
 	public static function add_redirect() {
 		self::require_admin_post();
 		check_admin_referer( self::ADD_ACTION );
-		$source_value = isset( $_POST['source_path'] ) && is_string( $_POST['source_path'] ) ? self::sanitize_rule( wp_unslash( $_POST['source_path'] ) ) : '';
-		$target_value = isset( $_POST['target_path'] ) && is_string( $_POST['target_path'] ) ? self::sanitize_rule( wp_unslash( $_POST['target_path'] ) ) : '';
+		$source_value = isset( $_POST['source_path'] ) && is_string( $_POST['source_path'] ) ? self::sanitize_rule( filter_var( wp_unslash( $_POST['source_path'] ), FILTER_VALIDATE_REGEXP, self::RULE_FILTER ) ) : '';
+		$target_value = isset( $_POST['target_path'] ) && is_string( $_POST['target_path'] ) ? self::sanitize_rule( filter_var( wp_unslash( $_POST['target_path'] ), FILTER_VALIDATE_REGEXP, self::RULE_FILTER ) ) : '';
 		$status_value = isset( $_POST['status_code'] ) && is_scalar( $_POST['status_code'] ) ? absint( wp_unslash( $_POST['status_code'] ) ) : 0;
 		$preserve_query = isset( $_POST['preserve_query'] ) && is_scalar( $_POST['preserve_query'] ) && '1' === sanitize_key( wp_unslash( $_POST['preserve_query'] ) );
 		$is_regex = isset( $_POST['is_regex'] ) && is_scalar( $_POST['is_regex'] ) && '1' === sanitize_key( wp_unslash( $_POST['is_regex'] ) );
@@ -580,14 +578,17 @@ final class Rejima_SEO_Redirect_Manager {
 		if ( ! $is_regex && $enabled && $target && self::would_loop( $source, $target ) ) { return 'loop'; }
 
 		global $wpdb;
-		if ( $is_regex && $enabled && (int) $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(*) FROM %i WHERE enabled = 1 AND is_regex = 1', self::table_name() ) ) >= self::MAX_ENABLED_REGEX_RULES ) { return 'limit'; }
+		if ( $is_regex && $enabled && count( self::regex_rules() ) >= self::MAX_ENABLED_REGEX_RULES ) { return 'limit'; }
 		$now = current_time( 'mysql', true );
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery -- The unique source hash enforces duplicate protection in the plugin table.
 		$insert = $wpdb->insert(
 			self::table_name(),
 			array( 'source_hash' => $is_regex ? hash( 'sha256', 'regex:' . $source ) : hash( 'sha256', $source ), 'source_path' => $source, 'target_path' => $target, 'status_code' => $status, 'enabled' => $enabled ? 1 : 0, 'auto_created' => $auto_created ? 1 : 0, 'preserve_query' => $preserve_query ? 1 : 0, 'is_regex' => $is_regex ? 1 : 0, 'created_at' => $now, 'updated_at' => $now ),
 			array( '%s', '%s', '%s', '%d', '%d', '%d', '%d', '%d', '%s', '%s' )
 		);
-		return false === $insert ? 'duplicate' : 'added';
+		if ( false === $insert ) { return 'duplicate'; }
+		wp_cache_delete( 'last_changed', self::RULE_CACHE );
+		return 'added';
 	}
 
 	public static function export_redirects() {
@@ -602,6 +603,7 @@ final class Rejima_SEO_Redirect_Manager {
 		fputcsv( $output, array( 'source_path', 'target_path', 'status_code', 'enabled', 'preserve_query', 'is_regex' ), ',', '"', '' );
 		$offset = 0;
 		do {
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Stream a current administrator export in bounded batches without retaining every rule.
 			$redirects = $wpdb->get_results( $wpdb->prepare( 'SELECT source_path, target_path, status_code, enabled, preserve_query, is_regex FROM %i ORDER BY id ASC LIMIT %d OFFSET %d', self::table_name(), 500, $offset ), ARRAY_A );
 			foreach ( $redirects as $redirect ) { fputcsv( $output, array( $redirect['source_path'], $redirect['target_path'], (int) $redirect['status_code'], (int) $redirect['enabled'], (int) $redirect['preserve_query'], (int) $redirect['is_regex'] ), ',', '"', '' ); }
 			$offset += count( $redirects );
@@ -614,12 +616,15 @@ final class Rejima_SEO_Redirect_Manager {
 	public static function import_redirects() {
 		self::require_admin_post();
 		check_admin_referer( self::IMPORT_ACTION );
-		if ( ! isset( $_FILES['redirect_csv'] ) || ! is_array( $_FILES['redirect_csv'] ) || ! isset( $_FILES['redirect_csv']['error'], $_FILES['redirect_csv']['size'], $_FILES['redirect_csv']['tmp_name'] ) || ! is_string( $_FILES['redirect_csv']['tmp_name'] ) || UPLOAD_ERR_OK !== $_FILES['redirect_csv']['error'] || ! is_int( $_FILES['redirect_csv']['size'] ) || $_FILES['redirect_csv']['size'] > 1048576 || ! is_uploaded_file( $_FILES['redirect_csv']['tmp_name'] ) ) {
+		if ( ! isset( $_FILES['redirect_csv'] ) || ! is_array( $_FILES['redirect_csv'] ) || ! isset( $_FILES['redirect_csv']['error'], $_FILES['redirect_csv']['size'], $_FILES['redirect_csv']['tmp_name'] ) || ! is_string( $_FILES['redirect_csv']['tmp_name'] ) || UPLOAD_ERR_OK !== $_FILES['redirect_csv']['error'] || ! is_int( $_FILES['redirect_csv']['size'] ) || $_FILES['redirect_csv']['size'] > 1048576 || $_FILES['redirect_csv']['size'] < 1 ) {
 			self::redirect_to_page( 'import_error' );
 		}
 
+		// Use the original PHP path exactly as issued. Reject unexpected bytes instead of rewriting a filename.
+		$tmp = filter_var( $_FILES['redirect_csv']['tmp_name'], FILTER_VALIDATE_REGEXP, array( 'options' => array( 'regexp' => '/^[^\x00-\x1f\x7f]+$/D' ) ) );
+		if ( false === $tmp || ! is_uploaded_file( $tmp ) ) { self::redirect_to_page( 'import_error' ); }
 		// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fopen -- Reads the temporary file from a verified WordPress upload.
-		$handle = fopen( $_FILES['redirect_csv']['tmp_name'], 'rb' );
+		$handle = fopen( $tmp, 'rb' );
 		if ( false === $handle ) { self::redirect_to_page( 'import_error' ); }
 		$headers = fgetcsv( $handle, 0, ',', '"', '' );
 		if ( ! is_array( $headers ) ) {
@@ -709,8 +714,7 @@ final class Rejima_SEO_Redirect_Manager {
 			self::redirect_to_page( 'invalid' );
 		}
 
-		global $wpdb;
-		$wpdb->delete( self::table_name(), array( 'id' => $id ), array( '%d' ) );
+		self::delete_rule( $id );
 		self::redirect_to_page( 'deleted' );
 	}
 
@@ -720,15 +724,35 @@ final class Rejima_SEO_Redirect_Manager {
 		check_admin_referer( self::TOGGLE_ACTION . '_' . $id );
 		if ( ! $id ) { self::redirect_to_page( 'invalid' ); }
 
+		self::redirect_to_page( self::change_rule( $id ) );
+	}
+
+	private static function delete_rule( $id ) {
+		global $wpdb;
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery -- Delete a single custom rule, then invalidate the lookup generation.
+		$deleted = $wpdb->delete( self::table_name(), array( 'id' => $id ), array( '%d' ) );
+		if ( $deleted ) { wp_cache_delete( 'last_changed', self::RULE_CACHE ); }
+		return $deleted;
+	}
+
+	/** Each enabled rule must be visible to the next loop check in a bulk operation. */
+	private static function change_rule( $id, $enable = null ) {
 		global $wpdb;
 		$table = self::table_name();
-		$redirect = $wpdb->get_row( $wpdb->prepare( "SELECT source_path, target_path, status_code, enabled, is_regex FROM %i WHERE id = %d LIMIT 1", $table, $id ), ARRAY_A );
-		if ( ! $redirect ) { self::redirect_to_page( 'invalid' ); }
-		$enable = ! (int) $redirect['enabled'];
-		if ( $enable && ! empty( $redirect['is_regex'] ) && (int) $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(*) FROM %i WHERE enabled = 1 AND is_regex = 1', $table ) ) >= self::MAX_ENABLED_REGEX_RULES ) { self::redirect_to_page( 'limit' ); }
-		if ( $enable && empty( $redirect['is_regex'] ) && $redirect['target_path'] && self::would_loop( $redirect['source_path'], $redirect['target_path'] ) ) { self::redirect_to_page( 'loop' ); }
-		$wpdb->update( $table, array( 'enabled' => $enable ? 1 : 0, 'updated_at' => current_time( 'mysql', true ) ), array( 'id' => $id ), array( '%d', '%s' ), array( '%d' ) );
-		self::redirect_to_page( $enable ? 'enabled' : 'disabled' );
+		if ( false !== $enable ) {
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Read current state immediately before the conditional toggle write.
+			$rule = $wpdb->get_row( $wpdb->prepare( 'SELECT source_path, target_path, enabled, is_regex FROM %i WHERE id = %d', $table, $id ), ARRAY_A );
+			if ( ! $rule ) { return 'invalid'; }
+			if ( null === $enable ) { $enable = ! (int) $rule['enabled']; }
+			if ( $enable && $rule['enabled'] ) { return 'unchanged'; }
+			if ( $enable && $rule['is_regex'] && count( self::regex_rules() ) >= self::MAX_ENABLED_REGEX_RULES ) { return 'limit'; }
+			if ( $enable && ! $rule['is_regex'] && $rule['target_path'] && self::would_loop( $rule['source_path'], $rule['target_path'] ) ) { return 'loop'; }
+		}
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery -- Compare the previous state when updating the plugin rule to avoid concurrent toggles.
+		$result = $wpdb->update( $table, array( 'enabled' => $enable ? 1 : 0, 'updated_at' => current_time( 'mysql', true ) ), array( 'id' => $id, 'enabled' => $enable ? 0 : 1 ), array( '%d', '%s' ), array( '%d', '%d' ) );
+		if ( ! $result ) { return 'invalid'; }
+		wp_cache_delete( 'last_changed', self::RULE_CACHE );
+		return $enable ? 'enabled' : 'disabled';
 	}
 
 	public static function bulk_redirects() {
@@ -740,30 +764,19 @@ final class Rejima_SEO_Redirect_Manager {
 		$ids = array_slice( $ids, 0, 100 );
 		if ( ! in_array( $action, array( 'enable', 'disable', 'delete' ), true ) || ! $ids ) { self::redirect_to_page( 'bulk_invalid' ); }
 
-		global $wpdb;
-		$table = self::table_name();
 		$updated = 0;
 		$skipped = 0;
-		if ( 'delete' === $action ) {
-			foreach ( $ids as $id ) { $deleted = $wpdb->delete( $table, array( 'id' => $id ), array( '%d' ) ); if ( false !== $deleted && $deleted > 0 ) { ++$updated; } }
-			self::redirect_to_page( 'bulk_deleted', array( 'rejima_seo_redirect_updated' => $updated ) );
-		}
-		if ( 'disable' === $action ) {
-			foreach ( $ids as $id ) { $result = $wpdb->update( $table, array( 'enabled' => 0, 'updated_at' => current_time( 'mysql', true ) ), array( 'id' => $id ), array( '%d', '%s' ), array( '%d' ) ); if ( false !== $result && $result > 0 ) { ++$updated; } }
-			self::redirect_to_page( 'bulk_disabled', array( 'rejima_seo_redirect_updated' => $updated ) );
-		}
-
 		foreach ( $ids as $id ) {
-			$redirect = $wpdb->get_row( $wpdb->prepare( "SELECT source_path, target_path, enabled, is_regex FROM %i WHERE id = %d LIMIT 1", $table, $id ), ARRAY_A );
-			if ( ! $redirect ) { ++$skipped; continue; }
-			if ( ! (int) $redirect['enabled'] ) {
-				if ( ! empty( $redirect['is_regex'] ) && (int) $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(*) FROM %i WHERE enabled = 1 AND is_regex = 1', $table ) ) >= self::MAX_ENABLED_REGEX_RULES ) { ++$skipped; continue; }
-				if ( empty( $redirect['is_regex'] ) && $redirect['target_path'] && self::would_loop( $redirect['source_path'], $redirect['target_path'] ) ) { ++$skipped; continue; }
-				$result = $wpdb->update( $table, array( 'enabled' => 1, 'updated_at' => current_time( 'mysql', true ) ), array( 'id' => $id ), array( '%d', '%s' ), array( '%d' ) );
-				if ( false !== $result && $result > 0 ) { ++$updated; } else { ++$skipped; }
+			if ( 'delete' === $action ) {
+				if ( self::delete_rule( $id ) ) { ++$updated; }
+				continue;
 			}
+			$result = self::change_rule( $id, 'enable' === $action );
+			if ( in_array( $result, array( 'enabled', 'disabled' ), true ) ) { ++$updated; }
+			elseif ( 'unchanged' !== $result ) { ++$skipped; }
 		}
-		self::redirect_to_page( 'bulk_enabled', array( 'rejima_seo_redirect_updated' => $updated, 'rejima_seo_redirect_skipped' => $skipped ) );
+		$notices = array( 'delete' => 'bulk_deleted', 'disable' => 'bulk_disabled', 'enable' => 'bulk_enabled' );
+		self::redirect_to_page( $notices[ $action ], array( 'rejima_seo_redirect_updated' => $updated, 'rejima_seo_redirect_skipped' => $skipped ) );
 	}
 
 	public static function save_404_settings() {
@@ -772,7 +785,7 @@ final class Rejima_SEO_Redirect_Manager {
 		$enabled = isset( $_POST['enabled'] ) && is_scalar( $_POST['enabled'] ) && '1' === sanitize_key( wp_unslash( $_POST['enabled'] ) );
 		update_option( 'rejima_seo_404_logging_enabled', $enabled ? 1 : 0, false );
 		if ( $enabled ) { self::ensure_cleanup_schedule(); }
-		if ( ! $enabled && ! self::has_not_found_rows() ) { wp_clear_scheduled_hook( 'rejima_seo_cleanup_404_log' ); }
+		if ( ! $enabled && ! self::recent_404s() ) { wp_clear_scheduled_hook( 'rejima_seo_cleanup_404_log' ); }
 		self::redirect_to_page( '404_settings_saved' );
 	}
 
@@ -788,19 +801,27 @@ final class Rejima_SEO_Redirect_Manager {
 		self::require_admin_post();
 		check_admin_referer( self::CLEAR_404_LOG_ACTION );
 		global $wpdb;
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery -- Administrator requested removal of every entry in the private log.
 		$wpdb->query( $wpdb->prepare( 'DELETE FROM %i', self::not_found_table_name() ) );
+		wp_cache_delete( 'recent', self::LOG_CACHE );
 		if ( ! get_option( 'rejima_seo_404_logging_enabled', 0 ) ) { wp_clear_scheduled_hook( 'rejima_seo_cleanup_404_log' ); }
 		self::redirect_to_page( '404_log_cleared' );
 	}
 
-	private static function has_not_found_rows() {
+	private static function recent_404s() {
 		global $wpdb;
-		return (bool) $wpdb->get_var( $wpdb->prepare( 'SELECT id FROM %i LIMIT 1', self::not_found_table_name() ) );
+		$rows = wp_cache_get( 'recent', self::LOG_CACHE );
+		if ( false === $rows ) {
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery -- Cached bounded view of the plugin log, invalidated on writes.
+			$rows = $wpdb->get_results( $wpdb->prepare( 'SELECT request_path, hits, first_seen, last_seen FROM %i ORDER BY last_seen DESC, id DESC LIMIT 100', self::not_found_table_name() ), ARRAY_A );
+			if ( ! $wpdb->last_error ) { wp_cache_set( 'recent', $rows, self::LOG_CACHE, MINUTE_IN_SECONDS ); }
+		}
+		return $rows;
 	}
 
 	public static function cleanup_expired_not_found_log() {
 		self::cleanup_not_found_log();
-		if ( ! get_option( 'rejima_seo_404_logging_enabled', 0 ) && ! self::has_not_found_rows() ) { wp_clear_scheduled_hook( 'rejima_seo_cleanup_404_log' ); }
+		if ( ! get_option( 'rejima_seo_404_logging_enabled', 0 ) && ! self::recent_404s() ) { wp_clear_scheduled_hook( 'rejima_seo_cleanup_404_log' ); }
 	}
 
 	public static function add_privacy_policy_content() {
@@ -813,7 +834,9 @@ final class Rejima_SEO_Redirect_Manager {
 		if ( get_transient( 'rejima_seo_404_log_cleanup' ) ) { return; }
 		global $wpdb;
 		$cutoff = gmdate( 'Y-m-d H:i:s', time() - self::NOT_FOUND_RETENTION_DAYS * DAY_IN_SECONDS );
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery -- Delete expired private log rows in one statement.
 		$wpdb->query( $wpdb->prepare( 'DELETE FROM %i WHERE last_seen < %s', self::not_found_table_name(), $cutoff ) );
+		wp_cache_delete( 'recent', self::LOG_CACHE );
 		set_transient( 'rejima_seo_404_log_cleanup', 1, DAY_IN_SECONDS );
 	}
 
@@ -829,10 +852,22 @@ final class Rejima_SEO_Redirect_Manager {
 		$table = self::not_found_table_name();
 		$hash = hash( 'sha256', $path );
 		$now = current_time( 'mysql', true );
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery -- Atomic upsert preserves concurrent hit counts in the plugin log.
 		$wpdb->query( $wpdb->prepare( 'INSERT INTO %i (path_hash, request_path, hits, first_seen, last_seen) VALUES (%s, %s, 1, %s, %s) ON DUPLICATE KEY UPDATE hits = hits + 1, last_seen = %s', $table, $hash, $path, $now, $now, $now ) );
+		$inserted = 1 === $wpdb->rows_affected;
+		// An existing path only updates its hit count and cannot increase the row count.
+		if ( ! $inserted ) {
+			wp_cache_delete( 'recent', self::LOG_CACHE );
+			return;
+		}
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Check the live retention limit only after a new distinct path was inserted.
 		$count = (int) $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(*) FROM %i', $table ) );
 		$overflow = max( 0, $count - self::MAX_404_PATHS );
-		if ( $overflow ) { $wpdb->query( $wpdb->prepare( 'DELETE FROM %i ORDER BY last_seen ASC, id ASC LIMIT %d', $table, $overflow ) ); }
+		if ( $overflow ) {
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery -- Remove the oldest surplus log records after insertion.
+			$wpdb->query( $wpdb->prepare( 'DELETE FROM %i ORDER BY last_seen ASC, id ASC LIMIT %d', $table, $overflow ) );
+		}
+		wp_cache_delete( 'recent', self::LOG_CACHE );
 	}
 
 	private static function require_admin_post() {
@@ -860,7 +895,9 @@ final class Rejima_SEO_Redirect_Manager {
 
 	public static function request_path() {
 		if ( ! isset( $_SERVER['REQUEST_URI'] ) || ! is_string( $_SERVER['REQUEST_URI'] ) ) { return ''; }
-		$path = self::sanitize_rule( explode( '?', wp_unslash( $_SERVER['REQUEST_URI'] ), 2 )[0] );
+		$uri = filter_var( wp_unslash( $_SERVER['REQUEST_URI'] ), FILTER_VALIDATE_REGEXP, array( 'options' => array( 'regexp' => '~^/(?!/)[^\x00-\x1f\x7f]*$~D' ) ) );
+		if ( false === $uri ) { return ''; }
+		$path = self::sanitize_rule( explode( '?', $uri, 2 )[0] );
 		return '/' === substr( $path, 0, 1 ) && '//' !== substr( $path, 0, 2 ) ? $path : '';
 	}
 
@@ -937,18 +974,42 @@ final class Rejima_SEO_Redirect_Manager {
 		return '~(*LIMIT_MATCH=10000)(*LIMIT_DEPTH=1000)\A(?:' . $pattern . ')\z~D';
 	}
 
-	private static function find_redirect_for_path( $path ) {
+	/** Only cache real rules. Arbitrary incoming URLs must not create persistent cache entries. */
+	private static function exact_rule( $path ) {
 		global $wpdb;
-		$exact = $wpdb->get_row(
-			$wpdb->prepare( 'SELECT id, source_path, target_path, status_code, preserve_query, is_regex FROM %i WHERE source_hash = %s AND source_path = %s AND enabled = 1 AND is_regex = 0 LIMIT 1', self::table_name(), hash( 'sha256', $path ), $path ),
-			ARRAY_A
-		);
-		if ( $exact ) {
+		$hash = hash( 'sha256', $path );
+		$key = md5( wp_cache_get_last_changed( self::RULE_CACHE ) ) . ':' . $hash;
+		$rule = wp_cache_get( $key, self::RULE_CACHE );
+		if ( false === $rule ) {
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery -- Indexed lookup on the plugin source hash. Cache matching rules only.
+			$rule = $wpdb->get_row(
+				$wpdb->prepare( 'SELECT id, source_path, target_path, status_code, preserve_query, is_regex, enabled FROM %i WHERE source_hash = %s AND source_path = %s AND is_regex = 0 LIMIT 1', self::table_name(), $hash, $path ),
+				ARRAY_A
+			);
+			if ( $rule ) { wp_cache_set( $key, $rule, self::RULE_CACHE, 5 * MINUTE_IN_SECONDS ); }
+		}
+		return $rule;
+	}
+
+	private static function regex_rules() {
+		global $wpdb;
+		$key = md5( wp_cache_get_last_changed( self::RULE_CACHE ) ) . ':regex';
+		$rules = wp_cache_get( $key, self::RULE_CACHE );
+		if ( false === $rules ) {
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery -- Cache the bounded list from the plugin regex index, including empty results.
+			$rules = $wpdb->get_results( $wpdb->prepare( 'SELECT id, source_path, target_path, status_code, preserve_query, is_regex FROM %i WHERE enabled = 1 AND is_regex = 1 ORDER BY id ASC LIMIT %d', self::table_name(), self::MAX_ENABLED_REGEX_RULES ), ARRAY_A );
+			if ( ! $wpdb->last_error ) { wp_cache_set( $key, $rules, self::RULE_CACHE, 5 * MINUTE_IN_SECONDS ); }
+		}
+		return $rules;
+	}
+
+	private static function find_redirect_for_path( $path ) {
+		$exact = self::exact_rule( $path );
+		if ( ! empty( $exact['enabled'] ) ) {
 			$exact['resolved_target'] = $exact['target_path'] ? self::normalize_path( $exact['target_path'], false ) : '';
 			return false === $exact['resolved_target'] ? false : $exact;
 		}
-		$regexes = $wpdb->get_results( $wpdb->prepare( 'SELECT id, source_path, target_path, status_code, preserve_query, is_regex FROM %i WHERE enabled = 1 AND is_regex = 1 ORDER BY id ASC LIMIT 500', self::table_name() ), ARRAY_A );
-		foreach ( $regexes as $regex ) {
+		foreach ( self::regex_rules() as $regex ) {
 			$matches = array();
 			if ( self::sanitize_rule( $regex['source_path'] ) !== $regex['source_path'] || false !== strpos( $regex['source_path'], '~' ) ) { continue; }
 			if ( 1 !== @preg_match( self::compiled_regex( $regex['source_path'] ), $path, $matches ) ) { continue; }
@@ -997,8 +1058,7 @@ final class Rejima_SEO_Redirect_Manager {
 			return;
 		}
 		if ( get_option( 'rejima_seo_slug_redirect_prompt', 0 ) ) {
-			global $wpdb;
-			$existing_source = $wpdb->get_var( $wpdb->prepare( 'SELECT id FROM %i WHERE source_hash = %s AND source_path = %s AND is_regex = 0 LIMIT 1', self::table_name(), hash( 'sha256', $source ), $source ) );
+			$existing_source = self::exact_rule( $source );
 			if ( ! $existing_source ) { self::queue_pending_slug_redirect( $post_id, $source, $target, get_the_title( $post_after ) ); }
 			return;
 		}
@@ -1025,6 +1085,7 @@ final class Rejima_SEO_Redirect_Manager {
 		}
 
 		$status = absint( $redirect['status_code'] );
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Atomic increment. The rule cache deliberately excludes counters.
 		$wpdb->query( $wpdb->prepare( 'UPDATE %i SET hits = hits + 1, last_hit = %s WHERE id = %d', self::table_name(), current_time( 'mysql', true ), (int) $redirect['id'] ) );
 		if ( in_array( $status, array( 410, 451 ), true ) ) {
 			// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- The validated status is wp_die() response metadata, not output content.
@@ -1034,7 +1095,7 @@ final class Rejima_SEO_Redirect_Manager {
 		if ( ! in_array( $status, array( 301, 302, 307, 308 ), true ) || ! $redirect['resolved_target'] || self::would_loop( $source, $redirect['resolved_target'] ) ) { return; }
 		$destination = home_url( $redirect['resolved_target'] );
 		if ( ! empty( $redirect['preserve_query'] ) ) {
-			// Public, read-only navigation. Use PHP's parsed query and encode every value once.
+			// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Public GET navigation only. Forward sanitized parameters without requiring a logged-in session.
 			$query_args = self::sanitize_query_args( wp_unslash( $_GET ) );
 			if ( $query_args ) { $destination .= '?' . http_build_query( $query_args, '', '&', PHP_QUERY_RFC3986 ); }
 		}

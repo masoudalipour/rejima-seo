@@ -229,7 +229,28 @@ final class Rejima_SEO_Schema_Builder {
 	public static function save_templates() {
 		if ( ! current_user_can( 'manage_options' ) ) { wp_die( esc_html__( 'You do not have permission to change schema templates.', 'rejima-seo' ) ); }
 		check_admin_referer( self::SAVE_ACTION );
-		$templates = self::prepare_templates( isset( $_POST['templates'] ) && is_array( $_POST['templates'] ) ? wp_unslash( $_POST['templates'] ) : array() );
+		// A missing or malformed form must never erase the existing templates.
+		if ( empty( $_POST['templates'] ) || ! is_array( $_POST['templates'] ) || count( $_POST['templates'] ) !== self::MAX_TEMPLATES ) {
+			self::redirect_notice( 'invalid' );
+		}
+		$rows = array();
+		for ( $index = 0; $index < self::MAX_TEMPLATES; ++$index ) {
+			if ( ! isset( $_POST['templates'][ $index ]['name'], $_POST['templates'][ $index ]['type'], $_POST['templates'][ $index ]['properties'] )
+				|| ! is_string( $_POST['templates'][ $index ]['name'] ) || ! is_string( $_POST['templates'][ $index ]['type'] )
+				|| ! is_string( $_POST['templates'][ $index ]['properties'] )
+			) { self::redirect_notice( 'invalid' ); }
+			// Keep JSON intact until prepare_templates validates the decoded object and sanitizes every property.
+			$json = filter_var( wp_unslash( $_POST['templates'][ $index ]['properties'] ), FILTER_VALIDATE_REGEXP, array( 'options' => array( 'regexp' => '/^[^\x00]{0,' . self::MAX_PROPERTIES_BYTES . '}$/D' ) ) );
+			if ( false === $json ) { self::redirect_notice( 'invalid' ); }
+			$rows[] = array(
+				'id'         => isset( $_POST['templates'][ $index ]['id'] ) && is_string( $_POST['templates'][ $index ]['id'] ) ? sanitize_key( wp_unslash( $_POST['templates'][ $index ]['id'] ) ) : '',
+				'name'       => sanitize_text_field( wp_unslash( $_POST['templates'][ $index ]['name'] ) ),
+				'type'       => sanitize_text_field( wp_unslash( $_POST['templates'][ $index ]['type'] ) ),
+				'properties' => $json,
+				'post_types' => isset( $_POST['templates'][ $index ]['post_types'] ) && is_array( $_POST['templates'][ $index ]['post_types'] ) ? map_deep( wp_unslash( $_POST['templates'][ $index ]['post_types'] ), 'sanitize_key' ) : array(),
+			);
+		}
+		$templates = self::prepare_templates( $rows );
 		if ( is_wp_error( $templates ) ) { self::redirect_notice( 'invalid' ); }
 		update_option( self::OPTION_KEY, $templates, false );
 		self::redirect_notice( 'saved' );

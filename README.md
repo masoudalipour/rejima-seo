@@ -2,6 +2,10 @@
 
 An independent, free WordPress SEO plugin. Yoast and SureRank are referenced only to describe metadata import compatibility; their names belong to their respective owners.
 
+## Version 0.51.1
+
+This patch reduces repeated queries for redirects, link counts and audits. It also protects stored schema templates against incomplete forms and shares visibility rules across sitemaps. Read the [release notes and Plugin Check exceptions](docs/releases/v0.51.1.md) for the test matrix and upgrade guidance.
+
 ## Version 0.51.0
 
 Back up your database before upgrading. Rejima moves its legacy options, metadata and custom tables to the `rejima_seo_` prefix. Update external code that uses the old keys, and restore the matching database backup if rolling back. See [the upgrade and verification notes](docs/releases/v0.51.0.md).

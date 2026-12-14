@@ -112,6 +112,7 @@ try {
 	echo "Directory review checks passed.\n";
 } finally {
 	$wpdb->query( $wpdb->prepare( 'DELETE FROM %i WHERE source_path LIKE %s OR source_path LIKE %s', $table, $wpdb->esc_like( $prefix ) . '%', $wpdb->esc_like( '^' . $prefix ) . '%' ) );
+	wp_cache_delete( 'last_changed', Rejima_SEO_Redirect_Manager::RULE_CACHE );
 	remove_filter( 'pre_http_request', $http, 1 );
 	remove_filter( 'wp_redirect', $redirect, -100 );
 	remove_filter( 'wp_ai_client_prevent_prompt', '__return_true' );

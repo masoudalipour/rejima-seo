@@ -28,20 +28,9 @@ final class Rejima_SEO_HTML_Sitemap {
 		return array_values( array_intersect( array_map( 'sanitize_key', $selected ), $available ) );
 	}
 
-	private static function visibility_meta_query() {
-		return array(
-			'relation' => 'AND',
-			array( 'relation' => 'OR', array( 'key' => '_rejima_seo_noindex', 'compare' => 'NOT EXISTS' ), array( 'key' => '_rejima_seo_noindex', 'value' => '1', 'compare' => '!=' ) ),
-			array( 'relation' => 'OR', array( 'key' => '_rejima_seo_canonical_url', 'compare' => 'NOT EXISTS' ), array( 'key' => '_rejima_seo_canonical_url', 'value' => '', 'compare' => '=' ) ),
-		);
-	}
-
 	private static function excluded_ids( $key ) {
 		$settings = get_option( 'rejima_seo_settings', array() );
-		$value = is_array( $settings ) && isset( $settings[ $key ] ) && is_scalar( $settings[ $key ] ) ? (string) $settings[ $key ] : '';
-		$ids = array_slice( array_values( array_unique( array_filter( array_map( 'absint', explode( ',', $value ) ) ) ) ), 0, 500 );
-		if ( 'sitemap_excluded_posts' === $key && class_exists( 'Rejima_SEO' ) ) { $ids = array_values( array_unique( array_merge( $ids, Rejima_SEO::sitemap_excluded_page_ids() ) ) ); }
-		return $ids;
+		return is_array( $settings ) && is_string( $settings[ $key ] ?? null ) ? $settings[ $key ] : '';
 	}
 
 	private static function section_page( $section_key, $active_section, $page ) {
@@ -83,9 +72,7 @@ final class Rejima_SEO_HTML_Sitemap {
 			'order' => 'ASC',
 			'ignore_sticky_posts' => true,
 			'no_found_rows' => false,
-			'post__not_in' => self::excluded_ids( 'sitemap_excluded_posts' ),
-			'meta_query' => self::visibility_meta_query(),
-		) );
+		) + Rejima_SEO::sitemap_filters( self::excluded_ids( 'sitemap_excluded_posts' ) ) );
 		$html = '<section class="rejima-seo-html-sitemap__section"><h2>' . esc_html( $object->labels->name ) . '</h2>';
 		if ( $query->have_posts() ) {
 			$html .= '<ul>';
@@ -102,7 +89,8 @@ final class Rejima_SEO_HTML_Sitemap {
 		if ( ! $object ) { return ''; }
 		$section_key = 'term_' . $taxonomy;
 		$section_page = self::section_page( $section_key, $active_section, $page );
-		$args = array( 'taxonomy' => $taxonomy, 'hide_empty' => true, 'exclude' => Rejima_SEO_Archive_Robots::sitemap_exclusions( array( $taxonomy ), self::excluded_ids( 'sitemap_excluded_terms' ) ), 'meta_query' => self::visibility_meta_query() );
+		$args = array( 'taxonomy' => $taxonomy, 'hide_empty' => true )
+			+ Rejima_SEO::sitemap_filters( self::excluded_ids( 'sitemap_excluded_terms' ), array( $taxonomy ) );
 		$total = Rejima_SEO::sitemap_term_count( $args );
 		$terms = get_terms( array_merge( $args, array( 'fields' => 'all', 'number' => $per_page, 'offset' => ( $section_page - 1 ) * $per_page, 'orderby' => 'name', 'order' => 'ASC' ) ) );
 		$html = '<section class="rejima-seo-html-sitemap__section"><h2>' . esc_html( $object->labels->name ) . '</h2>';
