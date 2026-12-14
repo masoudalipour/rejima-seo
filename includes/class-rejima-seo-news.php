@@ -127,7 +127,7 @@ final class Rejima_SEO_News {
 
 	public static function is_news_article( $post ) {
 		$settings = self::settings();
-		if ( ! self::selected_post( $post, $settings ) || 'publish' !== $post->post_status || '' !== $post->post_password
+		if ( ! self::selected_post( $post, $settings ) || Rejima_SEO::is_utility_page( $post ) || 'publish' !== $post->post_status || '' !== $post->post_password
 			|| '1' === get_post_meta( $post->ID, self::EXCLUDE_META, true ) || '1' === get_post_meta( $post->ID, '_ost_noindex', true )
 			|| '' !== get_post_meta( $post->ID, Rejima_SEO::META_CANONICAL, true ) ) {
 			return false;
@@ -188,7 +188,7 @@ final class Rejima_SEO_News {
 			'post_status' => 'publish',
 			'has_password' => false,
 			'ignore_sticky_posts' => true,
-			'post__not_in' => array_values( array_unique( array_merge( array_filter( array_map( 'absint', $excluded_posts ) ), Rejima_SEO::woocommerce_sitemap_page_ids() ) ) ),
+			'post__not_in' => array_values( array_unique( array_merge( array_filter( array_map( 'absint', $excluded_posts ) ), Rejima_SEO::sitemap_excluded_page_ids() ) ) ),
 			'posts_per_page' => self::PAGE_SIZE,
 			'paged' => $page ? $page : 1,
 			'orderby' => array( 'date' => 'DESC', 'ID' => 'DESC' ),

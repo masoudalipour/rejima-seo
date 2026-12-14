@@ -40,7 +40,7 @@ final class Rejima_SEO_HTML_Sitemap {
 		$settings = get_option( 'ost_settings', array() );
 		$value = is_array( $settings ) && isset( $settings[ $key ] ) && is_scalar( $settings[ $key ] ) ? (string) $settings[ $key ] : '';
 		$ids = array_slice( array_values( array_unique( array_filter( array_map( 'absint', explode( ',', $value ) ) ) ) ), 0, 500 );
-		if ( 'sitemap_excluded_posts' === $key && class_exists( 'Rejima_SEO' ) ) { $ids = array_values( array_unique( array_merge( $ids, Rejima_SEO::woocommerce_sitemap_page_ids() ) ) ); }
+		if ( 'sitemap_excluded_posts' === $key && class_exists( 'Rejima_SEO' ) ) { $ids = array_values( array_unique( array_merge( $ids, Rejima_SEO::sitemap_excluded_page_ids() ) ) ); }
 		return $ids;
 	}
 
@@ -103,7 +103,7 @@ final class Rejima_SEO_HTML_Sitemap {
 		$section_key = 'term_' . $taxonomy;
 		$section_page = self::section_page( $section_key, $active_section, $page );
 		$args = array( 'taxonomy' => $taxonomy, 'hide_empty' => true, 'exclude' => Rejima_SEO_Archive_Robots::sitemap_exclusions( array( $taxonomy ), self::excluded_ids( 'sitemap_excluded_terms' ) ), 'meta_query' => self::visibility_meta_query() );
-		$total = get_terms( array_merge( $args, array( 'fields' => 'count' ) ) );
+		$total = Rejima_SEO::sitemap_term_count( $args );
 		$terms = get_terms( array_merge( $args, array( 'fields' => 'all', 'number' => $per_page, 'offset' => ( $section_page - 1 ) * $per_page, 'orderby' => 'name', 'order' => 'ASC' ) ) );
 		$html = '<section class="ost-html-sitemap__section"><h2>' . esc_html( $object->labels->name ) . '</h2>';
 		if ( is_wp_error( $terms ) || is_wp_error( $total ) ) { $html .= '<p>' . esc_html__( 'This taxonomy could not be listed.', 'rejima-seo' ) . '</p>'; }

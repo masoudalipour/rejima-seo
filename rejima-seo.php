@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Rejima SEO
  * Description: A free, privacy-friendly SEO toolkit with metadata, sitemaps, redirects, and WooCommerce schema.
- * Version: 0.48.0
+ * Version: 0.49.0
  * Requires at least: 6.4
  * Requires PHP: 7.4
  * License: GPL-2.0-or-later
@@ -24,7 +24,7 @@ require_once __DIR__ . '/includes/class-rejima-seo-schema-builder.php';
 require_once __DIR__ . '/includes/class-rejima-seo-archive-robots.php';
 
 final class Rejima_SEO {
-	const VERSION = '0.48.0';
+	const VERSION = '0.49.0';
 	const META_TITLE = '_ost_seo_title';
 	const META_DESCRIPTION = '_ost_meta_description';
 	const META_CANONICAL = '_ost_canonical_url';
@@ -88,6 +88,7 @@ final class Rejima_SEO {
 		add_action( 'template_redirect', array( __CLASS__, 'output_markdown_page' ), -1 );
 		add_filter( 'pre_get_document_title', array( __CLASS__, 'filter_title' ), 20 );
 		add_filter( 'wp_robots', array( __CLASS__, 'filter_robots' ), 20 );
+		add_action( 'wp', array( __CLASS__, 'prepare_canonical' ) );
 		add_action( 'wp_head', array( __CLASS__, 'output_metadata' ), 1 );
 		add_action( 'wp_head', array( __CLASS__, 'output_llms_links' ), 2 );
 		add_action( 'wp_head', array( __CLASS__, 'output_schema_graph' ), 29 );
@@ -1287,6 +1288,12 @@ final class Rejima_SEO {
 
 	public static function filter_title( $title ) { if ( ! self::toolkit_owns_output() ) { return $title; } return self::current_metadata()['title'] ?: $title; }
 
+	public static function prepare_canonical() {
+		if ( ! is_admin() && is_singular() && ! is_feed() && self::toolkit_owns_output() ) {
+			remove_action( 'wp_head', 'rel_canonical' );
+		}
+	}
+
 	public static function output_metadata() {
 		if ( ! self::toolkit_owns_output() || is_feed() || is_robots() ) { return; }
 		$data = self::current_metadata();
@@ -1305,7 +1312,10 @@ final class Rejima_SEO {
 
 	public static function filter_robots( $robots ) {
 		if ( ! self::toolkit_owns_output() || ! is_array( $robots ) ) { return $robots; }
-		if ( class_exists( 'WooCommerce' ) && ( ( function_exists( 'is_cart' ) && is_cart() ) || ( function_exists( 'is_checkout' ) && is_checkout() ) || ( function_exists( 'is_account_page' ) && is_account_page() ) ) ) {
+		$store_utility = ( function_exists( 'is_cart' ) && is_cart() )
+			|| ( function_exists( 'is_checkout' ) && is_checkout() )
+			|| ( function_exists( 'is_account_page' ) && is_account_page() );
+		if ( $store_utility || ( is_page() && self::is_utility_page( get_queried_object() ) ) ) {
 			unset( $robots['index'] );
 			$robots['noindex'] = true;
 		}
@@ -1565,7 +1575,7 @@ final class Rejima_SEO {
 		if ( ! $settings['llms_enabled'] || ! $post instanceof WP_Post || 'publish' !== $post->post_status || ! empty( $post->post_password ) || ! in_array( $post->post_type, $settings['llms_post_types'], true ) ) { return false; }
 		$post_type = get_post_type_object( $post->post_type );
 		if ( ! $post_type || ! $post_type->public || ! $post_type->publicly_queryable || 'attachment' === $post->post_type ) { return false; }
-		if ( '1' === (string) get_post_meta( $post->ID, '_ost_noindex', true ) || '' !== (string) get_post_meta( $post->ID, self::META_CANONICAL, true ) ) { return false; }
+		if ( self::is_utility_page( $post ) || '1' === (string) get_post_meta( $post->ID, '_ost_noindex', true ) || '' !== (string) get_post_meta( $post->ID, self::META_CANONICAL, true ) ) { return false; }
 		return true;
 	}
 
@@ -1673,7 +1683,7 @@ final class Rejima_SEO {
 		if ( ! $post instanceof WP_Post || 'publish' !== $post->post_status || 'attachment' === $post->post_type ) { return false; }
 		$post_type = get_post_type_object( $post->post_type );
 		if ( ! $post_type || ! $post_type->public || ! $post_type->publicly_queryable ) { return false; }
-		if ( '1' === (string) get_post_meta( $post->ID, '_ost_noindex', true ) || '' !== (string) get_post_meta( $post->ID, self::META_CANONICAL, true ) ) { return false; }
+		if ( self::is_utility_page( $post ) || '1' === (string) get_post_meta( $post->ID, '_ost_noindex', true ) || '' !== (string) get_post_meta( $post->ID, self::META_CANONICAL, true ) ) { return false; }
 		$url = get_permalink( $post );
 		$site_host = strtolower( (string) wp_parse_url( home_url( '/' ), PHP_URL_HOST ) );
 		$url_host = strtolower( (string) wp_parse_url( $url, PHP_URL_HOST ) );
@@ -1727,8 +1737,19 @@ final class Rejima_SEO {
 	}
 	private static function sitemap_image_urls( $post_id ) {
 		$urls = array();
-		$add_url = static function( $url ) use ( &$urls ) {
+		$home = wp_parse_url( home_url( '/' ) );
+		$hosts = array_unique( array_map( 'strtolower', array(
+			$home['host'],
+			(string) wp_parse_url( wp_get_upload_dir()['baseurl'], PHP_URL_HOST ),
+		) ) );
+		$add_url = static function( $url ) use ( &$urls, $hosts, $home ) {
 			$url = esc_url_raw( (string) $url, array( 'http', 'https' ) );
+			$parts = wp_parse_url( $url );
+			if ( empty( $parts['host'] ) || empty( $parts['scheme'] ) || isset( $parts['user'] ) || isset( $parts['pass'] )
+				|| ! in_array( strtolower( $parts['host'] ), $hosts, true )
+				|| ( 'https' === $home['scheme'] && 'https' !== strtolower( $parts['scheme'] ) ) ) {
+				return;
+			}
 			if ( $url && ! isset( $urls[ $url ] ) && count( $urls ) < 100 ) { $urls[ $url ] = true; }
 		};
 		$thumbnail_id = get_post_thumbnail_id( $post_id );
@@ -1746,6 +1767,59 @@ final class Rejima_SEO {
 		return array_keys( $urls );
 	}
 
+	public static function is_utility_page( $post ) {
+		if ( ! ( $post instanceof WP_Post ) || 'page' !== $post->post_type ) {
+			return false;
+		}
+		// Avoid hiding real content that happens to use the starter page slug.
+		if ( 'sample-page' === $post->post_name && 'Sample Page' === $post->post_title
+			&& $post->post_date === $post->post_modified
+			&& (int) get_option( 'page_on_front' ) !== $post->ID && (int) get_option( 'page_for_posts' ) !== $post->ID
+			&& false !== strpos( $post->post_content, "This is an example page. It's different from a blog post" )
+			&& false !== strpos( $post->post_content, 'Most people start with an About page' ) ) {
+			return true;
+		}
+		if ( ! function_exists( 'wc_get_page_id' ) ) {
+			return false;
+		}
+		if ( has_block( 'woocommerce/cart', $post ) || has_block( 'woocommerce/checkout', $post ) ) {
+			return true;
+		}
+		// Escaped shortcode examples and navigation mini-carts are ordinary content.
+		$pattern = get_shortcode_regex( array( 'woocommerce_cart', 'woocommerce_checkout', 'woocommerce_my_account' ) );
+		if ( preg_match_all( '/' . $pattern . '/s', $post->post_content, $matches, PREG_SET_ORDER ) ) {
+			foreach ( $matches as $match ) {
+				if ( '[' !== $match[1] || ']' !== $match[6] ) {
+					return true;
+				}
+			}
+		}
+		return false;
+	}
+
+	public static function sitemap_excluded_page_ids() {
+		global $wpdb;
+		static $cache = array();
+		$key = get_current_blog_id() . ':' . wp_cache_get_last_changed( 'posts' );
+		if ( isset( $cache[ $key ] ) ) {
+			return array_values( array_unique( array_merge( $cache[ $key ], self::woocommerce_sitemap_page_ids() ) ) );
+		}
+		// Limit content inspection to likely candidates before the paged queries run.
+		$candidates = $wpdb->get_col( $wpdb->prepare(
+			"SELECT ID FROM %i WHERE post_type = 'page' AND post_status = 'publish'
+			AND (post_name = 'sample-page' OR post_content LIKE %s OR post_content LIKE %s)",
+			$wpdb->posts, '%' . $wpdb->esc_like( '[woocommerce_' ) . '%', '%wp:woocommerce/%'
+		) );
+		$ids = array();
+		foreach ( $candidates as $candidate ) {
+			if ( self::is_utility_page( get_post( $candidate ) ) ) {
+				$ids[] = (int) $candidate;
+			}
+		}
+		$cache[ $key ] = $ids;
+		return array_values( array_unique( array_merge( $ids, self::woocommerce_sitemap_page_ids() ) ) );
+	}
+
 	public static function woocommerce_sitemap_page_ids() {
 		if ( ! function_exists( 'wc_get_page_id' ) ) { return array(); }
 		$ids = array();
@@ -1758,6 +1832,12 @@ final class Rejima_SEO {
 			if ( $page_id > 0 && 'page' === get_post_type( $page_id ) ) { $ids[] = $page_id; }
 		}
 		return array_values( array_unique( $ids ) );
+	}
+
+	public static function sitemap_term_count( $args ) {
+		// COUNT(*) can count joined metadata rows many times for one archive.
+		$ids = get_terms( array_merge( $args, array( 'fields' => 'ids', 'update_term_meta_cache' => false ) ) );
+		return is_wp_error( $ids ) ? $ids : count( array_unique( $ids ) );
 	}
 
 	public static function output_sitemap() {
@@ -1776,15 +1856,15 @@ final class Rejima_SEO {
 		}
 		$post_query_args = array( 'post_type' => $post_types ? $post_types : array( 'ost_no_matching_type' ), 'post_status' => 'publish', 'has_password' => false, 'ignore_sticky_posts' => true, 'posts_per_page' => 1000, 'paged' => 'posts' === $type && $page ? $page : 1, 'orderby' => array( 'modified' => 'DESC', 'ID' => 'DESC' ), 'fields' => 'ids', 'no_found_rows' => false, 'update_post_meta_cache' => false, 'update_post_term_cache' => false, 'meta_query' => array( 'relation' => 'AND', array( 'relation' => 'OR', array( 'key' => '_ost_noindex', 'compare' => 'NOT EXISTS' ), array( 'key' => '_ost_noindex', 'value' => '1', 'compare' => '!=' ) ), array( 'relation' => 'OR', array( 'key' => self::META_CANONICAL, 'compare' => 'NOT EXISTS' ), array( 'key' => self::META_CANONICAL, 'value' => '', 'compare' => '=' ) ) ) );
 		$excluded_posts = array_filter( array_map( 'absint', explode( ',', $settings['sitemap_excluded_posts'] ) ) );
-		$excluded_posts = array_values( array_unique( array_merge( $excluded_posts, self::woocommerce_sitemap_page_ids() ) ) );
+		$excluded_posts = array_values( array_unique( array_merge( $excluded_posts, self::sitemap_excluded_page_ids() ) ) );
 		if ( $excluded_posts ) { $post_query_args['post__not_in'] = $excluded_posts; }
 		$post_query = new WP_Query( $post_query_args );
 		$term_args = array( 'taxonomy' => $taxonomies ? $taxonomies : array( 'ost_no_matching_taxonomy' ), 'hide_empty' => true, 'meta_query' => array( 'relation' => 'AND', array( 'relation' => 'OR', array( 'key' => '_ost_noindex', 'compare' => 'NOT EXISTS' ), array( 'key' => '_ost_noindex', 'value' => '1', 'compare' => '!=' ) ), array( 'relation' => 'OR', array( 'key' => self::META_CANONICAL, 'compare' => 'NOT EXISTS' ), array( 'key' => self::META_CANONICAL, 'value' => '', 'compare' => '=' ) ) ) );
 		$excluded_terms = array_filter( array_map( 'absint', explode( ',', $settings['sitemap_excluded_terms'] ) ) );
 		$excluded_terms = Rejima_SEO_Archive_Robots::sitemap_exclusions( $taxonomies, $excluded_terms );
 		if ( $excluded_terms ) { $term_args['exclude'] = $excluded_terms; }
-		$term_count_result = get_terms( array_merge( $term_args, array( 'fields' => 'count' ) ) );
-		$term_count = is_wp_error( $term_count_result ) ? 0 : (int) $term_count_result;
+		$term_count_result = self::sitemap_term_count( $term_args );
+		$term_count = is_wp_error( $term_count_result ) ? 0 : $term_count_result;
 		$term_pages = (int) ceil( $term_count / 1000 );
 		if ( 'posts' === $type && ( ! $page || $page > $post_query->max_num_pages ) ) { status_header( 404 ); exit; }
 		if ( 'terms' === $type && ( ! $page || $page > $term_pages ) ) { status_header( 404 ); exit; }
@@ -1831,31 +1911,63 @@ final class Rejima_SEO {
 		if ( ! current_user_can( 'edit_post', $product->get_id() ) ) { return; }
 		foreach ( self::product_fields() as $key => $label ) { if ( ! isset( $_POST[ $key ] ) || ! is_scalar( $_POST[ $key ] ) ) { continue; } $value = sanitize_text_field( wp_unslash( $_POST[ $key ] ) ); if ( '_ost_gtin' === $key ) { $value = preg_replace( '/\D/', '', $value ); if ( ! in_array( strlen( $value ), array( 8, 12, 13, 14 ), true ) ) { $value = ''; } } $product->update_meta_data( $key, $value ); }
 	}
+	private static function verified_gtin( $raw ) {
+		if ( ! is_scalar( $raw ) ) { return array(); }
+		$value = preg_replace( '/[\s-]+/', '', (string) $raw );
+		$keys = array( 8 => 'gtin8', 12 => 'gtin12', 13 => 'gtin13', 14 => 'gtin14' );
+		$length = strlen( $value );
+		if ( ! isset( $keys[ $length ] ) || ! preg_match( '/^[0-9]+$/D', $value ) || ! trim( $value, '0' ) ) {
+			return array();
+		}
+		// Starting with the check digit, alternate weights 1 and 3.
+		$sum = 0;
+		for ( $i = 0; $i < $length; $i++ ) {
+			$sum += (int) $value[ $length - 1 - $i ] * ( $i % 2 ? 3 : 1 );
+		}
+		return 0 === $sum % 10 ? array( $keys[ $length ] => $value ) : array();
+	}
+
 	private static function schema_gtin( $product ) {
-		$value = $product->get_meta( '_ost_gtin', true );
-		if ( ! $value && method_exists( $product, 'get_global_unique_id' ) ) { $value = $product->get_global_unique_id(); }
-		if ( ! $value ) { $value = $product->get_meta( '_global_unique_id', true ); }
-		if ( ! $value && method_exists( $product, 'get_attributes' ) ) {
-			foreach ( $product->get_attributes() as $attribute ) {
-				if ( ! is_object( $attribute ) || ! method_exists( $attribute, 'get_name' ) ) { continue; }
-				$name = (string) $attribute->get_name();
-				$label = function_exists( 'wc_attribute_label' ) ? wc_attribute_label( $name, $product ) : $name;
-				$normalized = sanitize_title( $label );
-				if ( 0 === strpos( $normalized, 'pa-' ) ) { $normalized = substr( $normalized, 3 ); }
-				if ( ! in_array( $normalized, array( 'gtin', 'ean', 'ean-8', 'ean-13', 'upc', 'barcode', 'global-trade-item-number' ), true ) ) { continue; }
-				$value = $product->get_attribute( $name );
-				if ( is_scalar( $value ) && '' !== trim( (string) $value ) ) { break; }
-				$value = '';
+		$gtin = self::verified_gtin( $product->get_meta( '_ost_gtin', true ) );
+		if ( $gtin ) { return $gtin; }
+		$native = method_exists( $product, 'get_global_unique_id' ) ? $product->get_global_unique_id( 'edit' ) : $product->get_meta( '_global_unique_id', true );
+		$gtin = self::verified_gtin( $native );
+		if ( $gtin ) { return $gtin; }
+		foreach ( $product->get_attributes() as $attribute ) {
+			if ( ! is_object( $attribute ) || ! method_exists( $attribute, 'get_name' ) ) { continue; }
+			$name = (string) $attribute->get_name();
+			$label = wc_attribute_label( $name, $product );
+			$normalized = preg_replace( '/^pa[-_]/', '', sanitize_title( $label ) );
+			if ( ! in_array( $normalized, array( 'gtin', 'ean', 'ean-8', 'ean-13', 'upc', 'barcode', 'global-trade-item-number' ), true ) ) { continue; }
+			$gtin = self::verified_gtin( $product->get_attribute( $name ) );
+			if ( $gtin ) { return $gtin; }
+		}
+		return array();
+	}
+
+	private static function assigned_brand( $product ) {
+		$terms = get_the_terms( $product->get_id(), 'product_brand' );
+		if ( ! $terms || is_wp_error( $terms ) ) { return ''; }
+		$primary = (int) get_post_meta( $product->get_id(), '_yoast_wpseo_primary_product_brand', true );
+		foreach ( $terms as $term ) {
+			if ( 1 === count( $terms ) || $term->term_id === $primary ) {
+				return sanitize_text_field( $term->name );
 			}
 		}
-		$value = preg_replace( '/\D/', '', (string) $value );
-		$keys = array( 8 => 'gtin8', 12 => 'gtin12', 13 => 'gtin13', 14 => 'gtin14' );
-		return isset( $keys[ strlen( $value ) ] ) ? array( $keys[ strlen( $value ) ] => $value ) : array();
+		return '';
+	}
+
+	public static function has_product_identifier( $product ) {
+		return '' !== self::product_fact_value( $product, 'brand' ) || ! empty( self::schema_gtin( $product ) );
 	}
 
 	private static function product_fact_value( $product, $field ) {
 		$value = $product->get_meta( '_ost_' . $field, true );
 		if ( is_scalar( $value ) && '' !== trim( (string) $value ) ) { return sanitize_text_field( (string) $value ); }
+		if ( 'brand' === $field && taxonomy_exists( 'product_brand' ) ) {
+			$brand = self::assigned_brand( $product );
+			if ( '' !== $brand ) { return $brand; }
+		}
 		$aliases = array( 'brand' => array( 'brand' ), 'manufacturer' => array( 'manufacturer', 'made-by' ), 'color' => array( 'color', 'colour' ), 'material' => array( 'material' ), 'pattern' => array( 'pattern' ), 'size' => array( 'size' ), 'mpn' => array( 'mpn', 'manufacturer-part-number' ) );
 		$accepted = isset( $aliases[ $field ] ) ? $aliases[ $field ] : array( $field );
 		if ( method_exists( $product, 'get_attributes' ) ) {
@@ -1892,9 +2004,7 @@ final class Rejima_SEO {
 				if ( $term && ! is_wp_error( $term ) ) { $display_value = $term->name; }
 			}
 			if ( 'gtin' === $property ) {
-				$digits = preg_replace( '/\D/', '', $display_value );
-				$gtin_keys = array( 8 => 'gtin8', 12 => 'gtin12', 13 => 'gtin13', 14 => 'gtin14' );
-				if ( isset( $gtin_keys[ strlen( $digits ) ] ) ) { $facts[ $gtin_keys[ strlen( $digits ) ] ] = $digits; }
+				$facts = array_merge( $facts, self::verified_gtin( $display_value ) );
 				continue;
 			}
 			$facts[ $property ] = sanitize_text_field( $display_value );
@@ -1916,7 +2026,16 @@ final class Rejima_SEO {
 			elseif ( 'manufacturer' === $property ) { $variant[ $property ] = array( '@type' => 'Organization', 'name' => $value ); }
 			else { $variant[ $property ] = $value; }
 		}
-		$variant = array_merge( $variant, self::schema_gtin( $variation ) );
+		$brand = sanitize_text_field( (string) $variation->get_meta( '_ost_brand', true ) );
+		if ( '' === $brand && empty( $variant['brand'] ) ) {
+			$brand = self::product_fact_value( $parent, 'brand' );
+		}
+		if ( '' !== $brand ) { $variant['brand'] = array( '@type' => 'Brand', 'name' => $brand ); }
+		$gtin = self::schema_gtin( $variation );
+		if ( $gtin ) {
+			unset( $variant['gtin8'], $variant['gtin12'], $variant['gtin13'], $variant['gtin14'] );
+			$variant = array_merge( $variant, $gtin );
+		}
 		$mpn = $variation->get_meta( '_ost_mpn', true );
 		if ( $mpn ) { $variant['mpn'] = sanitize_text_field( $mpn ); }
 		if ( $variation->is_purchasable() && '' !== $variation->get_price() ) {

@@ -2,6 +2,14 @@
 
 An independent, free WordPress SEO plugin. Yoast and SureRank are referenced only to describe metadata import compatibility; their names belong to their respective owners.
 
+## Version 0.49.0
+
+Rejima SEO now handles singular canonical URLs, legacy WooCommerce utility pages and the original English WordPress sample page. XML and HTML sitemaps count distinct archives. Image entries stay on the site or configured uploads host and use HTTPS on secure sites.
+
+Product markup now uses assigned WooCommerce brands and validates GTIN check digits. Open **Rejima SEO → SEO Audit** to review products missing reliable identifiers. No product fields or pages are changed automatically.
+
+See the [v0.49.0 release notes](docs/releases/v0.49.0.md) for compatibility and upgrade details. To run the visibility and identifier regression checks, use `wp eval-file tests/visibility-and-identifiers.php` on an isolated WooCommerce installation with a published product.
+
 ## Version 0.48.0
 
 XML and HTML sitemaps now include eligible WordPress Pages. Upgrading a nonempty selection adds Pages because earlier releases did not offer that choice. Uncheck Pages to opt out. An empty selection stays empty.

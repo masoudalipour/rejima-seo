@@ -4,7 +4,7 @@ Tags: seo, sitemap, woocommerce, schema
 Requires at least: 6.4
 Requires PHP: 7.4
 Tested up to: 7.2
-Stable tag: 0.48.0
+Stable tag: 0.49.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -30,6 +30,7 @@ Rejima SEO is an independent plugin and is not affiliated with or endorsed by Yo
 * Lets each redirect rule optionally preserve incoming query parameters; exact path matching and dropping query parameters remain the defaults.
 * Imports supported Yoast SEO and SureRank post and taxonomy metadata and front-page defaults. Yoast import also supports title and description templates for content types, taxonomies, archives, search results, and the 404 page.
 * Outputs connected Organization, WebSite, WebPage, BreadcrumbList, and BlogPosting JSON-LD, plus WooCommerce Product/ProductGroup schema with optional product facts and ratings.
+* Uses the assigned WooCommerce product brand when a custom Rejima brand is absent. SEO Audit lists published products that need a brand or valid GTIN for review.
 * Adds optional brand, manufacturer, color, material, pattern, size, GTIN, and MPN fields to WooCommerce Product schema and reads matching WooCommerce attributes when present.
 * Offers local content checks for focus keyphrase placement, metadata length, word and sentence counts, links, and image alt text, with related-page suggestions from the site's own content.
 * Lets editors supply keyphrase word forms; focus-placement checks include those forms, related keyphrases, and synonyms.
@@ -93,6 +94,13 @@ When Rejima SEO owns SEO output, moving a public item to Trash or permanently de
 When an administrator enables the ask-before-redirecting option, a published post URL change creates a site-local transient containing the post ID, title, old path, and new path. It expires after one day and can be dismissed; no redirect is created unless an administrator confirms it. This information is not sent to an external service.
 
 == Changelog ==
+
+= 0.49.0 =
+* Print one canonical URL on singular pages while Rejima SEO manages output.
+* Exclude recognized WooCommerce utility pages and the unchanged English WordPress sample page from sitemaps and request noindex for them.
+* Count distinct archives for sitemap pagination to avoid links to empty pages.
+* Limit sitemap image URLs to the site and configured uploads hosts. Require HTTPS images on HTTPS sites.
+* Use assigned WooCommerce brands in Product and variation markup, validate GTIN check digits, and list products missing identifiers in SEO Audit.
 
 = 0.48.0 =
 * Restore eligible Pages to XML and HTML sitemaps on upgrade. Preserve empty selections and support opting out of Pages.

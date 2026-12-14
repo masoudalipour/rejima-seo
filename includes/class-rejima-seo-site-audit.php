@@ -134,6 +134,39 @@ final class Rejima_SEO_Site_Audit {
 		return $findings;
 	}
 
+	private static function product_identifiers() {
+		if ( ! function_exists( 'wc_get_product' ) || ! current_user_can( 'edit_products' ) ) { return; }
+		// Read-only pagination of the catalog, with bounded work per admin request.
+		$page = isset( $_GET['identifier_page'] ) && is_scalar( $_GET['identifier_page'] ) ? max( 1, absint( $_GET['identifier_page'] ) ) : 1;
+		$query = new WP_Query( array(
+			'post_type' => 'product', 'post_status' => 'publish', 'posts_per_page' => 100,
+			'orderby' => 'ID', 'order' => 'ASC', 'paged' => $page,
+		) );
+		if ( ! $query->posts ) { return; }
+		echo '<h2 id="product-identifiers">' . esc_html__( 'Merchant listings · Product identifiers', 'rejima-seo' ) . '</h2>';
+		echo '<p>' . esc_html__( 'Review published products without a clear brand or a GTIN that passes the check digit test. Assign the actual brand or enter the manufacturer’s GTIN when available. Check variations separately.', 'rejima-seo' ) . '</p>';
+		$missing = array();
+		foreach ( $query->posts as $post ) {
+			$product = wc_get_product( $post->ID );
+			if ( $product && ! Rejima_SEO::has_product_identifier( $product ) ) {
+				$missing[] = $post;
+			}
+		}
+		/* translators: 1: number to review, 2: products on this page. */
+		echo '<p>' . esc_html( sprintf( __( 'Products to review on this page: %1$d of %2$d.', 'rejima-seo' ), count( $missing ), count( $query->posts ) ) ) . '</p>';
+		echo '<ul>';
+		foreach ( $missing as $post ) {
+			$url = get_edit_post_link( $post->ID, 'raw' );
+			$name = esc_html( get_the_title( $post ) );
+			echo '<li>' . ( $url ? '<a href="' . esc_url( $url ) . '">' . $name . '</a>' : $name ) . '</li>';
+		}
+		echo '</ul>';
+		echo wp_kses_post( (string) paginate_links( array(
+			'base' => admin_url( 'admin.php?page=ost-site-audit&identifier_page=%#%' ),
+			'current' => $page, 'total' => $query->max_num_pages, 'add_fragment' => '#product-identifiers',
+		) ) );
+	}
+
 	public static function render_page() {
 		if ( ! current_user_can( 'manage_options' ) ) { wp_die( esc_html__( 'You do not have permission to view this page.', 'rejima-seo' ) ); }
 		$findings = self::findings();
@@ -146,6 +179,7 @@ final class Rejima_SEO_Site_Audit {
 				<tr><th scope="row"><?php echo esc_html( $finding['label'] ); ?></th><td><span class="ost-audit-status ost-audit-status-<?php echo esc_attr( $finding['tone'] ); ?>"><?php echo esc_html( ucfirst( $finding['tone'] ) ); ?></span> <?php echo esc_html( $finding['detail'] ); ?></td><td><a class="button button-secondary" href="<?php echo esc_url( $finding['url'] ); ?>"><?php echo esc_html( $finding['action'] ); ?></a></td></tr>
 			<?php endforeach; ?>
 			</tbody></table>
+			<?php self::product_identifiers(); ?>
 		</div>
 		<?php
 	}
