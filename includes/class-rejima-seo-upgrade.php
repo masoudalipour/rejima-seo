@@ -1,5 +1,5 @@
 <?php
-/** One-time upgrade from the original Open SEO Toolkit storage names. */
+/** One-time upgrade from legacy storage names. */
 if ( ! defined( 'ABSPATH' ) ) { exit; }
 
 final class Rejima_SEO_Upgrade {

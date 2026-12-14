@@ -4,7 +4,7 @@ Tags: seo, sitemap, woocommerce, schema
 Requires at least: 6.4
 Requires PHP: 7.4
 Tested up to: 7.2
-Stable tag: 0.51.1
+Stable tag: 0.52.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -55,7 +55,9 @@ Rejima SEO is an independent plugin and is not affiliated with or endorsed by Yo
 
 When a supported SEO plugin is active, Rejima SEO suppresses its own metadata, sitemap, and product schema output where it can detect a conflict. The importer preserves source data and custom Rejima SEO settings. When importing from Yoast, you can optionally replace saved templates that match Rejima SEO defaults. Supported Yoast Premium redirect options can also be copied into Rejima SEO as disabled rules for review. Review global indexing, schema, and any templates using custom Yoast variables before switching SEO plugins. Deactivate the other SEO plugin when ready to let Rejima SEO manage page output. The sitemap uses selected public post types and taxonomies, supports up to 500 excluded post IDs and 500 excluded term IDs, omits posts or terms carrying `_rejima_seo_noindex=1` and objects with a custom canonical URL, and adds images from featured images, content markup, and WooCommerce product galleries. Refreshing rewrite rules does not purge host, CDN, or page-cache plugin caches.
 
-Redirects require pretty permalinks. Exact rules take precedence over anchored regex rules; incoming query strings are ignored when matching and dropped by default, with per-rule forwarding available. Regex rules support `$1`, `$2`, and later capture references and are bounded to 500 enabled rules. CSV import/export includes enabled, query-forwarding, and regex states; imports are limited to 1,000 rows and 1 MB per file. When Rejima manages SEO and an administrator trashes or permanently deletes a previously published, public, unprotected item other than an attachment, open **Rejima SEO → Redirects** within 24 hours. Choose a same-site 301 destination, return 410 Gone, or dismiss the prompt. No rule is created for a deletion without confirmation. The same screen shows optional prompts for changed post slugs. Query-based matching and automatic rules for changed taxonomy terms are unavailable. Optional 404 logging is off by default; when enabled, paths may contain personal information, so site owners should disclose it in their privacy policy. Variable product schema uses supported variation properties and each published variation's own offer data. Full feature coverage is tracked in `docs/feature-parity-roadmap.md` in the source repository.
+When a description template produces no text, Rejima uses available public excerpts, product details, archive titles and the site name. This runs locally when pages load. Edit a description to override it. No provider request or bulk write is needed.
+
+Redirects require pretty permalinks. Consecutive rules with the same permanent status can be served in one response. Query forwarding must be enabled throughout that part of the chain. Temporary redirects and changes of status remain separate. Only the requested rule receives a hit. Exact rules take precedence over anchored regex rules; incoming query strings are ignored when matching and dropped by default, with per-rule forwarding available. Regex rules support `$1`, `$2`, and later capture references and are bounded to 500 enabled rules. CSV import/export includes enabled, query-forwarding, and regex states; imports are limited to 1,000 rows and 1 MB per file. When Rejima manages SEO and an administrator trashes or permanently deletes a previously published, public, unprotected item other than an attachment, open **Rejima SEO → Redirects** within 24 hours. Choose a same-site 301 destination, return 410 Gone, or dismiss the prompt. No rule is created for a deletion without confirmation. The same screen shows optional prompts for changed post slugs. Query-based matching and automatic rules for changed taxonomy terms are unavailable. Optional 404 logging is off by default; when enabled, paths may contain personal information, so site owners should disclose it in their privacy policy. Variable product schema uses supported variation properties and each published variation's own offer data. Full feature coverage is tracked in `docs/feature-parity-roadmap.md` in the source repository.
 
 The internal-link index stores only source post IDs, target post IDs, link counts, and update times. It scans at most 5 posts per background batch and at most 100 links per post. Counts are based on saved post content and can miss page-relative links, template-generated links, rendered shortcodes, or links added outside WordPress content. Rebuilding the index clears the old derived index and scans currently published public content types.
 
@@ -108,6 +110,11 @@ When Rejima SEO owns SEO output, moving a public item to Trash or permanently de
 When an administrator enables the ask-before-redirecting option, a published post URL change creates a site-local transient containing the post ID, title, old path, and new path. It expires after one day and can be dismissed; no redirect is created unless an administrator confirms it. These prompts stay on the site.
 
 == Changelog ==
+
+= 0.52.0 =
+* Generate missing descriptions locally from page content, catalog facts and public archive entries. Keep editor overrides.
+* Combine consecutive 301 or consecutive 308 redirects and use verified WordPress permalink endings.
+* Improve product and variation descriptions, category and image data, Persian brand and barcode support, and Merchant listing audit details.
 
 = 0.51.1 =
 * Cache redirect lookups, internal link counts and audit results. Refresh them after edits.

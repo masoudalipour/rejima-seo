@@ -1024,24 +1024,45 @@ final class Rejima_SEO_Redirect_Manager {
 		return false;
 	}
 
-	private static function would_loop( $source, $target ) {
-		$seen = array();
-		$path = $target;
-
+	/** Walk the same bounded rule graph used by the editor and reject cycles.
+	 * Only combine consecutive permanent rules with the same HTTP semantics.
+	 */
+	private static function redirect_plan( $source, $target, $status = 0, $forward = false ) {
+		$seen = array( $source => true );
+		$plan = array( 'path' => $target, 'forward' => $forward, 'terminal' => false );
+		$combine = in_array( $status, array( 301, 308 ), true );
 		for ( $hop = 0; $hop < 10; ++$hop ) {
-			if ( $source === $path || isset( $seen[ $path ] ) ) {
-				return true;
+			if ( isset( $seen[ $target ] ) ) { return false; }
+			$seen[ $target ] = true;
+			$next = self::find_redirect_for_path( $target );
+			if ( ! $next ) {
+				$plan['terminal'] = $combine;
+				return $plan;
 			}
-			$seen[ $path ] = true;
-			$next = self::find_redirect_for_path( $path );
-			if ( ! $next || in_array( (int) $next['status_code'], array( 410, 451 ), true ) || '' === $next['resolved_target'] ) {
-				return false;
+			if ( in_array( (int) $next['status_code'], array( 410, 451 ), true ) || '' === $next['resolved_target'] ) {
+				return $plan;
 			}
-			$path = $next['resolved_target'];
+			$target = $next['resolved_target'];
+			$combine = $combine && $status === (int) $next['status_code'];
+			if ( $combine ) {
+				$plan['path'] = $target;
+				$plan['forward'] = $plan['forward'] && ! empty( $next['preserve_query'] );
+			}
 		}
+		return false;
+	}
 
-		// Reject very long chains rather than risk hiding a loop beyond the scan limit.
-		return true;
+	private static function would_loop( $source, $target ) {
+		return false === self::redirect_plan( $source, $target );
+	}
+
+	/** Recover the trailing slash only for a verified public permalink on this site. */
+	private static function canonical_destination( $url ) {
+		if ( '/' === substr( $url, -1 ) || ! get_option( 'permalink_structure' ) ) { return $url; }
+		$id = url_to_postid( $url );
+		if ( ! $id || ! is_post_publicly_viewable( $id ) || 'attachment' === get_post_type( $id ) ) { return $url; }
+		$link = get_permalink( $id );
+		return $link && rawurldecode( $link ) === rawurldecode( $url ) . '/' ? trailingslashit( $url ) : $url;
 	}
 
 	public static function maybe_add_slug_redirect( $post_id, $post_after, $post_before ) {
@@ -1092,9 +1113,12 @@ final class Rejima_SEO_Redirect_Manager {
 			wp_die( esc_html__( 'This URL is no longer available.', 'rejima-seo' ), esc_html__( 'Content unavailable', 'rejima-seo' ), array( 'response' => absint( $status ), 'back_link' => false ) );
 		}
 
-		if ( ! in_array( $status, array( 301, 302, 307, 308 ), true ) || ! $redirect['resolved_target'] || self::would_loop( $source, $redirect['resolved_target'] ) ) { return; }
-		$destination = home_url( $redirect['resolved_target'] );
-		if ( ! empty( $redirect['preserve_query'] ) ) {
+		if ( ! in_array( $status, array( 301, 302, 307, 308 ), true ) || ! $redirect['resolved_target'] ) { return; }
+		$plan = self::redirect_plan( $source, $redirect['resolved_target'], $status, ! empty( $redirect['preserve_query'] ) );
+		if ( ! $plan ) { return; }
+		$destination = home_url( $plan['path'] );
+		if ( $plan['terminal'] ) { $destination = self::canonical_destination( $destination ); }
+		if ( $plan['forward'] ) {
 			// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Public GET navigation only. Forward sanitized parameters without requiring a logged-in session.
 			$query_args = self::sanitize_query_args( wp_unslash( $_GET ) );
 			if ( $query_args ) { $destination .= '?' . http_build_query( $query_args, '', '&', PHP_QUERY_RFC3986 ); }

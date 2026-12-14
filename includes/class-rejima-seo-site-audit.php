@@ -157,22 +157,29 @@ final class Rejima_SEO_Site_Audit {
 			'orderby' => 'ID', 'order' => 'ASC', 'paged' => $page,
 		) );
 		if ( ! $query->posts ) { return; }
-		echo '<h2 id="product-identifiers">' . esc_html__( 'Merchant listings · Product identifiers', 'rejima-seo' ) . '</h2>';
-		echo '<p>' . esc_html__( 'Review published products without a clear brand or a GTIN that passes the check digit test. Assign the actual brand or enter the manufacturer’s GTIN when available. Check variations separately.', 'rejima-seo' ) . '</p>';
+		echo '<h2 id="product-identifiers">' . esc_html__( 'Merchant listings · Product data', 'rejima-seo' ) . '</h2>';
+		echo '<p>' . esc_html__( 'Add a real product photo and price where missing. Review suggested details against the catalog and manufacturer records. Check variations separately.', 'rejima-seo' ) . '</p>';
 		$missing = array();
 		foreach ( $query->posts as $post ) {
 			$product = wc_get_product( $post->ID );
-			if ( $product && ! Rejima_SEO::has_product_identifier( $product ) ) {
-				$missing[] = $post;
+			if ( ! $product ) { continue; }
+			$issues = array();
+			if ( ! Rejima_SEO::product_images( $product ) ) { $issues[] = __( 'Missing product photo', 'rejima-seo' ); }
+			if ( '' === $product->get_price() || (float) $product->get_price() <= 0 ) { $issues[] = __( 'Check offer price', 'rejima-seo' ); }
+			if ( ! Rejima_SEO::has_product_identifier( $product ) ) { $issues[] = __( 'Check brand or valid GTIN', 'rejima-seo' ); }
+			if ( ! $product->get_sku() ) { $issues[] = __( 'No SKU', 'rejima-seo' ); }
+			if ( ! trim( wp_strip_all_tags( strip_shortcodes( $product->get_short_description() . ' ' . $product->get_description() ) ) ) ) {
+				$issues[] = __( 'No catalog description', 'rejima-seo' );
 			}
+			if ( $issues ) { $missing[] = array( $post, $issues ); }
 		}
 		/* translators: 1: number to review, 2: products on this page. */
 		echo '<p>' . esc_html( sprintf( __( 'Products to review on this page: %1$d of %2$d.', 'rejima-seo' ), count( $missing ), count( $query->posts ) ) ) . '</p>';
 		echo '<ul>';
-		foreach ( $missing as $post ) {
+		foreach ( $missing as list( $post, $issues ) ) {
 			$url = get_edit_post_link( $post->ID, 'raw' );
 			$name = get_the_title( $post );
-			echo '<li>' . ( $url ? '<a href="' . esc_url( $url ) . '">' . esc_html( $name ) . '</a>' : esc_html( $name ) ) . '</li>';
+			echo '<li>' . ( $url ? '<a href="' . esc_url( $url ) . '">' . esc_html( $name ) . '</a>' : esc_html( $name ) ) . ' — ' . esc_html( implode( ' · ', $issues ) ) . '</li>';
 		}
 		echo '</ul>';
 		echo wp_kses_post( (string) paginate_links( array(

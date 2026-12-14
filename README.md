@@ -2,6 +2,10 @@
 
 An independent, free WordPress SEO plugin. Yoast and SureRank are referenced only to describe metadata import compatibility; their names belong to their respective owners.
 
+## Version 0.52.0
+
+Rejima fills empty descriptions locally, combines compatible permanent redirects and improves WooCommerce product and variation markup. The Merchant listings audit links to products with missing catalog details. See the [release notes](docs/releases/v0.52.0.md) for upgrade and verification details.
+
 ## Version 0.51.1
 
 This patch reduces repeated queries for redirects, link counts and audits. It also protects stored schema templates against incomplete forms and shares visibility rules across sitemaps. Read the [release notes and Plugin Check exceptions](docs/releases/v0.51.1.md) for the test matrix and upgrade guidance.
