@@ -4,7 +4,7 @@ Tags: seo, sitemap, woocommerce, schema
 Requires at least: 6.4
 Requires PHP: 7.4
 Tested up to: 7.2
-Stable tag: 0.49.0
+Stable tag: 0.50.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -73,6 +73,12 @@ Enable News SEO in the Rejima SEO settings and select the public post types you 
 
 Open the News sitemap link in settings or submit it separately in Search Console. It lists eligible articles published in the last two days and splits at 1,000 entries per sitemap. Articles with a custom canonical, noindex, or a password are left out. Eligible articles can receive NewsArticle markup after they age out of the sitemap. When automatic NewsArticle markup is active on an article, it takes precedence over a custom template of the same type.
 
+== WooCommerce offer currency ==
+
+When Rejima controls SEO output and the active WooCommerce currency is IRT, Rejima automatically shows the equivalent IRR amount on product pages and uses it in product structured data. It converts the displayed amount at 10 rials per Toman. No stored prices, carts, orders or payment gateways are changed.
+
+Under Rejima SEO > WooCommerce offer currency, select Use store currency to disable conversion. Leave the secondary amount enabled unless your theme already displays the matching IRR price. Check any custom theme, currency switcher, product feed or checkout integration independently.
+
 == Installation ==
 
 1. Upload the `rejima-seo` folder to `/wp-content/plugins/` or install its ZIP from the WordPress Plugins screen.
@@ -94,6 +100,11 @@ When Rejima SEO owns SEO output, moving a public item to Trash or permanently de
 When an administrator enables the ask-before-redirecting option, a published post URL change creates a site-local transient containing the post ID, title, old path, and new path. It expires after one day and can be dismissed; no redirect is created unless an administrator confirms it. This information is not sent to an external service.
 
 == Changelog ==
+
+= 0.50.0 =
+* Convert WooCommerce IRT offers to IRR at 10 rials per Toman in Rejima product and variation structured data and custom schema price and currency placeholders.
+* Show the equivalent rial amount on product pages, including variable ranges, active sale prices and regular prices. Store prices and checkout stay in the original currency.
+* Use the WooCommerce offer currency settings to disable conversion or hide the secondary amount if your theme already supplies it. Other store currencies and other SEO providers are unaffected.
 
 = 0.49.0 =
 * Print one canonical URL on singular pages while Rejima SEO manages output.

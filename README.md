@@ -2,6 +2,12 @@
 
 An independent, free WordPress SEO plugin. Yoast and SureRank are referenced only to describe metadata import compatibility; their names belong to their respective owners.
 
+## Version 0.50.0
+
+For WooCommerce shops using IRT, Rejima SEO converts Toman amounts into Iranian rials in product and variation offers. A 300,000 Toman product displays a secondary 3,000,000 IRR price and reports the same rial amount in its structured data. WooCommerce keeps its stored prices, cart and payment currency. Conversion runs only when Rejima controls SEO output.
+
+Open **Rejima SEO → WooCommerce offer currency** for the IRR preset and secondary display controls. See the [v0.50.0 release notes](docs/releases/v0.50.0.md) for limitations and verification. Run `wp eval-file tests/offer-price.php` in an isolated WooCommerce installation with Rejima managing SEO to exercise the conversion.
+
 ## Version 0.49.0
 
 Rejima SEO now handles singular canonical URLs, legacy WooCommerce utility pages and the original English WordPress sample page. XML and HTML sitemaps count distinct archives. Image entries stay on the site or configured uploads host and use HTTPS on secure sites.

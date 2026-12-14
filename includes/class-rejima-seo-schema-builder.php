@@ -319,8 +319,9 @@ final class Rejima_SEO_Schema_Builder {
 			$product = wc_get_product( $post_id );
 			if ( $product ) {
 				$context['product_name'] = wp_strip_all_tags( $product->get_name() );
-				$context['price'] = (string) wc_get_price_to_display( $product );
-				$context['currency'] = function_exists( 'get_woocommerce_currency' ) ? get_woocommerce_currency() : '';
+				$amounts = Rejima_SEO_Offer_Price::amounts( $product );
+				$context['price'] = (string) $amounts['price'];
+				$context['currency'] = $amounts['priceCurrency'];
 				$context['sku'] = (string) $product->get_sku();
 				$context['availability'] = $product->is_in_stock() ? 'InStock' : 'OutOfStock';
 			}

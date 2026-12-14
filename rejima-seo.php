@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Rejima SEO
  * Description: A free, privacy-friendly SEO toolkit with metadata, sitemaps, redirects, and WooCommerce schema.
- * Version: 0.49.0
+ * Version: 0.50.0
  * Requires at least: 6.4
  * Requires PHP: 7.4
  * License: GPL-2.0-or-later
@@ -22,9 +22,10 @@ require_once __DIR__ . '/includes/class-rejima-seo-internal-link-index.php';
 require_once __DIR__ . '/includes/class-rejima-seo-search-console.php';
 require_once __DIR__ . '/includes/class-rejima-seo-schema-builder.php';
 require_once __DIR__ . '/includes/class-rejima-seo-archive-robots.php';
+require_once __DIR__ . '/includes/class-rejima-seo-offer-price.php';
 
 final class Rejima_SEO {
-	const VERSION = '0.49.0';
+	const VERSION = '0.50.0';
 	const META_TITLE = '_ost_seo_title';
 	const META_DESCRIPTION = '_ost_meta_description';
 	const META_CANONICAL = '_ost_canonical_url';
@@ -317,6 +318,7 @@ final class Rejima_SEO {
 			'sitemap_excluded_posts' => self::sanitize_id_list( $excluded_posts_input, 500 ),
 			'sitemap_excluded_terms' => self::sanitize_id_list( $excluded_terms_input, 500 ),
 			'sitemap_types_submitted' => 2,
+			'offer_price' => Rejima_SEO_Offer_Price::settings( $settings['offer_price'] ?? array() ),
 			'news' => Rejima_SEO_News::sanitize_settings( $settings['news'] ?? array() ),
 			'templates' => $templates,
 		), $local_business );
@@ -1899,6 +1901,7 @@ final class Rejima_SEO {
 
 	public static function init_woocommerce() {
 		if ( ! class_exists( 'WooCommerce' ) ) { return; }
+		Rejima_SEO_Offer_Price::init();
 		add_action( 'woocommerce_product_options_general_product_data', array( __CLASS__, 'render_product_fields' ) );
 		add_action( 'woocommerce_admin_process_product_object', array( __CLASS__, 'save_product_fields' ) );
 		add_action( 'wp_head', array( __CLASS__, 'product_schema' ), 30 );
@@ -2040,7 +2043,7 @@ final class Rejima_SEO {
 		if ( $mpn ) { $variant['mpn'] = sanitize_text_field( $mpn ); }
 		if ( $variation->is_purchasable() && '' !== $variation->get_price() ) {
 			$availability = $variation->is_on_backorder() ? 'BackOrder' : ( $variation->is_in_stock() ? 'InStock' : 'OutOfStock' );
-			$variant['offers'] = array( '@type' => 'Offer', 'url' => esc_url_raw( $variant_url ), 'price' => wc_get_price_to_display( $variation ), 'priceCurrency' => get_woocommerce_currency(), 'availability' => 'https://schema.org/' . $availability, 'itemCondition' => 'https://schema.org/NewCondition' );
+			$variant['offers'] = array( '@type' => 'Offer', 'url' => esc_url_raw( $variant_url ), 'availability' => 'https://schema.org/' . $availability, 'itemCondition' => 'https://schema.org/NewCondition' ) + Rejima_SEO_Offer_Price::amounts( $variation );
 		}
 		return $variant;
 	}
@@ -2083,7 +2086,7 @@ final class Rejima_SEO {
 			if ( $variants ) { $node['hasVariant'] = $variants; }
 		} elseif ( $product->is_purchasable() && '' !== $product->get_price() ) {
 			$availability = $product->is_on_backorder() ? 'BackOrder' : ( $product->is_in_stock() ? 'InStock' : 'OutOfStock' );
-			$node['offers'] = array( '@type' => 'Offer', 'url' => esc_url_raw( get_permalink( $product->get_id() ) ), 'price' => wc_get_price_to_display( $product ), 'priceCurrency' => get_woocommerce_currency(), 'availability' => 'https://schema.org/' . $availability, 'itemCondition' => 'https://schema.org/NewCondition' );
+			$node['offers'] = array( '@type' => 'Offer', 'url' => esc_url_raw( get_permalink( $product->get_id() ) ), 'availability' => 'https://schema.org/' . $availability, 'itemCondition' => 'https://schema.org/NewCondition' ) + Rejima_SEO_Offer_Price::amounts( $product );
 		}
 		echo '<script type="application/ld+json">' . wp_json_encode( $node, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT ) . '</script>' . "\n";
 	}
@@ -2095,7 +2098,7 @@ final class Rejima_SEO {
 		<div class="wrap"><h1><?php esc_html_e( 'Rejima SEO', 'rejima-seo' ); ?></h1>
 		<?php if ( ! self::toolkit_owns_output() ) : ?><div class="notice notice-warning"><p><?php esc_html_e( 'Another SEO plugin is active. Rejima SEO suppresses its metadata, sitemap, and product schema output where it can detect a conflict. Import your data where supported, then deactivate the other SEO plugin to let Rejima SEO manage output.', 'rejima-seo' ); ?></p></div><?php endif; ?>
 		<h2><?php esc_html_e( 'Site defaults', 'rejima-seo' ); ?></h2><form method="post" action="options.php"><?php settings_fields( 'ost_settings' ); ?>
-		<table class="form-table"><tr><th><label for="ost-site-title">Site title</label></th><td><input class="regular-text" id="ost-site-title" name="ost_settings[site_title]" value="<?php echo esc_attr( $s['site_title'] ); ?>"></td></tr><tr><th><label for="ost-description">Default description</label></th><td><textarea class="large-text" rows="3" id="ost-description" name="ost_settings[description]"><?php echo esc_textarea( $s['description'] ); ?></textarea></td></tr><tr><th><label for="ost-image">Default social image URL</label></th><td><input class="regular-text" type="url" id="ost-image" name="ost_settings[social_image]" value="<?php echo esc_attr( $s['social_image'] ); ?>"></td></tr></table><?php self::render_schema_settings( $s ); ?><?php self::render_sitemap_settings( $s ); ?><?php Rejima_SEO_News::render_settings(); ?><?php self::render_ai_settings( $s ); ?><?php self::render_indexnow_settings( $s ); ?><?php self::render_llms_settings( $s ); ?><?php self::render_image_settings( $s ); ?><?php self::render_template_settings( $s['templates'] ); ?><?php submit_button(); ?></form>
+		<table class="form-table"><tr><th><label for="ost-site-title">Site title</label></th><td><input class="regular-text" id="ost-site-title" name="ost_settings[site_title]" value="<?php echo esc_attr( $s['site_title'] ); ?>"></td></tr><tr><th><label for="ost-description">Default description</label></th><td><textarea class="large-text" rows="3" id="ost-description" name="ost_settings[description]"><?php echo esc_textarea( $s['description'] ); ?></textarea></td></tr><tr><th><label for="ost-image">Default social image URL</label></th><td><input class="regular-text" type="url" id="ost-image" name="ost_settings[social_image]" value="<?php echo esc_attr( $s['social_image'] ); ?>"></td></tr></table><?php self::render_schema_settings( $s ); ?><?php Rejima_SEO_Offer_Price::render_settings(); ?><?php self::render_sitemap_settings( $s ); ?><?php Rejima_SEO_News::render_settings(); ?><?php self::render_ai_settings( $s ); ?><?php self::render_indexnow_settings( $s ); ?><?php self::render_llms_settings( $s ); ?><?php self::render_image_settings( $s ); ?><?php self::render_template_settings( $s['templates'] ); ?><?php submit_button(); ?></form>
 		<?php self::render_ai_key_settings(); ?>
 		<h2><?php esc_html_e( 'IndexNow setup', 'rejima-seo' ); ?></h2><?php self::render_indexnow_tools(); ?>
 		<?php self::render_image_alt_tools(); ?>
