@@ -1,0 +1,72 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Dashboard restored edits regression</title>
+<!-- Open locally in a browser. No WordPress install or network requests required. -->
+<div class="rejima-ui" data-initial="general">
+	<nav class="rj-nav">
+		<button class="rj-menu" hidden><strong></strong></button>
+		<div id="rj-links"><a href="#rj-general">General</a></div>
+	</nav>
+	<div class="rj-search" hidden><input id="rj-find"><div id="rj-results"></div><span id="rj-search-status"></span></div>
+	<div class="rj-content">
+		<form id="rj-settings">
+			<section id="rj-general">
+				<input name="title" value="Saved">
+				<textarea name="summary">Original</textarea>
+				<input type="hidden" name="alt" value="0">
+				<input id="alt" type="checkbox" name="alt" value="1" checked>
+				<select name="currency"><option>store</option><option selected>IRR</option></select>
+				<select name="implicit"><option disabled>Choose</option><option>First</option><option>Second</option></select>
+			</section>
+		</form>
+		<div class="rj-save"><span role="status" data-clean="Clean" data-dirty="Dirty"></span><button>Save</button></div>
+	</div>
+</div>
+<pre id="result">Running</pre>
+<script>
+	const form = document.querySelector('#rj-settings');
+	const fields = form.elements;
+	const alt = document.querySelector('#alt');
+	// Simulate history restoration before the footer script, without input/change events.
+	fields.title.value = 'Draft';
+	fields.summary.value = 'توضیح';
+	alt.checked = false;
+	fields.currency.value = 'store';
+	fields.implicit.value = 'Second';
+</script>
+<script src="../assets/dashboard.js"></script>
+<script>
+	window.addEventListener('pageshow', () => {
+		const result = document.querySelector('#result');
+		const save = document.querySelector('.rj-save button');
+		const status = document.querySelector('[role=status]');
+		function check(condition, message) {
+			if (!condition) {
+				result.textContent = 'FAIL: ' + message;
+				throw new Error(message);
+			}
+		}
+		function expectDirty(dirty, message) {
+			check(save.disabled === !dirty && status.textContent === (dirty ? 'Dirty' : 'Clean'), message);
+		}
+		check(fields.title.value === 'Draft' && fields.summary.value === 'توضیح' && !alt.checked &&
+			fields.currency.value === 'store' && fields.implicit.value === 'Second', 'Restored values lost');
+		expectDirty(true, 'Save disabled after restoration');
+		const changes = [
+			[fields.title, 'value', 'Draft'], [fields.summary, 'value', 'توضیح'],
+			[alt, 'checked', false], [fields.currency, 'value', 'store'], [fields.implicit, 'value', 'Second']
+		];
+		for (const [field, prop, value] of changes) {
+			form.reset();
+			form.dispatchEvent(new Event('input'));
+			expectDirty(false, 'Rendered defaults should be clean');
+			field[prop] = value;
+			field.dispatchEvent(new Event('change', { bubbles: true }));
+			expectDirty(true, field.name + ' edit missed');
+		}
+		form.reset();
+		form.dispatchEvent(new Event('input'));
+		expectDirty(false, 'All edits reverted');
+		result.textContent = 'PASS';
+	}, { once: true });
+</script>

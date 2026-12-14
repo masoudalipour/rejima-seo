@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Rejima SEO
  * Description: A free, privacy-friendly SEO toolkit with metadata, sitemaps, redirects, and WooCommerce schema.
- * Version: 0.52.0
+ * Version: 0.53.0
  * Requires at least: 6.4
  * Requires PHP: 7.4
  * License: GPL-2.0-or-later
@@ -26,7 +26,7 @@ require_once __DIR__ . '/includes/class-rejima-seo-archive-robots.php';
 require_once __DIR__ . '/includes/class-rejima-seo-offer-price.php';
 
 final class Rejima_SEO {
-	const VERSION = '0.52.0';
+	const VERSION = '0.53.0';
 	const META_TITLE = '_rejima_seo_seo_title';
 	const META_DESCRIPTION = '_rejima_seo_meta_description';
 	const META_CANONICAL = '_rejima_seo_canonical_url';
@@ -74,6 +74,7 @@ final class Rejima_SEO {
 		add_action( 'admin_post_' . self::FILL_ALT_ACTION, array( __CLASS__, 'fill_missing_alt_text' ) );
 		add_action( 'admin_footer', array( __CLASS__, 'render_ai_request_form' ) );
 		add_action( 'admin_enqueue_scripts', array( __CLASS__, 'enqueue_editor_preview' ) );
+		add_action( 'admin_enqueue_scripts', array( __CLASS__, 'enqueue_dashboard' ) );
 		add_action( 'add_meta_boxes', array( __CLASS__, 'add_meta_boxes' ) );
 		add_action( 'add_attachment', array( __CLASS__, 'maybe_fill_uploaded_image_alt' ) );
 		add_filter( 'wp_get_attachment_image_attributes', array( __CLASS__, 'filter_image_alt_attribute' ), 10, 3 );
@@ -573,19 +574,26 @@ final class Rejima_SEO {
 			}
 		}
 		?>
-		<h2><?php esc_html_e( 'SEO title templates', 'rejima-seo' ); ?></h2>
-		<p><?php esc_html_e( 'Available tokens: %%title%%, %%sitename%%, %%site_title%%, %%tagline%%, %%sep%%, %%excerpt%%, %%term_title%%, %%term_description%%, %%searchphrase%%, %%author%%, %%date%%, %%page%%, %%pt_single%%, %%pt_plural%%, %%product_price%%, %%product_sku%%, %%product_brand%%, %%product_category%%.', 'rejima-seo' ); ?></p>
-		<table class="form-table"><tbody>
-		<?php foreach ( $templates['title'] as $key => $value ) : $id = 'rejima-seo-title-template-' . sanitize_key( str_replace( ':', '-', $key ) ); ?>
-			<tr><th scope="row"><label for="<?php echo esc_attr( $id ); ?>"><?php echo esc_html( $labels[ $key ] ); ?></label></th><td><input class="large-text" id="<?php echo esc_attr( $id ); ?>" name="rejima_seo_settings[templates][title][<?php echo esc_attr( $key ); ?>]" value="<?php echo esc_attr( $value ); ?>"></td></tr>
+		<h2><?php esc_html_e( 'Titles & descriptions', 'rejima-seo' ); ?></h2>
+		<p><?php esc_html_e( 'Choose a content type to edit both templates. A custom title or description on an individual page takes priority.', 'rejima-seo' ); ?></p>
+		<details class="rj-tokens"><summary><?php esc_html_e( 'Available template tokens', 'rejima-seo' ); ?></summary>
+			<p><?php echo esc_html( implode( '  ', array_keys( self::template_replacements( array(), self::settings() ) ) ) ); ?></p>
+		</details>
+		<?php
+		$first = array_flip( array( 'front', 'post', 'page', 'product', 'archive:product', 'taxonomy_product_cat', 'taxonomy_product_brand' ) );
+		$keys = array_intersect_key( $first, $templates['title'] ) + $templates['title'];
+		foreach ( array_keys( $keys ) as $key ) :
+			$value = $templates['title'][ $key ];
+			$id = sanitize_key( str_replace( ':', '-', $key ) );
+			?>
+			<details class="rj-template">
+				<summary><?php echo esc_html( $labels[ $key ] ); ?></summary>
+				<label for="rejima-seo-title-template-<?php echo esc_attr( $id ); ?>"><?php esc_html_e( 'SEO title', 'rejima-seo' ); ?></label>
+				<input type="text" class="large-text" id="rejima-seo-title-template-<?php echo esc_attr( $id ); ?>" name="rejima_seo_settings[templates][title][<?php echo esc_attr( $key ); ?>]" value="<?php echo esc_attr( $value ); ?>">
+				<label for="rejima-seo-description-template-<?php echo esc_attr( $id ); ?>"><?php esc_html_e( 'Meta description', 'rejima-seo' ); ?></label>
+				<textarea class="large-text" rows="2" id="rejima-seo-description-template-<?php echo esc_attr( $id ); ?>" name="rejima_seo_settings[templates][description][<?php echo esc_attr( $key ); ?>]"><?php echo esc_textarea( $templates['description'][ $key ] ?? '' ); ?></textarea>
+			</details>
 		<?php endforeach; ?>
-		</tbody></table>
-		<h2><?php esc_html_e( 'Meta description templates', 'rejima-seo' ); ?></h2>
-		<table class="form-table"><tbody>
-		<?php foreach ( $templates['description'] as $key => $value ) : $id = 'rejima-seo-description-template-' . sanitize_key( str_replace( ':', '-', $key ) ); ?>
-			<tr><th scope="row"><label for="<?php echo esc_attr( $id ); ?>"><?php echo esc_html( $labels[ $key ] ); ?></label></th><td><textarea class="large-text" rows="2" id="<?php echo esc_attr( $id ); ?>" name="rejima_seo_settings[templates][description][<?php echo esc_attr( $key ); ?>]"><?php echo esc_textarea( $value ); ?></textarea></td></tr>
-		<?php endforeach; ?>
-		</tbody></table>
 		<?php
 	}
 
@@ -600,6 +608,11 @@ final class Rejima_SEO {
 		<tr><th scope="row"><label for="rejima-seo-schema-logo"><?php esc_html_e( 'Logo or person image URL', 'rejima-seo' ); ?></label></th><td><input class="regular-text" type="url" id="rejima-seo-schema-logo" name="rejima_seo_settings[schema_logo]" value="<?php echo esc_attr( $settings['schema_logo'] ); ?>"><p class="description"><?php esc_html_e( 'If blank, the site logo is used for an organization when the theme provides one.', 'rejima-seo' ); ?></p></td></tr>
 		<tr><th scope="row"><label for="rejima-seo-schema-profiles"><?php esc_html_e( 'Social profile URLs', 'rejima-seo' ); ?></label></th><td><textarea class="large-text" rows="4" id="rejima-seo-schema-profiles" name="rejima_seo_settings[schema_profiles]"><?php echo esc_textarea( implode( "\n", $settings['schema_profiles'] ) ); ?></textarea><p class="description"><?php esc_html_e( 'Enter one public http or https profile URL per line. Up to 20 links are stored.', 'rejima-seo' ); ?></p></td></tr>
 		</tbody></table>
+		<?php
+	}
+
+	private static function render_business_settings( $settings ) {
+		?>
 		<h2><?php esc_html_e( 'Local business structured data', 'rejima-seo' ); ?></h2>
 		<p><?php esc_html_e( 'Optional. When enabled, this business node is added to the homepage schema graph and linked to the publisher. Use only accurate details that are publicly listed for your business.', 'rejima-seo' ); ?></p>
 		<table class="form-table"><tbody>
@@ -716,17 +729,17 @@ final class Rejima_SEO {
 		<p><?php echo $has_key ? esc_html__( 'An API key is saved. The key itself is never displayed.', 'rejima-seo' ) : esc_html__( 'No API key is saved.', 'rejima-seo' ); ?></p>
 		<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
 			<input type="hidden" name="action" value="<?php echo esc_attr( self::AI_KEY_SAVE_ACTION ); ?>">
-			<?php wp_nonce_field( self::AI_KEY_SAVE_ACTION ); ?>
+			<?php self::dashboard_nonce( self::AI_KEY_SAVE_ACTION ); ?>
 			<label for="rejima-seo-ai-api-key"><?php esc_html_e( 'API key', 'rejima-seo' ); ?></label>
 			<input class="regular-text" type="password" id="rejima-seo-ai-api-key" name="rejima_seo_ai_api_key" value="" autocomplete="new-password" spellcheck="false">
-			<?php submit_button( __( 'Save API key', 'rejima-seo' ), 'secondary', 'submit', false ); ?>
+			<?php submit_button( __( 'Save API key', 'rejima-seo' ), 'secondary', 'rejima-save-key', false ); ?>
 			<p class="description"><?php esc_html_e( 'Leave blank to keep the current key. Enter a new key to replace it.', 'rejima-seo' ); ?></p>
 		</form>
 		<?php if ( $has_key ) : ?>
 		<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
 			<input type="hidden" name="action" value="<?php echo esc_attr( self::AI_KEY_CLEAR_ACTION ); ?>">
-			<?php wp_nonce_field( self::AI_KEY_CLEAR_ACTION ); ?>
-			<?php submit_button( __( 'Remove API key', 'rejima-seo' ), 'delete', 'submit', false ); ?>
+			<?php self::dashboard_nonce( self::AI_KEY_CLEAR_ACTION ); ?>
+			<?php submit_button( __( 'Remove API key', 'rejima-seo' ), 'delete', 'rejima-clear-key', false ); ?>
 		</form>
 		<?php endif; ?>
 		<?php
@@ -813,8 +826,8 @@ final class Rejima_SEO {
 		<?php endif; ?>
 		<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
 			<input type="hidden" name="action" value="<?php echo esc_attr( self::INDEXNOW_KEY_ACTION ); ?>">
-			<?php wp_nonce_field( self::INDEXNOW_KEY_ACTION ); ?>
-			<?php submit_button( $key ? __( 'Rotate IndexNow key', 'rejima-seo' ) : __( 'Generate IndexNow key', 'rejima-seo' ), 'secondary', 'submit', false ); ?>
+			<?php self::dashboard_nonce( self::INDEXNOW_KEY_ACTION ); ?>
+			<?php submit_button( $key ? __( 'Rotate IndexNow key', 'rejima-seo' ) : __( 'Generate IndexNow key', 'rejima-seo' ), 'secondary', 'rejima-index-key', false ); ?>
 		</form>
 		<?php if ( $history ) : ?>
 		<h3><?php esc_html_e( 'Recent submissions', 'rejima-seo' ); ?></h3>
@@ -873,8 +886,8 @@ final class Rejima_SEO {
 		<p><?php esc_html_e( 'Use this action to fill up to 100 existing image records that have no alt text. Review generated labels for accuracy and accessibility.', 'rejima-seo' ); ?></p>
 		<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
 			<input type="hidden" name="action" value="<?php echo esc_attr( self::FILL_ALT_ACTION ); ?>">
-			<?php wp_nonce_field( self::FILL_ALT_ACTION ); ?>
-			<?php submit_button( __( 'Fill next batch of missing alt text', 'rejima-seo' ), 'secondary', 'submit', false ); ?>
+			<?php self::dashboard_nonce( self::FILL_ALT_ACTION ); ?>
+			<?php submit_button( __( 'Fill next batch of missing alt text', 'rejima-seo' ), 'secondary', 'rejima-alt-batch', false ); ?>
 		</form>
 		<?php
 	}
@@ -2308,21 +2321,29 @@ final class Rejima_SEO {
 	}
 
 	public static function add_admin_menu() { add_menu_page( __( 'Rejima SEO', 'rejima-seo' ), __( 'Rejima SEO', 'rejima-seo' ), 'manage_options', 'rejima-seo', array( __CLASS__, 'render_dashboard' ), 'dashicons-chart-line', 81 ); }
+	public static function enqueue_dashboard( $hook ) {
+		if ( 'toplevel_page_rejima-seo' !== $hook || ! current_user_can( 'manage_options' ) ) { return; }
+		wp_enqueue_style( 'rejima-seo-dashboard', plugin_dir_url( __FILE__ ) . 'assets/dashboard.css', array( 'dashicons' ), self::VERSION );
+		wp_enqueue_script( 'rejima-seo-dashboard', plugin_dir_url( __FILE__ ) . 'assets/dashboard.js', array(), self::VERSION, true );
+	}
+
 	public static function render_dashboard() {
 		if ( ! current_user_can( 'manage_options' ) ) { wp_die( esc_html__( 'You do not have permission to view this page.', 'rejima-seo' ) ); }
 		if ( ! get_option( 'rejima_seo_prefix_migrated' ) ) {
 			echo '<div class="notice notice-error inline"><p>' . esc_html__( 'The Rejima SEO upgrade is incomplete. Check database permissions before saving settings. Migration will retry on the next request.', 'rejima-seo' ) . '</p></div>';
 			return;
 		}
-		$s = self::settings(); ?>
-		<div class="wrap"><h1><?php esc_html_e( 'Rejima SEO', 'rejima-seo' ); ?></h1>
-		<?php if ( ! self::toolkit_owns_output() ) : ?><div class="notice notice-warning"><p><?php esc_html_e( 'Another SEO plugin is active. Rejima SEO suppresses its metadata, sitemap, and product schema output where it can detect a conflict. Import your data where supported, then deactivate the other SEO plugin to let Rejima SEO manage output.', 'rejima-seo' ); ?></p></div><?php endif; ?>
-		<h2><?php esc_html_e( 'Site defaults', 'rejima-seo' ); ?></h2><form method="post" action="options.php"><?php settings_fields( 'rejima_seo_settings' ); ?>
-		<table class="form-table"><tr><th><label for="rejima-seo-site-title">Site title</label></th><td><input class="regular-text" id="rejima-seo-site-title" name="rejima_seo_settings[site_title]" value="<?php echo esc_attr( $s['site_title'] ); ?>"></td></tr><tr><th><label for="rejima-seo-description">Default description</label></th><td><textarea class="large-text" rows="3" id="rejima-seo-description" name="rejima_seo_settings[description]"><?php echo esc_textarea( $s['description'] ); ?></textarea></td></tr><tr><th><label for="rejima-seo-image">Default social image URL</label></th><td><input class="regular-text" type="url" id="rejima-seo-image" name="rejima_seo_settings[social_image]" value="<?php echo esc_attr( $s['social_image'] ); ?>"></td></tr></table><?php self::render_schema_settings( $s ); ?><?php Rejima_SEO_Offer_Price::render_settings(); ?><?php self::render_sitemap_settings( $s ); ?><?php Rejima_SEO_News::render_settings(); ?><?php self::render_ai_settings( $s ); ?><?php self::render_indexnow_settings( $s ); ?><?php self::render_llms_settings( $s ); ?><?php self::render_image_settings( $s ); ?><?php self::render_template_settings( $s['templates'] ); ?><?php submit_button(); ?></form>
-		<?php self::render_ai_key_settings(); ?>
-		<h2><?php esc_html_e( 'IndexNow setup', 'rejima-seo' ); ?></h2><?php self::render_indexnow_tools(); ?>
-		<?php self::render_image_alt_tools(); ?>
-		<?php
+		$s = self::settings();
+		require __DIR__ . '/includes/admin-dashboard.php';
+	}
+
+	/** Separate action forms share the nonce name but do not need duplicate element IDs. */
+	private static function dashboard_nonce( $action ) {
+		echo '<input type="hidden" name="_wpnonce" value="' . esc_attr( wp_create_nonce( $action ) ) . '">';
+		wp_referer_field();
+	}
+
+	private static function render_import_tools() {
 		$imported = self::query_number( 'rejima_seo_imported', null );
 		$skipped = self::query_number( 'rejima_seo_skipped', null );
 		$unsupported = self::query_number( 'rejima_seo_import_unsupported' );
@@ -2346,17 +2367,22 @@ final class Rejima_SEO {
 		<h2><?php esc_html_e( 'Import metadata', 'rejima-seo' ); ?></h2><p><?php esc_html_e( 'Copy supported SEO fields from Yoast SEO or SureRank. The Yoast importer also copies archive indexing rules, the media attachment redirect setting and templates for posts, taxonomies, archives, search results, and the 404 page. The import preserves source data and custom Rejima SEO settings.', 'rejima-seo' ); ?></p>
 		<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
 			<input type="hidden" name="action" value="<?php echo esc_attr( self::IMPORT_ACTION ); ?>">
-			<?php wp_nonce_field( self::IMPORT_ACTION ); ?>
+			<?php self::dashboard_nonce( self::IMPORT_ACTION ); ?>
 			<label for="rejima-seo-migration-source"><?php esc_html_e( 'Source plugin', 'rejima-seo' ); ?></label>
 			<select id="rejima-seo-migration-source" name="source_plugin">
 				<option value="yoast"><?php esc_html_e( 'Yoast SEO', 'rejima-seo' ); ?></option>
 				<option value="surerank"><?php esc_html_e( 'SureRank', 'rejima-seo' ); ?></option>
 			</select>
 			<p><label><input type="checkbox" name="rejima_seo_import_default_templates" value="1"> <?php esc_html_e( 'When importing from Yoast, also replace saved templates that match Rejima SEO defaults', 'rejima-seo' ); ?></label></p>
-			<?php submit_button( __( 'Import metadata', 'rejima-seo' ), 'secondary', 'submit', false ); ?>
+			<?php submit_button( __( 'Import metadata', 'rejima-seo' ), 'primary', 'rejima-import-submit', false ); ?>
 		</form>
+		<?php
+	}
+
+	private static function render_sitemap_tools() {
+		?>
 		<h2><?php esc_html_e( 'Sitemap checks', 'rejima-seo' ); ?></h2><p><?php esc_html_e( 'The sitemap_index.xml address remains available after switching from Yoast. Check the index and its child maps after changing SEO providers.', 'rejima-seo' ); ?></p><ul><li><a target="_blank" rel="noopener noreferrer" href="<?php echo esc_url( self::sitemap_url() ); ?>">Rejima SEO sitemap</a></li><li><a target="_blank" rel="noopener noreferrer" href="<?php echo esc_url( home_url( '/wp-sitemap.xml' ) ); ?>">WordPress sitemap</a></li><li><a target="_blank" rel="noopener noreferrer" href="<?php echo esc_url( home_url( '/sitemap_index.xml' ) ); ?>">Common SEO sitemap index</a></li></ul>
-		<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>"><input type="hidden" name="action" value="<?php echo esc_attr( self::REFRESH_ACTION ); ?>"><?php wp_nonce_field( self::REFRESH_ACTION ); ?><?php submit_button( __( 'Refresh rewrite rules', 'rejima-seo' ), 'secondary', 'submit', false ); ?></form></div><?php
+		<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>"><input type="hidden" name="action" value="<?php echo esc_attr( self::REFRESH_ACTION ); ?>"><?php self::dashboard_nonce( self::REFRESH_ACTION ); ?><?php submit_button( __( 'Refresh rewrite rules', 'rejima-seo' ), 'secondary', 'rejima-refresh', false ); ?></form><?php
 	}
 
 	public static function import_source_metadata() {

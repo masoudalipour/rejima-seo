@@ -1,0 +1,78 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Dashboard search keyboard regression</title>
+<!-- Open locally in a browser. No WordPress install or network requests required. -->
+<div class="rejima-ui" data-initial="general">
+	<nav class="rj-nav">
+		<button class="rj-menu" hidden><strong></strong></button>
+		<div id="rj-links"><a href="#rj-general">General</a></div>
+	</nav>
+	<div class="rj-search" hidden>
+		<label class="screen-reader-text" for="rj-find">Search settings</label>
+		<input id="rj-find" type="search">
+		<div id="rj-results" hidden></div>
+		<span id="rj-search-status"></span>
+		<template id="rj-empty">No matches</template>
+	</div>
+	<div class="rj-content">
+		<form id="rj-settings">
+			<section id="rj-general" tabindex="-1">
+				<label for="title">Product title</label><input id="title" name="title">
+				<label for="summary">Product summary</label><input id="summary" name="summary">
+			</section>
+		</form>
+		<div class="rj-save"><span role="status" data-clean="Clean" data-dirty="Dirty"></span><button>Save</button></div>
+	</div>
+</div>
+<pre id="result">Running</pre>
+<script src="../assets/dashboard.js"></script>
+<script>
+	const search = document.querySelector('#rj-find');
+	const results = document.querySelector('#rj-results');
+	const result = document.querySelector('#result');
+	function check(condition, message) {
+		if (!condition) {
+			result.textContent = 'FAIL: ' + message;
+			throw new Error(message);
+		}
+	}
+	function query(value) {
+		search.focus();
+		search.value = value;
+		search.dispatchEvent(new Event('input', { bubbles: true }));
+	}
+	function press(key, target, handled) {
+		const event = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true });
+		document.activeElement.dispatchEvent(event);
+		check(event.defaultPrevented === handled, key + ' default handling is incorrect');
+		check(document.activeElement === target, key + ' moved focus incorrectly');
+	}
+	function expectClosed() {
+		check(results.hidden && !results.hasChildNodes(), 'Closed search retained results');
+		check(!document.querySelector('#rj-search-status').textContent, 'Search status not cleared');
+	}
+
+	query('product');
+	check(!results.hidden && results.children.length === 2, 'Expected two matches');
+	press('ArrowUp', search, false);
+	press('ArrowDown', results.firstElementChild, true);
+	press('ArrowDown', results.lastElementChild, true);
+	press('ArrowUp', results.firstElementChild, true);
+	press('ArrowUp', search, true);
+	query('');
+	press('ArrowDown', search, false);
+	expectClosed();
+	query('product');
+	press('ArrowDown', results.firstElementChild, true);
+	press('Escape', search, false);
+	press('ArrowDown', search, false);
+	expectClosed();
+	query('unmatched');
+	press('ArrowDown', search, false);
+	search.blur();
+	expectClosed();
+	query('product');
+	press('Enter', document.querySelector('#title'), true);
+	expectClosed();
+	result.textContent = 'PASS';
+</script>
