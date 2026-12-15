@@ -1,115 +1,72 @@
-/* Only enqueued on the Rejima SEO settings page. */
-.rejima-ui {
-	--ink: #162e36;
-	--sub: #51646e;
-	--line: #dce3e6;
-	--teal: #006c61;
-	--tint: #e3f5ef;
-	--top: calc(var(--wp-admin--admin-bar--height, 32px) + 18px);
-	max-width: 1240px;
-	margin-block: 20px 32px;
-	margin-inline: 4px 24px;
-	color: var(--ink);
-	font-size: 14px;
-	scroll-margin-top: var(--top);
-}
-.rejima-ui [hidden] { display: none !important; }
-.rejima-ui :is(button,input,select,textarea,summary,a,section) { scroll-margin-block: var(--top) 92px; }
-.rejima-ui a { color: var(--teal); text-underline-offset: 3px; }
-.rejima-ui :is(button,summary,a):focus-visible { outline: 2px solid var(--teal); outline-offset: 2px; box-shadow: none; }
-.rejima-ui .dashicons { flex: none; width: 18px; height: 18px; font-size: 18px; }
-.rejima-ui h2, .rejima-ui h3, .rejima-ui th { color: var(--ink); }
-.rejima-ui p, .rejima-ui .description { color: var(--sub); line-height: 1.6; font-size: 14px; }
-.rejima-ui .button, .rejima-ui .button.button-primary {
-	display: inline-flex; gap: 8px; align-items: center; justify-content: center;
-	background: #fff; color: var(--teal); border: 1px solid var(--teal); border-radius: 7px;
-	min-height: 39px; padding: 6px 15px; font-size: 14px; line-height: 1.4; font-weight: 500;
-	box-shadow: none; white-space: normal; text-shadow: none;
-}
-.rejima-ui .button.button-primary { background: var(--teal); color: white; }
-.rejima-ui .button:hover { background: var(--tint); }
-.rejima-ui .button.button-primary:hover { background: #005149; }
-.rejima-ui .rj-header, .rejima-ui .rj-header h1, .rj-nav a, .rj-tools a, .rj-save { display: flex; align-items: center; }
-.rj-header, .rj-save { justify-content: space-between; gap: 16px; }
-.rejima-ui .rj-header h1 { padding: 0; gap: 11px; font-size: 23px; font-weight: 650; letter-spacing: -.6px; color: var(--ink); }
-.rj-header h1 small { font-size: 12px; font-weight: 500; letter-spacing: 0; color: var(--sub); background: #e1e6e8; border-radius: 4px; padding: 3px 6px; }
-.rj-mark { display: grid; place-items: center; border-radius: 10px; height: 36px; width: 36px; background: var(--teal); }
-.rj-mark span { width: 5px; height: 14px; border-radius: 2px; background: white; box-shadow: -7px 4px 0 #8bdfc5, 7px -4px 0 white; transform: skew(-10deg); }
+/*
+ * Settings dashboard layout. Only enqueued on the Rejima SEO settings page,
+ * on top of admin-tokens.css and admin-ui.css. Shared pieces (header, buttons,
+ * cards, forms, badges) live in admin-ui.css.
+ */
 .rj-search { position: relative; width: min(335px, 42%); }
-.rj-search > .dashicons { position: absolute; inset-inline-start: 13px; top: 11px; color: var(--sub); }
-.rejima-ui #rj-find { width: 100%; margin: 0; padding: 4px 12px; padding-inline-start: 40px; height: 40px; border: 1px solid #c6d1d5; border-radius: 9px; font-size: 14px; background: white; }
-#rj-results { position: absolute; inset-inline: 0; top: calc(100% + 6px); z-index: 20; background: white; border: 1px solid var(--line); padding: 10px; max-height: 48vh; overflow: auto; box-shadow: 0 8px 24px #163d4521; border-radius: 10px; }
-#rj-results button { display: block; width: 100%; color: var(--ink); font-size: 14px; text-align: start; padding: 9px; border: 0; background: transparent; cursor: pointer; border-radius: 5px; }
-#rj-results button:is(:hover,:focus) { background: var(--tint); }
-#rj-results small { display: block; margin-top: 3px; color: var(--sub); }
-.rj-layout { display: grid; grid-template-columns: 228px minmax(0,1fr); align-items: start; gap: 24px; margin-block-start: 22px; }
-.rj-nav, .rj-content section:not(#rj-overview), .rj-overview, .rj-tools a, .rj-save {
-	background: white; border: 1px solid var(--line); border-radius: 13px; box-shadow: 0 1px 2px #132f3607;
+.rj-search > .dashicons { position: absolute; inset-inline-start: 13px; top: 11px; color: var(--rj-color-text-muted); }
+.rejima-ui #rj-find { width: 100%; margin: 0; padding: 4px 12px; padding-inline-start: 40px; height: 40px; border: 1px solid var(--rj-color-border-input); border-radius: var(--rj-radius-md); font-size: var(--rj-font-size-md); background: var(--rj-color-surface); }
+.rejima-ui #rj-find:focus { border-color: var(--rj-color-accent); box-shadow: 0 0 0 1px var(--rj-color-accent); }
+#rj-results { position: absolute; inset-inline: 0; top: calc(100% + 6px); z-index: 20; background: var(--rj-color-surface); border: 1px solid var(--rj-color-border); padding: 10px; max-height: 48vh; overflow: auto; box-shadow: var(--rj-shadow-popover); border-radius: var(--rj-radius-md); }
+#rj-results button { display: block; width: 100%; color: var(--rj-color-text); font-size: var(--rj-font-size-md); text-align: start; padding: 9px; border: 0; background: transparent; cursor: pointer; border-radius: var(--rj-radius-xs); }
+#rj-results button:is(:hover,:focus) { background: var(--rj-color-accent-subtle); }
+#rj-results small { display: block; margin-top: 3px; color: var(--rj-color-text-muted); }
+.rj-layout { display: grid; grid-template-columns: 228px minmax(0,1fr); align-items: start; gap: var(--rj-space-6); margin-block-start: 22px; }
+.rj-nav, .rj-overview, .rj-tools a, .rj-save {
+	background: var(--rj-color-surface); border: 1px solid var(--rj-color-border); border-radius: var(--rj-radius-lg); box-shadow: var(--rj-shadow-card);
 }
-.rj-nav { position: sticky; top: var(--top); padding: 10px; max-height: calc(100vh - var(--top) - 48px); overflow: auto; }
-.rj-nav h2 { margin: 18px 12px 6px; font-size: 11px; text-transform: uppercase; letter-spacing: 1px; color: var(--sub); }
-.rj-nav a { gap: 11px; padding: 11px 10px; font-size: 14px; border-radius: 7px; color: #384f59; font-weight: 500; text-decoration: none; }
-.rj-nav a .dashicons { color: #607884; }
-.rj-nav a:hover { background: #f3f6f7; }
-.rj-nav a { transition: none; }
-.rj-nav a[aria-current] { color: var(--teal); background: var(--tint); font-weight: 600; }
+.rj-tools a, .rj-save { display: flex; align-items: center; }
+.rj-nav { position: sticky; top: var(--rj-top-offset); padding: 10px; max-height: calc(100vh - var(--rj-top-offset) - 48px); overflow: auto; }
+.rj-nav h2 { margin: 18px 12px 6px; font-size: var(--rj-font-size-xs); text-transform: uppercase; letter-spacing: 1px; color: var(--rj-color-text-muted); }
+.rj-nav a { display: flex; align-items: center; gap: 11px; padding: 11px 10px; font-size: var(--rj-font-size-md); border-radius: var(--rj-radius-sm); color: var(--rj-color-text-nav); font-weight: 500; text-decoration: none; transition: none; }
+.rj-nav a .dashicons { color: var(--rj-color-icon); }
+.rj-nav a:hover { background: var(--rj-color-surface-hover); }
+.rj-nav a[aria-current] { color: var(--rj-color-accent); background: var(--rj-color-accent-subtle); font-weight: 600; }
 .rj-nav a[aria-current] .dashicons { color: inherit; }
 .rj-menu { display: none; }
 .rj-content { min-width: 0; overflow-wrap: anywhere; }
 .rj-content section:focus { outline: none; }
 .rj-overview { overflow: hidden; }
-.rj-hero { position: relative; isolation: isolate; overflow: hidden; padding: 30px 34px; background: linear-gradient(110deg,#f0faf6,#d8f3ec); }
-.rj-hero h2 { margin: 0; font-size: 27px; letter-spacing: -.7px; line-height: 1.22; }
-.rejima-ui .rj-hero p { margin: 5px 0 22px; color: #42635f; max-width: 65%; }
+.rj-hero { position: relative; isolation: isolate; overflow: hidden; padding: var(--rj-space-8) 34px; background: linear-gradient(110deg, var(--rj-teal-25), var(--rj-teal-100)); }
+.rj-hero h2 { margin: 0; font-size: var(--rj-font-size-3xl); letter-spacing: -.7px; line-height: 1.22; }
+.rejima-ui .rj-hero p { margin: 5px 0 22px; color: var(--rj-teal-800); max-width: 65%; }
 .rj-hero .rj-map { display: inline-flex; gap: 6px; align-items: center; margin-inline-start: 18px; font-weight: 550; text-decoration: none; }
 .rj-map:hover, .rj-status a:hover { text-decoration: underline; }
 .rj-hero .dashicons, .rj-status .dashicons { width: 15px; height: 15px; font-size: 15px; vertical-align: middle; }
+/* Hero illustration. Its colors are artwork, not interface tokens, so they stay local. */
 .rj-art { position: absolute; inset-block: 0; inset-inline-end: 0; width: 42%; z-index: -1; background: radial-gradient(circle, #87c6b7 1px, transparent 1.5px) 0 0/16px 16px; mask-image: linear-gradient(90deg,transparent,#000 38%); }
 .rj-art i { position: absolute; top: 35px; right: 31%; width: 91px; height: 91px; border: 8px solid #147c70; background: #fafefc; border-radius: 50%; box-shadow: 0 0 0 16px #b6e8daca,0 0 0 32px #c9ede3ad; }
 .rj-art i::after, .rj-art i::before { content: ''; position: absolute; }
 .rj-art i::after { width: 48px; height: 15px; border-radius: 10px; background: #17515a; top: 76px; left: 75px; transform-origin: left center; transform: rotate(45deg); }
 .rj-art i::before { top: 25px; left: 24px; width: 37px; height: 19px; border: solid #00836c; border-width: 0 0 8px 8px; transform: rotate(-45deg); }
-.rj-status { display: flex; margin: 0; padding: 21px 6px; border-top: 1px solid var(--line); }
+.rj-status { display: flex; margin: 0; padding: 21px 6px; border-top: 1px solid var(--rj-color-border); }
 .rj-status div { flex: 1; padding-inline: 26px; }
-.rj-status div + div { border-inline-start: 1px solid var(--line); }
-.rj-status dt { font-size: 13px; color: var(--sub); }
-.rj-status dd { font-size: 15px; margin: 6px 0 0; font-weight: 600; }
+.rj-status div + div { border-inline-start: 1px solid var(--rj-color-border); }
+.rj-status dt { font-size: var(--rj-font-size-sm); color: var(--rj-color-text-muted); }
+.rj-status dd { font-size: var(--rj-font-size-lg); margin: 6px 0 0; font-weight: 600; }
 .rj-status a { color: inherit; text-decoration: none; }
-.rj-status .dashicons { color: var(--sub); margin-inline-start: 4px; }
-.rj-ok::before, .rj-alert::before { content: ''; display: inline-block; height: 8px; width: 8px; border-radius: 50%; background: #138462; margin-inline-end: 8px; vertical-align: 1px; }
-.rj-alert::before { background: #c68706; }
+.rj-status .dashicons { color: var(--rj-color-text-muted); margin-inline-start: 4px; }
 .rj-tools-title { font-size: 18px; margin: 26px 0 14px; }
-.rj-tools { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 12px; }
-.rj-tools a { gap: 14px; padding: 19px; font-size: 13px; color: var(--sub); line-height: 1.5; text-decoration: none; }
-.rj-tools strong { display: block; font-size: 15px; color: var(--ink); margin-bottom: 3px; }
-.rj-tools a > span:first-child { padding: 11px; color: var(--teal); background: #e8f6f1; border-radius: 10px; }
-.rj-tools a:nth-child(3n+2) > span:first-child { background: #edf2fe; color: #465eaa; }
-.rj-tools a:nth-child(3n) > span:first-child { background: #f3effc; color: #7354a6; }
-.rj-tools a > span:last-child { margin-inline-start: auto; color: #82949d; }
-.rj-tools a:hover { border-color: #54a99b; box-shadow: 0 2px 6px #14423a0d; }
-.rj-content section:not(#rj-overview) { padding: 27px 30px; margin-bottom: 14px; }
-.rj-content section:not(#rj-overview) h2 { font-size: 19px; line-height: 1.35; margin: 0 0 10px; }
-.rj-content table + h2 { margin-top: 30px !important; padding-top: 24px; border-top: 1px solid var(--line); }
-.rj-content :is(h3,p):first-child { margin-top: 0; }
-.rj-content .form-table th { width: 28%; padding: 18px 0; padding-inline-end: 24px; }
-.rj-content .form-table td { padding: 12px 0; }
-.rj-content .form-table :is(td,th) { text-align: start; vertical-align: top; }
-.rj-content .form-table tr + tr { border-top: 1px solid #edf1f3; }
-.rj-content :is(input.regular-text,input.large-text,textarea.large-text,select) { width: 100%; max-width: 100%; margin: 0; padding-block: 5px; border-radius: 6px; border-color: #aabac2; }
-.rj-content :is(input.regular-text,input.large-text,textarea.large-text) { padding-inline: 10px; }
-.rejima-ui :is(input,textarea,select):focus, .rejima-ui #rj-find:focus { border-color: var(--teal); box-shadow: 0 0 0 1px var(--teal); }
-.rj-content .description { font-size: 13px; }
+.rj-tools { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: var(--rj-space-3); }
+.rj-tools a { gap: 14px; padding: 19px; font-size: var(--rj-font-size-sm); color: var(--rj-color-text-muted); line-height: 1.5; text-decoration: none; }
+.rj-tools strong { display: block; font-size: var(--rj-font-size-lg); color: var(--rj-color-text); margin-bottom: 3px; }
+.rj-tools a > span:first-child { padding: 11px; color: var(--rj-color-accent); background: var(--rj-color-accent-subtle); border-radius: var(--rj-radius-md); }
+.rj-tools a:nth-child(3n+2) > span:first-child { background: var(--rj-color-info-subtle); color: var(--rj-color-info); }
+.rj-tools a:nth-child(3n) > span:first-child { background: var(--rj-color-highlight-subtle); color: var(--rj-color-highlight); }
+.rj-tools a > span:last-child { margin-inline-start: auto; color: var(--rj-color-text-subtle); }
+.rj-tools a:hover { border-color: var(--rj-color-accent-border-strong); box-shadow: var(--rj-shadow-hover); }
+.rj-content :is(input.regular-text,input.large-text,textarea.large-text,select) { width: 100%; max-width: 100%; margin: 0; padding-block: 5px; }
 .rj-content summary { cursor: pointer; font-weight: 600; padding-block: 13px; }
-.rj-tokens { color: var(--teal); }
+.rj-tokens { color: var(--rj-color-accent); }
 .rj-tokens p { font-family: monospace; }
-.rj-template { border-top: 1px solid var(--line); }
-.rj-template summary::marker { color: var(--teal); }
+.rj-template { border-top: 1px solid var(--rj-color-border); }
+.rj-template summary::marker { color: var(--rj-color-accent); }
 .rj-template label { display: block; margin: 10px 0 6px; }
 .rj-template[open] { padding-bottom: 18px; }
-.rj-save { padding: 13px 20px; bottom: 12px; z-index: 1; }
-.rj-save span { color: var(--sub); font-size: 13px; }
-.rj-save:has(button:enabled) { position: sticky; border-color: #8ecbbf; box-shadow: 0 4px 15px #224d4920; }
-.rtl :is(.rj-art,.rejima-ui .dashicons-arrow-right-alt2) { transform: scaleX(-1); }
+.rj-save { justify-content: space-between; gap: var(--rj-space-4); padding: 13px var(--rj-space-5); bottom: 12px; z-index: 1; }
+.rj-save span { color: var(--rj-color-text-muted); font-size: var(--rj-font-size-sm); }
+.rj-save:has(button:enabled) { position: sticky; border-color: var(--rj-color-accent-border); box-shadow: var(--rj-shadow-raised); }
+.rtl .rj-art { transform: scaleX(-1); }
 @media (max-width: 1120px) {
 	.rj-layout { gap: 14px; grid-template-columns: 210px minmax(0,1fr); }
 	.rj-tools a { padding: 14px; gap: 10px; }
@@ -120,26 +77,22 @@
 @media (max-width: 900px) {
 	.rj-layout, .rj-tools { grid-template-columns: minmax(0,1fr); }
 	.rj-nav { position: static; max-height: none; }
-	.rj-ready .rj-menu { display: flex; align-items: center; gap: 10px; width: 100%; cursor: pointer; background: white; color: var(--ink); border: 0; padding: 4px; min-height: 34px; }
+	.rj-ready .rj-menu { display: flex; align-items: center; gap: 10px; width: 100%; cursor: pointer; background: var(--rj-color-surface); color: var(--rj-color-text); border: 0; padding: 4px; min-height: 34px; }
 	.rj-menu strong { margin-inline-end: auto; }
 	.rj-menu[aria-expanded=false]:not([hidden]) + #rj-links { display: none; }
 	.rj-nav h2 { margin-top: 10px; }
 	.rj-nav a { padding-block: 10px; }
 }
 @media (max-width: 782px) {
-	.rejima-ui { margin-block: 16px 30px; margin-inline: 0 10px; }
-	.rj-header { flex-direction: column; align-items: stretch !important; }
 	.rj-search { width: 100%; }
 	.rj-art { display: none; }
 	.rejima-ui .rj-hero p { max-width: 100%; }
-	.rj-hero, .rj-content section:not(#rj-overview) { padding: 20px 16px; }
+	.rj-hero { padding: var(--rj-space-5) var(--rj-space-4); }
 	.rj-status { display: block; padding: 6px 16px; }
 	.rj-status div { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 11px 0; flex-wrap: wrap; }
-	.rj-status div + div { border: 0; border-top: 1px solid var(--line); }
-	.rj-status dd { margin: 0; font-size: 14px; }
+	.rj-status div + div { border: 0; border-top: 1px solid var(--rj-color-border); }
+	.rj-status dd { margin: 0; font-size: var(--rj-font-size-md); }
 	.rj-save { padding: 10px; bottom: 6px; gap: 5px; }
-	.rj-content .form-table th { width: auto; padding: 10px 0 0; }
-	.rj-content .form-table td { padding: 6px 0 14px; }
 	.rj-content input[type=number] { max-width: 100%; }
 	.rj-content .widefat { display: block; overflow: auto; }
 	.rj-hero .rj-map { margin: 10px 6px; }

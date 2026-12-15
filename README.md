@@ -2,6 +2,10 @@
 
 An independent, free WordPress SEO plugin. Yoast and SureRank are referenced only to describe metadata import compatibility; their names belong to their respective owners.
 
+## Version 0.54.0
+
+**Rejima SEO → Search Console** now matches the settings dashboard. Rejima admin pages share one set of design tokens and components, so colors and layout can change in one place. See the [release notes](docs/releases/v0.54.0.md) for the translation change and upgrade guidance.
+
 ## Version 0.53.1
 
 This patch fixes false unsaved-change warnings, keeps settings search from interrupting text composition and recognizes private site values used by privacy plugins. See the [release notes](docs/releases/v0.53.1.md) for visibility checks and upgrade guidance.

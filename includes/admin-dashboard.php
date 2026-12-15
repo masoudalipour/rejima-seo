@@ -102,7 +102,7 @@ $rejima_seo_audit_url = admin_url( 'admin.php?page=rejima-seo-site-audit' );
 			</section>
 			<form method="post" action="options.php" id="rj-settings" data-return="<?php echo esc_url( admin_url( 'admin.php?page=rejima-seo' ) ); ?>">
 				<?php settings_fields( 'rejima_seo_settings' ); ?>
-				<section id="rj-general" tabindex="-1">
+				<section class="rj-card" id="rj-general" tabindex="-1">
 					<h2><?php esc_html_e( 'Site defaults', 'rejima-seo' ); ?></h2>
 					<p><?php esc_html_e( 'Individual pages can override these defaults. Leave the description blank to use available page content.', 'rejima-seo' ); ?></p>
 					<table class="form-table"><tbody>
@@ -114,30 +114,30 @@ $rejima_seo_audit_url = admin_url( 'admin.php?page=rejima-seo-site-audit' );
 							<td><input class="regular-text" type="url" id="rejima-seo-image" name="rejima_seo_settings[social_image]" placeholder="https://" value="<?php echo esc_attr( $s['social_image'] ); ?>"></td></tr>
 					</tbody></table>
 				</section>
-				<section id="rj-templates" tabindex="-1"><?php self::render_template_settings( $s['templates'] ); ?></section>
-				<section id="rj-identity" tabindex="-1"><?php self::render_schema_settings( $s ); ?></section>
-				<section id="rj-local" tabindex="-1"><?php self::render_business_settings( $s ); ?></section>
+				<section class="rj-card" id="rj-templates" tabindex="-1"><?php self::render_template_settings( $s['templates'] ); ?></section>
+				<section class="rj-card" id="rj-identity" tabindex="-1"><?php self::render_schema_settings( $s ); ?></section>
+				<section class="rj-card" id="rj-local" tabindex="-1"><?php self::render_business_settings( $s ); ?></section>
 				<?php if ( $rejima_seo_shop ) : ?>
-					<section id="rj-store" tabindex="-1">
+					<section class="rj-card" id="rj-store" tabindex="-1">
 						<?php Rejima_SEO_Offer_Price::render_settings(); ?>
 						<a href="<?php echo esc_url( $rejima_seo_audit_url . '#product-identifiers' ); ?>"><?php esc_html_e( 'Review Merchant listing data', 'rejima-seo' ); ?></a>
 					</section>
 				<?php endif; ?>
-				<section id="rj-sitemaps" tabindex="-1"><?php self::render_sitemap_settings( $s ); Rejima_SEO_News::render_settings(); ?></section>
-				<section id="rj-media" tabindex="-1">
+				<section class="rj-card" id="rj-sitemaps" tabindex="-1"><?php self::render_sitemap_settings( $s ); Rejima_SEO_News::render_settings(); ?></section>
+				<section class="rj-card" id="rj-media" tabindex="-1">
 					<?php self::render_image_settings( $s ); ?>
 					<?php if ( current_user_can( 'upload_files' ) ) : ?><a href="<?php echo esc_url( admin_url( 'admin.php?page=rejima-seo-image-alt-editor' ) ); ?>"><?php esc_html_e( 'Open image alt editor', 'rejima-seo' ); ?></a><?php endif; ?>
 				</section>
-				<section id="rj-publishing" tabindex="-1"><?php self::render_indexnow_settings( $s ); self::render_llms_settings( $s ); ?></section>
-				<section id="rj-ai" tabindex="-1"><?php self::render_ai_settings( $s ); ?></section>
+				<section class="rj-card" id="rj-publishing" tabindex="-1"><?php self::render_indexnow_settings( $s ); self::render_llms_settings( $s ); ?></section>
+				<section class="rj-card" id="rj-ai" tabindex="-1"><?php self::render_ai_settings( $s ); ?></section>
 			</form>
-			<?php if ( self::show_legacy_ai( $s ) ) : ?><section data-extra="ai"><?php self::render_ai_key_settings(); ?></section><?php endif; ?>
-			<section data-extra="publishing"><h2><?php esc_html_e( 'IndexNow setup', 'rejima-seo' ); ?></h2><?php self::render_indexnow_tools(); ?></section>
-			<section data-extra="media"><?php self::render_image_alt_tools(); ?></section>
-			<section id="rj-import" tabindex="-1">
+			<?php if ( self::show_legacy_ai( $s ) ) : ?><section class="rj-card" data-extra="ai"><?php self::render_ai_key_settings(); ?></section><?php endif; ?>
+			<section class="rj-card" data-extra="publishing"><h2><?php esc_html_e( 'IndexNow setup', 'rejima-seo' ); ?></h2><?php self::render_indexnow_tools(); ?></section>
+			<section class="rj-card" data-extra="media"><?php self::render_image_alt_tools(); ?></section>
+			<section class="rj-card" id="rj-import" tabindex="-1">
 				<?php self::render_import_tools(); ?>
 			</section>
-			<section data-extra="sitemaps">
+			<section class="rj-card" data-extra="sitemaps">
 				<?php if ( self::query_number( 'rejima_seo_refreshed' ) ) : ?><div class="notice notice-success inline"><p><?php esc_html_e( 'Rewrite rules refreshed.', 'rejima-seo' ); ?></p></div><?php endif; ?>
 				<?php self::render_sitemap_tools(); ?>
 			</section>
