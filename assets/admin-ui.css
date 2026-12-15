@@ -1,0 +1,117 @@
+/*
+ * Rejima SEO shared admin components.
+ *
+ * Loaded on every Rejima admin page, after admin-tokens.css. Everything is
+ * scoped to .rejima-ui, so pages that have not opted in keep the stock WP Admin
+ * look. Page-specific layout (for example the settings dashboard) lives in its
+ * own stylesheet and builds on these rules. Render the markup with
+ * Rejima_SEO_Admin_UI where a helper exists.
+ */
+
+/* Page shell */
+.rejima-ui {
+	max-width: var(--rj-page-max-width);
+	margin-block: 20px 32px;
+	margin-inline: 4px 24px;
+	color: var(--rj-color-text);
+	font-size: var(--rj-font-size-md);
+	scroll-margin-top: var(--rj-top-offset);
+}
+.rejima-ui [hidden] { display: none !important; }
+.rejima-ui :is(button,input,select,textarea,summary,a,section) { scroll-margin-block: var(--rj-top-offset) 92px; }
+.rejima-ui a { color: var(--rj-color-accent); text-underline-offset: 3px; }
+.rejima-ui :is(button,summary,a):focus-visible { outline: 2px solid var(--rj-color-accent); outline-offset: 2px; box-shadow: none; }
+.rejima-ui .dashicons { flex: none; width: 18px; height: 18px; font-size: 18px; }
+.rejima-ui h2, .rejima-ui h3, .rejima-ui th { color: var(--rj-color-text); }
+.rejima-ui p, .rejima-ui .description { color: var(--rj-color-text-muted); line-height: var(--rj-line-height-body); font-size: var(--rj-font-size-md); }
+.rejima-ui code { overflow-wrap: anywhere; }
+
+/* Page header: brand mark, title and optional intro */
+.rejima-ui .rj-header, .rejima-ui .rj-header h1 { display: flex; align-items: center; }
+.rejima-ui .rj-header { justify-content: space-between; gap: var(--rj-space-4); }
+.rejima-ui .rj-header h1 { padding: 0; gap: 11px; font-size: var(--rj-font-size-2xl); font-weight: 650; letter-spacing: -.6px; color: var(--rj-color-text); }
+.rejima-ui .rj-header h1 small { font-size: 12px; font-weight: 500; letter-spacing: 0; color: var(--rj-color-text-muted); background: var(--rj-color-surface-muted); border-radius: var(--rj-radius-xs); padding: 3px 6px; }
+.rejima-ui .rj-mark { display: grid; place-items: center; border-radius: var(--rj-radius-md); height: 36px; width: 36px; background: var(--rj-color-accent); }
+.rejima-ui .rj-mark span { width: 5px; height: 14px; border-radius: 2px; background: var(--rj-color-text-on-accent); box-shadow: -7px 4px 0 var(--rj-teal-200), 7px -4px 0 var(--rj-color-text-on-accent); transform: skew(-10deg); }
+.rejima-ui .rj-intro { max-width: 80ch; margin: var(--rj-space-3) 0 18px; }
+
+/* Buttons: restyles WP .button and submit_button() output */
+.rejima-ui .button, .rejima-ui .button.button-primary {
+	display: inline-flex; gap: var(--rj-space-2); align-items: center; justify-content: center;
+	background: var(--rj-color-surface); color: var(--rj-color-accent); border: 1px solid var(--rj-color-accent); border-radius: var(--rj-radius-sm);
+	min-height: var(--rj-control-height); padding: 6px 15px; font-size: var(--rj-font-size-md); line-height: 1.4; font-weight: 500;
+	box-shadow: none; white-space: normal; text-shadow: none;
+}
+.rejima-ui .button.button-primary { background: var(--rj-color-accent); color: var(--rj-color-text-on-accent); }
+.rejima-ui .button:hover { background: var(--rj-color-accent-subtle); }
+.rejima-ui .button.button-primary:hover { background: var(--rj-color-accent-hover); }
+.rejima-ui .rj-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--rj-space-2); margin-top: var(--rj-space-4); }
+.rejima-ui .rj-actions form { margin: 0; }
+
+/* Card: one titled section of a page */
+.rejima-ui .rj-card { background: var(--rj-color-surface); border: 1px solid var(--rj-color-border); border-radius: var(--rj-radius-lg); box-shadow: var(--rj-shadow-card); padding: 27px var(--rj-space-8); margin-bottom: 14px; }
+.rejima-ui .rj-card h2 { font-size: var(--rj-font-size-xl); line-height: 1.35; margin: 0 0 10px; }
+.rejima-ui .rj-card :is(table,.rj-table-wrap) + h2 { margin-top: var(--rj-space-8) !important; padding-top: var(--rj-space-6); border-top: 1px solid var(--rj-color-border); }
+.rejima-ui .rj-card :is(h3,p):first-child { margin-top: 0; }
+.rejima-ui .rj-card > :last-child { margin-bottom: 0; }
+.rejima-ui .rj-card-header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--rj-space-3); margin-bottom: 10px; }
+.rejima-ui .rj-card-header h2 { margin: 0; }
+.rejima-ui .rj-card-header form { margin: 0; }
+
+/* Notices inside Rejima pages */
+.rejima-ui .notice.inline { margin: var(--rj-space-3) 0; }
+
+/* Forms */
+.rejima-ui .form-table th { width: 28%; padding: 18px 0; padding-inline-end: var(--rj-space-6); }
+.rejima-ui .form-table td { padding: var(--rj-space-3) 0; }
+.rejima-ui .form-table :is(td,th) { text-align: start; vertical-align: top; }
+.rejima-ui .form-table tr + tr { border-top: 1px solid var(--rj-color-border-subtle); }
+.rejima-ui .form-table :is(input.regular-text,input.large-text,textarea.large-text,select) { width: 100%; max-width: 100%; margin: 0; }
+.rejima-ui :is(input:not([type]),input[type=text],input[type=url],input[type=email],input[type=password],input[type=search],input[type=number],input[type=date],select,textarea) { border-color: var(--rj-color-border-input); border-radius: var(--rj-radius-sm); }
+.rejima-ui :is(input.regular-text,input.large-text,textarea.large-text) { padding-inline: 10px; }
+.rejima-ui :is(input,textarea,select):focus { border-color: var(--rj-color-accent); box-shadow: 0 0 0 1px var(--rj-color-accent); }
+.rejima-ui .rj-card .description { font-size: var(--rj-font-size-sm); }
+.rejima-ui .rj-filters { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--rj-space-3) var(--rj-space-4); }
+.rejima-ui .rj-field { display: flex; flex-direction: column; gap: var(--rj-space-1); min-width: 0; }
+.rejima-ui .rj-field > label { font-size: var(--rj-font-size-sm); font-weight: 600; color: var(--rj-color-text); }
+.rejima-ui .rj-field :is(input,select) { box-sizing: border-box; height: 36px; min-height: 36px; margin: 0; }
+
+/* Status badge: a dot plus a label */
+.rejima-ui .rj-badge { font-weight: 600; color: var(--rj-color-text); }
+.rejima-ui :is(.rj-badge,.rj-ok,.rj-alert)::before { content: ''; display: inline-block; height: 8px; width: 8px; border-radius: var(--rj-radius-full); background: var(--rj-badge-dot, var(--rj-color-success)); margin-inline-end: var(--rj-space-2); vertical-align: 1px; }
+.rejima-ui :is(.rj-badge--warning,.rj-alert) { --rj-badge-dot: var(--rj-color-warning); }
+.rejima-ui .rj-badge--neutral { --rj-badge-dot: var(--rj-color-text-subtle); }
+
+/* Tables */
+.rejima-ui .rj-table-wrap { overflow-x: auto; margin: var(--rj-space-3) 0; border: 1px solid var(--rj-color-border); border-radius: var(--rj-radius-md); }
+.rejima-ui .rj-table-wrap .widefat { border: 0; }
+.rejima-ui .rj-table-wrap .widefat thead :is(th,td) { font-weight: 600; border-bottom-color: var(--rj-color-border); }
+.rejima-ui .rj-table-wrap .widefat td { overflow-wrap: anywhere; }
+
+/* Empty state */
+.rejima-ui .rj-empty { margin: var(--rj-space-3) 0; padding: var(--rj-space-4); border: 1px dashed var(--rj-color-border); border-radius: var(--rj-radius-md); background: var(--rj-color-surface-hover); text-align: center; }
+
+/* Line chart with legend */
+.rejima-ui .rj-chart { max-width: 900px; margin: var(--rj-space-6) 0 0; }
+.rejima-ui .rj-chart figcaption { margin-bottom: var(--rj-space-2); font-weight: 600; color: var(--rj-color-text); }
+.rejima-ui .rj-chart svg { display: block; width: 100%; height: auto; }
+.rejima-ui .rj-chart text { fill: var(--rj-color-text-muted); }
+.rejima-ui .rj-chart-grid { stroke: var(--rj-color-chart-grid); }
+.rejima-ui .rj-chart-axis { stroke: var(--rj-color-chart-axis); }
+.rejima-ui .rj-chart-current { fill: none; stroke: var(--rj-color-chart-current); stroke-width: 2.5; }
+.rejima-ui .rj-chart-previous { fill: none; stroke: var(--rj-color-chart-previous); stroke-width: 2; stroke-dasharray: 6 4; }
+.rejima-ui .rj-legend { display: flex; flex-wrap: wrap; gap: 6px var(--rj-space-6); margin: var(--rj-space-2) 0 0; padding: 0; list-style: none; font-size: var(--rj-font-size-sm); color: var(--rj-color-text-muted); }
+.rejima-ui .rj-legend li { display: flex; align-items: center; gap: var(--rj-space-2); margin: 0; }
+.rejima-ui .rj-legend-swatch { width: 16px; border-top: 3px solid var(--rj-color-chart-current); }
+.rejima-ui .rj-legend-swatch--previous { border-top: 2px dashed var(--rj-color-chart-previous); }
+
+.rtl .rejima-ui .dashicons-arrow-right-alt2 { transform: scaleX(-1); }
+
+@media (max-width: 782px) {
+	.rejima-ui { margin-block: 16px 30px; margin-inline: 0 10px; }
+	.rejima-ui .rj-header { flex-direction: column; align-items: stretch !important; }
+	.rejima-ui .rj-card { padding: var(--rj-space-5) var(--rj-space-4); }
+	.rejima-ui .form-table th { width: auto; padding: 10px 0 0; }
+	.rejima-ui .form-table td { padding: 6px 0 14px; }
+	.rejima-ui .rj-filters { flex-direction: column; align-items: stretch; }
+}

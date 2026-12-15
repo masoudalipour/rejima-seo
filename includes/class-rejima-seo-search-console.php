@@ -443,91 +443,111 @@ final class Rejima_SEO_Search_Console {
 			'property_error' => __( 'The property could not be confirmed. Refresh the site list and choose a property available to the connected Google account.', 'rejima-seo' ),
 			'property_saved' => __( 'Search Console property saved.', 'rejima-seo' ),
 		);
+		$errors = array( 'credentials_required', 'authorization_denied', 'authorization_error', 'invalid_state', 'property_error' );
+		$post_url = admin_url( 'admin-post.php' );
+		Rejima_SEO_Admin_UI::page_start( __( 'Google Search Console', 'rejima-seo' ), __( 'Connect a Google account to view read-only clicks, impressions, queries, and landing pages. Reports support web, web multimodal, image, video, News tab, Discover, and Google News results, plus query or page URL substring filters. Overall performance includes generative AI results where Google reports them; a generative AI only scope is available for web, web multimodal, and Discover. Reports default to the latest 28 completed days in Google Search Console time (Pacific Time); custom date ranges can be selected within the latest 16 months and are compared with the immediately preceding equal-length period. Google returns top rows and may omit low-volume data.', 'rejima-seo' ) );
+		if ( isset( $notices[ $notice ] ) ) { Rejima_SEO_Admin_UI::notice( $notices[ $notice ], in_array( $notice, $errors, true ) ? 'error' : 'success' ); }
+		Rejima_SEO_Admin_UI::card_start( __( 'Google OAuth setup', 'rejima-seo' ), array( 'id' => 'rejima-seo-gsc-setup' ) );
 		?>
-		<div class="wrap">
-			<h1><?php esc_html_e( 'Google Search Console', 'rejima-seo' ); ?></h1>
-			<p><?php esc_html_e( 'Connect a Google account to view read-only clicks, impressions, queries, and landing pages. Reports support web, web multimodal, image, video, News tab, Discover, and Google News results, plus query or page URL substring filters. Overall performance includes generative AI results where Google reports them; a generative AI only scope is available for web, web multimodal, and Discover. Reports default to the latest 28 completed days in Google Search Console time (Pacific Time); custom date ranges can be selected within the latest 16 months and are compared with the immediately preceding equal-length period. Google returns top rows and may omit low-volume data.', 'rejima-seo' ); ?></p>
-			<?php if ( isset( $notices[ $notice ] ) ) : ?><div class="notice <?php echo in_array( $notice, array( 'credentials_required', 'authorization_denied', 'authorization_error', 'invalid_state', 'property_error' ), true ) ? 'notice-error' : 'notice-success'; ?> inline"><p><?php echo esc_html( $notices[ $notice ] ); ?></p></div><?php endif; ?>
-			<h2><?php esc_html_e( 'Google OAuth setup', 'rejima-seo' ); ?></h2>
 			<p><?php esc_html_e( 'Create a Google OAuth web application client for this site and enable the Search Console API in its Google Cloud project. Add this exact redirect URI to the OAuth client:', 'rejima-seo' ); ?><br><code><?php echo esc_html( self::callback_url() ); ?></code></p>
 			<p><?php esc_html_e( 'The plugin requests only the webmasters.readonly scope. The client secret and refresh token are stored in this WordPress site’s database. Disconnecting removes them locally; revoke the app’s access from your Google Account if you also want to remove Google’s authorization grant.', 'rejima-seo' ); ?></p>
-			<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
+			<form method="post" action="<?php echo esc_url( $post_url ); ?>">
 				<input type="hidden" name="action" value="<?php echo esc_attr( self::SAVE_ACTION ); ?>">
 				<?php wp_nonce_field( self::SAVE_ACTION ); ?>
 				<table class="form-table"><tbody>
-					<tr><th scope="row"><label for="rejima-seo-gsc-client-id"><?php esc_html_e( 'OAuth client ID', 'rejima-seo' ); ?></label></th><td><input class="regular-text" id="rejima-seo-gsc-client-id" name="client_id" value="<?php echo esc_attr( self::client_id() ); ?>" autocomplete="off"></td></tr>
+					<tr><th scope="row"><label for="rejima-seo-gsc-client-id"><?php esc_html_e( 'OAuth client ID', 'rejima-seo' ); ?></label></th><td><input class="regular-text" type="text" id="rejima-seo-gsc-client-id" name="client_id" value="<?php echo esc_attr( self::client_id() ); ?>" autocomplete="off"></td></tr>
 					<tr><th scope="row"><label for="rejima-seo-gsc-client-secret"><?php esc_html_e( 'OAuth client secret', 'rejima-seo' ); ?></label></th><td><input class="regular-text" type="password" id="rejima-seo-gsc-client-secret" name="client_secret" value="" autocomplete="new-password" placeholder="<?php echo self::client_secret() ? esc_attr__( 'Saved; leave blank to keep it', 'rejima-seo' ) : ''; ?>"></td></tr>
 				</tbody></table>
-				<?php submit_button( __( 'Save Google credentials', 'rejima-seo' ), 'secondary', 'submit', false ); ?>
+				<div class="rj-actions"><?php submit_button( __( 'Save Google credentials', 'rejima-seo' ), 'secondary', 'submit', false ); ?></div>
 			</form>
 			<?php if ( self::client_id() && self::client_secret() && ! self::refresh_token() ) : ?>
-				<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>"><input type="hidden" name="action" value="<?php echo esc_attr( self::CONNECT_ACTION ); ?>"><?php wp_nonce_field( self::CONNECT_ACTION ); ?><?php submit_button( __( 'Connect Google account', 'rejima-seo' ), 'primary', 'submit', false ); ?></form>
+				<div class="rj-actions">
+					<form method="post" action="<?php echo esc_url( $post_url ); ?>"><input type="hidden" name="action" value="<?php echo esc_attr( self::CONNECT_ACTION ); ?>"><?php wp_nonce_field( self::CONNECT_ACTION ); ?><?php submit_button( __( 'Connect Google account', 'rejima-seo' ), 'primary', 'submit', false ); ?></form>
+				</div>
 			<?php elseif ( self::refresh_token() ) : ?>
-				<p><strong><?php esc_html_e( 'Connection status: connected', 'rejima-seo' ); ?></strong></p>
-				<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>"><input type="hidden" name="action" value="<?php echo esc_attr( self::CONNECT_ACTION ); ?>"><?php wp_nonce_field( self::CONNECT_ACTION ); ?><?php submit_button( __( 'Reconnect Google account', 'rejima-seo' ), 'secondary', 'submit', false ); ?></form>
-				<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>"><input type="hidden" name="action" value="<?php echo esc_attr( self::DISCONNECT_ACTION ); ?>"><?php wp_nonce_field( self::DISCONNECT_ACTION ); ?><?php submit_button( __( 'Disconnect and clear credentials', 'rejima-seo' ), 'secondary', 'submit', false ); ?></form>
-				<?php self::render_site_selector(); ?>
+				<p><?php Rejima_SEO_Admin_UI::badge( __( 'Connection status: connected', 'rejima-seo' ), 'ok' ); ?></p>
+				<div class="rj-actions">
+					<form method="post" action="<?php echo esc_url( $post_url ); ?>"><input type="hidden" name="action" value="<?php echo esc_attr( self::CONNECT_ACTION ); ?>"><?php wp_nonce_field( self::CONNECT_ACTION ); ?><?php submit_button( __( 'Reconnect Google account', 'rejima-seo' ), 'secondary', 'submit', false ); ?></form>
+					<form method="post" action="<?php echo esc_url( $post_url ); ?>"><input type="hidden" name="action" value="<?php echo esc_attr( self::DISCONNECT_ACTION ); ?>"><?php wp_nonce_field( self::DISCONNECT_ACTION ); ?><?php submit_button( __( 'Disconnect and clear credentials', 'rejima-seo' ), 'secondary', 'submit', false ); ?></form>
+				</div>
 			<?php endif; ?>
-		</div>
 		<?php
+		Rejima_SEO_Admin_UI::card_end();
+		if ( self::refresh_token() ) { self::render_site_selector(); }
+		Rejima_SEO_Admin_UI::page_end();
 	}
 
 	private static function render_site_selector() {
 		$sites = self::sites();
-		if ( is_wp_error( $sites ) ) { echo '<div class="notice notice-error inline"><p>' . esc_html( $sites->get_error_message() ) . '</p></div>'; return; }
-		if ( ! $sites ) { echo '<p>' . esc_html__( 'No Search Console properties are available to this Google account.', 'rejima-seo' ) . '</p>'; return; }
+		Rejima_SEO_Admin_UI::card_start( __( 'Search Console property', 'rejima-seo' ), array( 'id' => 'rejima-seo-gsc-property' ) );
+		if ( is_wp_error( $sites ) ) { Rejima_SEO_Admin_UI::notice( $sites->get_error_message(), 'error' ); Rejima_SEO_Admin_UI::card_end(); return; }
+		if ( ! $sites ) { Rejima_SEO_Admin_UI::empty_state( __( 'No Search Console properties are available to this Google account.', 'rejima-seo' ) ); Rejima_SEO_Admin_UI::card_end(); return; }
 		$selected = get_option( 'rejima_seo_gsc_site_url', '' );
+		$allowed = false;
+		foreach ( $sites as $site ) { if ( $selected && $selected === $site['site_url'] ) { $allowed = true; break; } }
 		?>
-		<h2><?php esc_html_e( 'Search Console property', 'rejima-seo' ); ?></h2>
-		<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
+		<form class="rj-filters" method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
 			<input type="hidden" name="action" value="<?php echo esc_attr( self::SITE_ACTION ); ?>">
 			<?php wp_nonce_field( self::SITE_ACTION ); ?>
-			<select name="site_url" id="rejima-seo-gsc-site-url">
-				<option value=""><?php esc_html_e( 'Select a Search Console property', 'rejima-seo' ); ?></option>
-				<?php foreach ( $sites as $site ) : ?><option value="<?php echo esc_attr( $site['site_url'] ); ?>" <?php selected( $selected, $site['site_url'] ); ?>><?php echo esc_html( $site['site_url'] . ( $site['permission'] ? ' — ' . $site['permission'] : '' ) ); ?></option><?php endforeach; ?>
-			</select>
+			<div class="rj-field">
+				<label class="screen-reader-text" for="rejima-seo-gsc-site-url"><?php esc_html_e( 'Search Console property', 'rejima-seo' ); ?></label>
+				<select name="site_url" id="rejima-seo-gsc-site-url">
+					<option value=""><?php esc_html_e( 'Select a Search Console property', 'rejima-seo' ); ?></option>
+					<?php foreach ( $sites as $site ) : ?><option value="<?php echo esc_attr( $site['site_url'] ); ?>" <?php selected( $selected, $site['site_url'] ); ?>><?php echo esc_html( $site['site_url'] . ( $site['permission'] ? ' — ' . $site['permission'] : '' ) ); ?></option><?php endforeach; ?>
+				</select>
+			</div>
 			<?php submit_button( __( 'Use this property', 'rejima-seo' ), 'secondary', 'submit', false ); ?>
 		</form>
 		<?php
-		if ( $selected ) {
-			$allowed = false;
-			foreach ( $sites as $site ) { if ( $selected === $site['site_url'] ) { $allowed = true; break; } }
-			if ( $allowed ) {
-				$ranges = self::date_ranges();
-				$search_type = self::selected_search_type();
-				$scope = self::selected_scope( null, $search_type );
-				$filter_dimension = self::selected_filter_dimension();
-				$filter_expression = self::selected_filter_expression();
-				self::render_report_filters( $search_type, $scope, $filter_dimension, $filter_expression, $ranges );
-				self::render_insights( $selected, $search_type, $scope, $filter_dimension, $filter_expression, $ranges );
-			}
-			else { echo '<div class="notice notice-warning inline"><p>' . esc_html__( 'The saved property is no longer available. Choose an available property above.', 'rejima-seo' ) . '</p></div>'; }
+		if ( $selected && ! $allowed ) { Rejima_SEO_Admin_UI::notice( __( 'The saved property is no longer available. Choose an available property above.', 'rejima-seo' ), 'warning' ); }
+		Rejima_SEO_Admin_UI::card_end();
+		if ( $allowed ) {
+			$ranges = self::date_ranges();
+			$search_type = self::selected_search_type();
+			$scope = self::selected_scope( null, $search_type );
+			$filter_dimension = self::selected_filter_dimension();
+			$filter_expression = self::selected_filter_expression();
+			self::render_report_filters( $search_type, $scope, $filter_dimension, $filter_expression, $ranges );
+			self::render_insights( $selected, $search_type, $scope, $filter_dimension, $filter_expression, $ranges );
 		}
 	}
 
 	private static function render_report_filters( $search_type, $scope, $filter_dimension, $filter_expression, $ranges ) {
+		Rejima_SEO_Admin_UI::card_start( __( 'Report filters', 'rejima-seo' ), array( 'id' => 'rejima-seo-gsc-filters' ) );
 		?>
-		<h2><?php esc_html_e( 'Report filters', 'rejima-seo' ); ?></h2>
-		<form method="get" action="<?php echo esc_url( admin_url( 'admin.php' ) ); ?>">
+		<form class="rj-filters" method="get" action="<?php echo esc_url( admin_url( 'admin.php' ) ); ?>">
 			<input type="hidden" name="page" value="rejima-seo-google-search-console">
 			<?php wp_nonce_field( 'rejima_seo_report_filters', 'rejima_seo_report_nonce', false ); ?>
-			<label for="rejima-seo-gsc-search-type"><?php esc_html_e( 'Search type', 'rejima-seo' ); ?></label>
-			<select id="rejima-seo-gsc-search-type" name="search_type"><?php foreach ( self::search_types() as $type => $label ) : ?><option value="<?php echo esc_attr( $type ); ?>" <?php selected( $search_type, $type ); ?>><?php echo esc_html( $label ); ?></option><?php endforeach; ?></select>
-			<label for="rejima-seo-gsc-scope"><?php esc_html_e( 'Scope', 'rejima-seo' ); ?></label>
-			<select id="rejima-seo-gsc-scope" name="scope"><option value="overall" <?php selected( $scope, 'overall' ); ?>><?php esc_html_e( 'Overall performance', 'rejima-seo' ); ?></option><?php if ( in_array( $search_type, array( 'web', 'webMultimodal', 'discover' ), true ) ) : ?><option value="generativeAi" <?php selected( $scope, 'generativeAi' ); ?>><?php esc_html_e( 'Generative AI features', 'rejima-seo' ); ?></option><?php endif; ?></select>
-			<label for="rejima-seo-gsc-start-date"><?php esc_html_e( 'From', 'rejima-seo' ); ?></label>
-			<input id="rejima-seo-gsc-start-date" type="date" name="start_date" value="<?php echo esc_attr( $ranges['current_start'] ); ?>" min="<?php echo esc_attr( $ranges['earliest_available'] ); ?>" max="<?php echo esc_attr( $ranges['latest_available'] ); ?>">
-			<label for="rejima-seo-gsc-end-date"><?php esc_html_e( 'To', 'rejima-seo' ); ?></label>
-			<input id="rejima-seo-gsc-end-date" type="date" name="end_date" value="<?php echo esc_attr( $ranges['current_end'] ); ?>" min="<?php echo esc_attr( $ranges['earliest_available'] ); ?>" max="<?php echo esc_attr( $ranges['latest_available'] ); ?>">
-			<label for="rejima-seo-gsc-filter-dimension"><?php esc_html_e( 'Filter', 'rejima-seo' ); ?></label>
-			<select id="rejima-seo-gsc-filter-dimension" name="filter_dimension"><option value=""><?php esc_html_e( 'No filter', 'rejima-seo' ); ?></option><option value="query" <?php selected( $filter_dimension, 'query' ); ?>><?php esc_html_e( 'Query contains', 'rejima-seo' ); ?></option><option value="page" <?php selected( $filter_dimension, 'page' ); ?>><?php esc_html_e( 'Page URL contains', 'rejima-seo' ); ?></option></select>
-			<label class="screen-reader-text" for="rejima-seo-gsc-filter-expression"><?php esc_html_e( 'Filter text', 'rejima-seo' ); ?></label>
-			<input id="rejima-seo-gsc-filter-expression" type="search" name="filter_expression" value="<?php echo esc_attr( $filter_expression ); ?>" maxlength="512" placeholder="<?php esc_attr_e( 'Optional text to match', 'rejima-seo' ); ?>">
+			<div class="rj-field">
+				<label for="rejima-seo-gsc-search-type"><?php esc_html_e( 'Search type', 'rejima-seo' ); ?></label>
+				<select id="rejima-seo-gsc-search-type" name="search_type"><?php foreach ( self::search_types() as $type => $label ) : ?><option value="<?php echo esc_attr( $type ); ?>" <?php selected( $search_type, $type ); ?>><?php echo esc_html( $label ); ?></option><?php endforeach; ?></select>
+			</div>
+			<div class="rj-field">
+				<label for="rejima-seo-gsc-scope"><?php esc_html_e( 'Scope', 'rejima-seo' ); ?></label>
+				<select id="rejima-seo-gsc-scope" name="scope"><option value="overall" <?php selected( $scope, 'overall' ); ?>><?php esc_html_e( 'Overall performance', 'rejima-seo' ); ?></option><?php if ( in_array( $search_type, array( 'web', 'webMultimodal', 'discover' ), true ) ) : ?><option value="generativeAi" <?php selected( $scope, 'generativeAi' ); ?>><?php esc_html_e( 'Generative AI features', 'rejima-seo' ); ?></option><?php endif; ?></select>
+			</div>
+			<div class="rj-field">
+				<label for="rejima-seo-gsc-start-date"><?php esc_html_e( 'From', 'rejima-seo' ); ?></label>
+				<input id="rejima-seo-gsc-start-date" type="date" name="start_date" value="<?php echo esc_attr( $ranges['current_start'] ); ?>" min="<?php echo esc_attr( $ranges['earliest_available'] ); ?>" max="<?php echo esc_attr( $ranges['latest_available'] ); ?>">
+			</div>
+			<div class="rj-field">
+				<label for="rejima-seo-gsc-end-date"><?php esc_html_e( 'To', 'rejima-seo' ); ?></label>
+				<input id="rejima-seo-gsc-end-date" type="date" name="end_date" value="<?php echo esc_attr( $ranges['current_end'] ); ?>" min="<?php echo esc_attr( $ranges['earliest_available'] ); ?>" max="<?php echo esc_attr( $ranges['latest_available'] ); ?>">
+			</div>
+			<div class="rj-field">
+				<label for="rejima-seo-gsc-filter-dimension"><?php esc_html_e( 'Filter', 'rejima-seo' ); ?></label>
+				<select id="rejima-seo-gsc-filter-dimension" name="filter_dimension"><option value=""><?php esc_html_e( 'No filter', 'rejima-seo' ); ?></option><option value="query" <?php selected( $filter_dimension, 'query' ); ?>><?php esc_html_e( 'Query contains', 'rejima-seo' ); ?></option><option value="page" <?php selected( $filter_dimension, 'page' ); ?>><?php esc_html_e( 'Page URL contains', 'rejima-seo' ); ?></option></select>
+			</div>
+			<div class="rj-field">
+				<label class="screen-reader-text" for="rejima-seo-gsc-filter-expression"><?php esc_html_e( 'Filter text', 'rejima-seo' ); ?></label>
+				<input id="rejima-seo-gsc-filter-expression" type="search" name="filter_expression" value="<?php echo esc_attr( $filter_expression ); ?>" maxlength="512" placeholder="<?php esc_attr_e( 'Optional text to match', 'rejima-seo' ); ?>">
+			</div>
 			<?php submit_button( __( 'Apply filters', 'rejima-seo' ), 'secondary', 'submit', false ); ?>
 		</form>
 		<p class="description"><?php esc_html_e( 'Choose a custom range whose selected and comparison periods both fit within the latest 16 months, ending at least three days ago. The comparison uses the immediately preceding period of equal length. Generative AI performance data is available from May 18, 2026. Google may omit low-volume rows and data availability can lag by 2–3 days.', 'rejima-seo' ); ?></p>
-		<?php if ( ! $ranges['selection_valid'] ) : ?><div class="notice notice-warning inline"><p><?php esc_html_e( 'That date range is invalid or outside the available window. The default 28-day range is shown.', 'rejima-seo' ); ?></p></div><?php endif; ?>
 		<?php
+		if ( ! $ranges['selection_valid'] ) { Rejima_SEO_Admin_UI::notice( __( 'That date range is invalid or outside the available window. The default 28-day range is shown.', 'rejima-seo' ), 'warning' ); }
+		Rejima_SEO_Admin_UI::card_end();
 	}
 
 	private static function metric_value( $row, $key ) {
@@ -565,43 +585,43 @@ final class Rejima_SEO_Search_Console {
 	}
 
 	private static function render_trend_chart( $metric, $heading, $current_rows, $previous_rows, $ranges ) {
-		if ( ! $current_rows && ! $previous_rows ) { echo '<p>' . esc_html__( 'No daily data is available for this period.', 'rejima-seo' ) . '</p>'; return; }
+		if ( ! $current_rows && ! $previous_rows ) { Rejima_SEO_Admin_UI::empty_state( __( 'No daily data is available for this period.', 'rejima-seo' ) ); return; }
 		$current_values = self::daily_values( $current_rows, $ranges['current_start'], $ranges['current_end'], $metric );
 		$previous_values = self::daily_values( $previous_rows, $ranges['previous_start'], $ranges['previous_end'], $metric );
 		$all_values = array_merge( $current_values, $previous_values );
 		$scale = max( 1, $all_values ? max( $all_values ) : 0 );
 		$id = 'rejima-seo-gsc-chart-' . sanitize_key( $metric );
 		?>
-		<figure style="max-width:900px;margin:1.5em 0">
+		<figure class="rj-chart">
 			<figcaption><strong><?php echo esc_html( $heading ); ?></strong></figcaption>
-			<svg role="img" aria-labelledby="<?php echo esc_attr( $id ); ?>-title <?php echo esc_attr( $id ); ?>-description" viewBox="0 0 800 220" style="width:100%;height:auto">
+			<svg role="img" aria-labelledby="<?php echo esc_attr( $id ); ?>-title <?php echo esc_attr( $id ); ?>-description" viewBox="0 0 800 220">
 				<title id="<?php echo esc_attr( $id ); ?>-title"><?php echo esc_html( $heading ); ?></title>
 				<desc id="<?php echo esc_attr( $id ); ?>-description"><?php printf(
 					/* translators: %1$s and %2$s are the selected period dates; %3$s and %4$s are the previous period dates. */
-					esc_html__( 'Daily values by day offset. Blue line: %1$s through %2$s. Gray line: %3$s through %4$s.', 'rejima-seo' ),
+					esc_html__( 'Daily values by day offset. Solid line: %1$s through %2$s. Dashed line: %3$s through %4$s.', 'rejima-seo' ),
 					esc_html( $ranges['current_start'] ),
 					esc_html( $ranges['current_end'] ),
 					esc_html( $ranges['previous_start'] ),
 					esc_html( $ranges['previous_end'] )
 			); ?></desc>
-				<line x1="36" y1="30" x2="784" y2="30" stroke="#dcdcde" />
-				<line x1="36" y1="110" x2="784" y2="110" stroke="#dcdcde" />
-				<line x1="36" y1="190" x2="784" y2="190" stroke="#8c8f94" />
+				<line class="rj-chart-grid" x1="36" y1="30" x2="784" y2="30" />
+				<line class="rj-chart-grid" x1="36" y1="110" x2="784" y2="110" />
+				<line class="rj-chart-axis" x1="36" y1="190" x2="784" y2="190" />
 				<text x="0" y="34" font-size="11"><?php echo esc_html( number_format_i18n( $scale ) ); ?></text>
 				<text x="22" y="194" font-size="11">0</text>
-				<polyline fill="none" stroke="#2271b1" stroke-width="2.5" points="<?php echo esc_attr( self::trend_points( $current_values, $scale ) ); ?>" />
-				<polyline fill="none" stroke="#787c82" stroke-width="2" points="<?php echo esc_attr( self::trend_points( $previous_values, $scale ) ); ?>" />
+				<polyline class="rj-chart-current" points="<?php echo esc_attr( self::trend_points( $current_values, $scale ) ); ?>" />
+				<polyline class="rj-chart-previous" points="<?php echo esc_attr( self::trend_points( $previous_values, $scale ) ); ?>" />
 				<text x="36" y="212" font-size="12"><?php esc_html_e( 'First day', 'rejima-seo' ); ?></text>
 				<text x="730" y="212" font-size="12"><?php esc_html_e( 'Last day', 'rejima-seo' ); ?></text>
 			</svg>
-			<ul style="display:flex;gap:1.5em;list-style:none;margin:0;padding:0">
-				<li><span aria-hidden="true" style="display:inline-block;width:12px;height:3px;background:#2271b1;vertical-align:middle;margin-right:5px"></span><?php printf(
+			<ul class="rj-legend">
+				<li><span class="rj-legend-swatch" aria-hidden="true"></span><?php printf(
 					/* translators: %1$s and %2$s are the start and end dates of the selected period. */
 					esc_html__( 'Selected: %1$s to %2$s', 'rejima-seo' ),
 					esc_html( $ranges['current_start'] ),
 					esc_html( $ranges['current_end'] )
 				); ?></li>
-				<li><span aria-hidden="true" style="display:inline-block;width:12px;height:3px;background:#787c82;vertical-align:middle;margin-right:5px"></span><?php printf(
+				<li><span class="rj-legend-swatch rj-legend-swatch--previous" aria-hidden="true"></span><?php printf(
 					/* translators: %1$s and %2$s are the start and end dates of the previous period. */
 					esc_html__( 'Previous: %1$s to %2$s', 'rejima-seo' ),
 					esc_html( $ranges['previous_start'] ),
@@ -614,13 +634,13 @@ final class Rejima_SEO_Search_Console {
 
 	private static function render_insights( $site_url, $search_type, $scope, $filter_dimension, $filter_expression, $ranges ) {
 		$data = self::insights( $site_url, $search_type, $filter_dimension, $filter_expression, $scope, $ranges );
-		if ( is_wp_error( $data ) ) { echo '<div class="notice notice-error inline"><p>' . esc_html( $data->get_error_message() ) . '</p></div>'; return; }
+		Rejima_SEO_Admin_UI::card_start( __( 'Search performance', 'rejima-seo' ), array( 'id' => 'rejima-seo-gsc-performance' ) );
+		if ( is_wp_error( $data ) ) { Rejima_SEO_Admin_UI::notice( $data->get_error_message(), 'error' ); Rejima_SEO_Admin_UI::card_end(); return; }
 		$current = $data['current'];
 		$previous = $data['previous'];
 		$ranges = $data['ranges'];
 		$has_position = ! in_array( $search_type, array( 'discover', 'googleNews' ), true ) && 'generativeAi' !== $scope;
 		?>
-		<h2><?php esc_html_e( 'Search performance', 'rejima-seo' ); ?></h2>
 		<p><?php printf(
 			/* translators: %1$s is the search type; %2$s is the report scope; %3$s and %4$s are the selected period dates; %5$s and %6$s are the previous period dates. */
 			esc_html__( '%1$s (%2$s), %3$s through %4$s compared with %5$s through %6$s.', 'rejima-seo' ),
@@ -631,43 +651,54 @@ final class Rejima_SEO_Search_Console {
 			esc_html( $ranges['previous_start'] ),
 			esc_html( $ranges['previous_end'] )
 		); ?></p>
-		<table class="widefat striped" style="max-width:900px"><thead><tr><th><?php esc_html_e( 'Metric', 'rejima-seo' ); ?></th><th><?php esc_html_e( 'Selected period', 'rejima-seo' ); ?></th><th><?php esc_html_e( 'Previous period', 'rejima-seo' ); ?></th></tr></thead><tbody>
+		<div class="rj-table-wrap"><table class="widefat striped"><thead><tr><th><?php esc_html_e( 'Metric', 'rejima-seo' ); ?></th><th><?php esc_html_e( 'Selected period', 'rejima-seo' ); ?></th><th><?php esc_html_e( 'Previous period', 'rejima-seo' ); ?></th></tr></thead><tbody>
 			<tr><th><?php esc_html_e( 'Clicks', 'rejima-seo' ); ?></th><td><?php echo esc_html( number_format_i18n( self::metric_value( $current, 'clicks' ) ) ); ?></td><td><?php echo esc_html( number_format_i18n( self::metric_value( $previous, 'clicks' ) ) ); ?></td></tr>
 			<tr><th><?php esc_html_e( 'Impressions', 'rejima-seo' ); ?></th><td><?php echo esc_html( number_format_i18n( self::metric_value( $current, 'impressions' ) ) ); ?></td><td><?php echo esc_html( number_format_i18n( self::metric_value( $previous, 'impressions' ) ) ); ?></td></tr>
 			<tr><th><?php esc_html_e( 'Click-through rate', 'rejima-seo' ); ?></th><td><?php echo esc_html( number_format_i18n( self::metric_value( $current, 'ctr' ) * 100, 1 ) . '%' ); ?></td><td><?php echo esc_html( number_format_i18n( self::metric_value( $previous, 'ctr' ) * 100, 1 ) . '%' ); ?></td></tr>
 			<?php if ( $has_position ) : ?><tr><th><?php esc_html_e( 'Average position', 'rejima-seo' ); ?></th><td><?php echo esc_html( number_format_i18n( self::metric_value( $current, 'position' ), 1 ) ); ?></td><td><?php echo esc_html( number_format_i18n( self::metric_value( $previous, 'position' ), 1 ) ); ?></td></tr><?php endif; ?>
-		</tbody></table>
+		</tbody></table></div>
 		<?php self::render_trend_chart( 'clicks', __( 'Clicks by day', 'rejima-seo' ), $data['current_daily'], $data['previous_daily'], $ranges ); ?>
 		<?php self::render_trend_chart( 'impressions', __( 'Impressions by day', 'rejima-seo' ), $data['current_daily'], $data['previous_daily'], $ranges ); ?>
+		<?php Rejima_SEO_Admin_UI::card_end(); ?>
 		<?php self::render_rows( __( 'Top landing pages', 'rejima-seo' ), __( 'Page', 'rejima-seo' ), $data['pages'], true, $site_url, 'page', $search_type, $scope, $filter_dimension, $filter_expression, $ranges, $has_position ); ?>
 		<?php self::render_rows( __( 'Top search queries', 'rejima-seo' ), __( 'Query', 'rejima-seo' ), $data['queries'], false, $site_url, 'query', $search_type, $scope, $filter_dimension, $filter_expression, $ranges, $has_position ); ?>
 		<?php
 	}
 
 	private static function render_rows( $heading, $key_heading, $rows, $urls, $site_url, $report_type, $search_type, $scope, $filter_dimension, $filter_expression, $ranges, $has_position ) {
+		if ( ! $rows ) {
+			Rejima_SEO_Admin_UI::card_start( $heading );
+			Rejima_SEO_Admin_UI::empty_state( __( 'No report rows are available for this period.', 'rejima-seo' ) );
+			Rejima_SEO_Admin_UI::card_end();
+			return;
+		}
+		$export = static function () use ( $site_url, $report_type, $search_type, $scope, $filter_dimension, $filter_expression, $ranges ) {
+			?>
+			<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
+				<input type="hidden" name="action" value="<?php echo esc_attr( self::EXPORT_ACTION ); ?>">
+				<input type="hidden" name="site_url" value="<?php echo esc_attr( $site_url ); ?>">
+				<input type="hidden" name="report_type" value="<?php echo esc_attr( $report_type ); ?>">
+				<input type="hidden" name="search_type" value="<?php echo esc_attr( $search_type ); ?>">
+				<input type="hidden" name="scope" value="<?php echo esc_attr( $scope ); ?>">
+				<input type="hidden" name="start_date" value="<?php echo esc_attr( $ranges['current_start'] ); ?>">
+				<input type="hidden" name="end_date" value="<?php echo esc_attr( $ranges['current_end'] ); ?>">
+				<input type="hidden" name="filter_dimension" value="<?php echo esc_attr( $filter_dimension ); ?>">
+				<input type="hidden" name="filter_expression" value="<?php echo esc_attr( $filter_expression ); ?>">
+				<?php wp_nonce_field( self::EXPORT_ACTION ); ?>
+				<?php submit_button( __( 'Export top rows as CSV', 'rejima-seo' ), 'secondary', 'submit', false ); ?>
+			</form>
+			<?php
+		};
+		Rejima_SEO_Admin_UI::card_start( $heading, array( 'actions' => $export ) );
 		?>
-		<h3><?php echo esc_html( $heading ); ?></h3>
-		<?php if ( ! $rows ) : ?><p><?php esc_html_e( 'No report rows are available for this period.', 'rejima-seo' ); ?></p><?php return; endif; ?>
-		<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
-			<input type="hidden" name="action" value="<?php echo esc_attr( self::EXPORT_ACTION ); ?>">
-			<input type="hidden" name="site_url" value="<?php echo esc_attr( $site_url ); ?>">
-			<input type="hidden" name="report_type" value="<?php echo esc_attr( $report_type ); ?>">
-			<input type="hidden" name="search_type" value="<?php echo esc_attr( $search_type ); ?>">
-			<input type="hidden" name="scope" value="<?php echo esc_attr( $scope ); ?>">
-			<input type="hidden" name="start_date" value="<?php echo esc_attr( $ranges['current_start'] ); ?>">
-			<input type="hidden" name="end_date" value="<?php echo esc_attr( $ranges['current_end'] ); ?>">
-			<input type="hidden" name="filter_dimension" value="<?php echo esc_attr( $filter_dimension ); ?>">
-			<input type="hidden" name="filter_expression" value="<?php echo esc_attr( $filter_expression ); ?>">
-			<?php wp_nonce_field( self::EXPORT_ACTION ); ?>
-			<?php submit_button( __( 'Export top rows as CSV', 'rejima-seo' ), 'secondary', 'submit', false ); ?>
-		</form>
-		<table class="widefat striped" style="max-width:1100px"><thead><tr><th><?php echo esc_html( $key_heading ); ?></th><th><?php esc_html_e( 'Clicks', 'rejima-seo' ); ?></th><th><?php esc_html_e( 'Impressions', 'rejima-seo' ); ?></th><th><?php esc_html_e( 'CTR', 'rejima-seo' ); ?></th><?php if ( $has_position ) : ?><th><?php esc_html_e( 'Position', 'rejima-seo' ); ?></th><?php endif; ?></tr></thead><tbody>
+		<div class="rj-table-wrap"><table class="widefat striped"><thead><tr><th><?php echo esc_html( $key_heading ); ?></th><th><?php esc_html_e( 'Clicks', 'rejima-seo' ); ?></th><th><?php esc_html_e( 'Impressions', 'rejima-seo' ); ?></th><th><?php esc_html_e( 'CTR', 'rejima-seo' ); ?></th><?php if ( $has_position ) : ?><th><?php esc_html_e( 'Position', 'rejima-seo' ); ?></th><?php endif; ?></tr></thead><tbody>
 		<?php foreach ( $rows as $row ) :
 			$key = isset( $row['keys'][0] ) && is_string( $row['keys'][0] ) ? $row['keys'][0] : '';
 			?>
 			<tr><td><?php if ( $urls && $key ) : ?><a href="<?php echo esc_url( $key ); ?>" target="_blank" rel="noopener noreferrer"><?php echo esc_html( $key ); ?></a><?php else : echo esc_html( $key ); endif; ?></td><td><?php echo esc_html( number_format_i18n( self::metric_value( $row, 'clicks' ) ) ); ?></td><td><?php echo esc_html( number_format_i18n( self::metric_value( $row, 'impressions' ) ) ); ?></td><td><?php echo esc_html( number_format_i18n( self::metric_value( $row, 'ctr' ) * 100, 1 ) . '%' ); ?></td><?php if ( $has_position ) : ?><td><?php echo esc_html( number_format_i18n( self::metric_value( $row, 'position' ), 1 ) ); ?></td><?php endif; ?></tr>
 		<?php endforeach; ?>
-		</tbody></table>
+		</tbody></table></div>
 		<?php
+		Rejima_SEO_Admin_UI::card_end();
 	}
 }

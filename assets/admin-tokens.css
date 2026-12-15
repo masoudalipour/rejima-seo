@@ -1,0 +1,116 @@
+/*
+ * Rejima SEO admin design tokens.
+ *
+ * Every Rejima admin page reads its colors, type, radii and shadows from here.
+ * Use semantic tokens (--rj-color-*, --rj-shadow-*) in component styles; the
+ * palette tokens only exist to feed them. Scoped to .rejima-ui so nothing
+ * leaks into the rest of WP Admin.
+ */
+.rejima-ui {
+	/* Palette: neutrals */
+	--rj-white: #fff;
+	--rj-gray-50: #f3f6f7;
+	--rj-gray-100: #edf1f3;
+	--rj-gray-150: #e1e6e8;
+	--rj-gray-200: #dce3e6;
+	--rj-gray-300: #c6d1d5;
+	--rj-gray-400: #aabac2;
+	--rj-gray-500: #82949d;
+	--rj-gray-600: #607884;
+	--rj-gray-700: #51646e;
+	--rj-gray-800: #384f59;
+	--rj-gray-900: #162e36;
+
+	/* Palette: brand teal */
+	--rj-teal-25: #f0faf6;
+	--rj-teal-50: #e3f5ef;
+	--rj-teal-100: #d8f3ec;
+	--rj-teal-200: #8bdfc5;
+	--rj-teal-300: #8ecbbf;
+	--rj-teal-400: #54a99b;
+	--rj-teal-600: #006c61;
+	--rj-teal-700: #005149;
+	--rj-teal-800: #42635f;
+
+	/* Palette: supporting hues */
+	--rj-green-600: #138462;
+	--rj-amber-600: #c68706;
+	--rj-blue-50: #edf2fe;
+	--rj-blue-600: #465eaa;
+	--rj-purple-50: #f3effc;
+	--rj-purple-600: #7354a6;
+
+	/* Semantic: text */
+	--rj-color-text: var(--rj-gray-900);
+	--rj-color-text-muted: var(--rj-gray-700);
+	--rj-color-text-subtle: var(--rj-gray-500);
+	--rj-color-text-nav: var(--rj-gray-800);
+	--rj-color-icon: var(--rj-gray-600);
+	--rj-color-text-on-accent: var(--rj-white);
+
+	/* Semantic: surfaces and borders */
+	--rj-color-surface: var(--rj-white);
+	--rj-color-surface-hover: var(--rj-gray-50);
+	--rj-color-surface-muted: var(--rj-gray-150);
+	--rj-color-border: var(--rj-gray-200);
+	--rj-color-border-subtle: var(--rj-gray-100);
+	--rj-color-border-input: var(--rj-gray-400);
+
+	/* Semantic: accent. Change these to rebrand every Rejima page. */
+	--rj-color-accent: var(--rj-teal-600);
+	--rj-color-accent-hover: var(--rj-teal-700);
+	--rj-color-accent-subtle: var(--rj-teal-50);
+	--rj-color-accent-border: var(--rj-teal-300);
+	--rj-color-accent-border-strong: var(--rj-teal-400);
+
+	/* Semantic: status */
+	--rj-color-success: var(--rj-green-600);
+	--rj-color-warning: var(--rj-amber-600);
+	--rj-color-info-subtle: var(--rj-blue-50);
+	--rj-color-info: var(--rj-blue-600);
+	--rj-color-highlight-subtle: var(--rj-purple-50);
+	--rj-color-highlight: var(--rj-purple-600);
+
+	/* Semantic: data visualization */
+	--rj-color-chart-current: var(--rj-color-accent);
+	--rj-color-chart-previous: var(--rj-gray-500);
+	--rj-color-chart-grid: var(--rj-gray-200);
+	--rj-color-chart-axis: var(--rj-gray-400);
+
+	/* Typography */
+	--rj-font-size-xs: 11px;
+	--rj-font-size-sm: 13px;
+	--rj-font-size-md: 14px;
+	--rj-font-size-lg: 15px;
+	--rj-font-size-xl: 19px;
+	--rj-font-size-2xl: 23px;
+	--rj-font-size-3xl: 27px;
+	--rj-line-height-body: 1.6;
+
+	/* Spacing */
+	--rj-space-1: 4px;
+	--rj-space-2: 8px;
+	--rj-space-3: 12px;
+	--rj-space-4: 16px;
+	--rj-space-5: 20px;
+	--rj-space-6: 24px;
+	--rj-space-8: 30px;
+
+	/* Radii */
+	--rj-radius-xs: 4px;
+	--rj-radius-sm: 7px;
+	--rj-radius-md: 10px;
+	--rj-radius-lg: 13px;
+	--rj-radius-full: 50%;
+
+	/* Elevation */
+	--rj-shadow-card: 0 1px 2px #132f3607;
+	--rj-shadow-hover: 0 2px 6px #14423a0d;
+	--rj-shadow-raised: 0 4px 15px #224d4920;
+	--rj-shadow-popover: 0 8px 24px #163d4521;
+
+	/* Layout */
+	--rj-page-max-width: 1240px;
+	--rj-control-height: 39px;
+	--rj-top-offset: calc(var(--wp-admin--admin-bar--height, 32px) + 18px);
+}

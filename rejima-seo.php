@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Rejima SEO
  * Description: A free, privacy-friendly SEO toolkit with metadata, sitemaps, redirects, and WooCommerce schema.
- * Version: 0.53.1
+ * Version: 0.54.0
  * Requires at least: 6.4
  * Requires PHP: 7.4
  * License: GPL-2.0-or-later
@@ -13,6 +13,7 @@
 if ( ! defined( 'ABSPATH' ) ) { exit; }
 
 require_once __DIR__ . '/includes/class-rejima-seo-upgrade.php';
+require_once __DIR__ . '/includes/class-rejima-seo-admin-ui.php';
 require_once __DIR__ . '/includes/class-rejima-seo-redirect-manager.php';
 require_once __DIR__ . '/includes/class-rejima-seo-bulk-editor.php';
 require_once __DIR__ . '/includes/class-rejima-seo-site-audit.php';
@@ -26,7 +27,7 @@ require_once __DIR__ . '/includes/class-rejima-seo-archive-robots.php';
 require_once __DIR__ . '/includes/class-rejima-seo-offer-price.php';
 
 final class Rejima_SEO {
-	const VERSION = '0.53.1';
+	const VERSION = '0.54.0';
 	const META_TITLE = '_rejima_seo_seo_title';
 	const META_DESCRIPTION = '_rejima_seo_meta_description';
 	const META_CANONICAL = '_rejima_seo_canonical_url';
@@ -45,6 +46,7 @@ final class Rejima_SEO {
 
 	public static function init() {
 		add_action( 'plugins_loaded', array( 'Rejima_SEO_Upgrade', 'run' ), 1 );
+		Rejima_SEO_Admin_UI::init();
 		Rejima_SEO_Redirect_Manager::init();
 		Rejima_SEO_Bulk_Editor::init();
 		Rejima_SEO_Site_Audit::init();
@@ -2327,7 +2329,7 @@ final class Rejima_SEO {
 	public static function add_admin_menu() { add_menu_page( __( 'Rejima SEO', 'rejima-seo' ), __( 'Rejima SEO', 'rejima-seo' ), 'manage_options', 'rejima-seo', array( __CLASS__, 'render_dashboard' ), 'dashicons-chart-line', 81 ); }
 	public static function enqueue_dashboard( $hook ) {
 		if ( 'toplevel_page_rejima-seo' !== $hook || ! current_user_can( 'manage_options' ) ) { return; }
-		wp_enqueue_style( 'rejima-seo-dashboard', plugin_dir_url( __FILE__ ) . 'assets/dashboard.css', array( 'dashicons' ), self::VERSION );
+		wp_enqueue_style( 'rejima-seo-dashboard', plugin_dir_url( __FILE__ ) . 'assets/dashboard.css', array( Rejima_SEO_Admin_UI::STYLE_HANDLE ), self::VERSION );
 		wp_enqueue_script( 'rejima-seo-dashboard', plugin_dir_url( __FILE__ ) . 'assets/dashboard.js', array(), self::VERSION, true );
 	}
 
