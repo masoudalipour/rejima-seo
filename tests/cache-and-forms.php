@@ -19,6 +19,7 @@ $audit = Rejima_SEO_Site_Audit::class;
 $schema = Rejima_SEO_Schema_Builder::class;
 $before = array( get_current_user_id(), $_POST, $_REQUEST, $_SERVER );
 $templates = get_option( $schema::OPTION_KEY, null );
+$suggestions = get_option( Rejima_SEO_Redirect_Manager::PENDING_OPTION, null );
 $redirect = static function ( $url ) { throw new UnexpectedValueException( $url ); };
 $posts = array();
 $rules = array();
@@ -95,6 +96,8 @@ try {
 	remove_filter( 'wp_redirect', $redirect, -100 );
 	foreach ( $rules as $id ) { $rule( 'delete_rule', $id ); }
 	foreach ( $posts as $id ) { if ( $id ) { wp_delete_post( $id, true ); } }
+	if ( null === $suggestions ) { delete_option( Rejima_SEO_Redirect_Manager::PENDING_OPTION ); }
+	else { update_option( Rejima_SEO_Redirect_Manager::PENDING_OPTION, $suggestions, false ); }
 	if ( null === $templates ) { delete_option( $schema::OPTION_KEY ); }
 	else { update_option( $schema::OPTION_KEY, $templates, false ); }
 	list( $user_id, $_POST, $_REQUEST, $_SERVER ) = $before;

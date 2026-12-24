@@ -4,7 +4,7 @@ Tags: seo, sitemap, woocommerce, schema
 Requires at least: 6.4
 Requires PHP: 7.4
 Tested up to: 7.2
-Stable tag: 0.54.0
+Stable tag: 0.55.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -27,7 +27,7 @@ Rejima SEO is an independent plugin and is not affiliated with or endorsed by Yo
 * Shows live search-result and social-card previews in the content editor as title, description, and image fields change.
 * Reads matching WooCommerce product and variation attributes for brand, manufacturer, GTIN/EAN/UPC, color, size, material, pattern, model, and MPN schema fields; includes product gallery images and visible product archive items.
 * Provides a paginated bulk editor for SEO title, meta description, social title, and social description fields, with explicit per-field apply controls.
-* Lets each redirect rule optionally preserve incoming query parameters; exact path matching and dropping query parameters remain the defaults.
+* Carries incoming query parameters, such as campaign labels, through new redirect rules. You can turn this off when you add a rule yourself. Matching ignores them.
 * Imports supported Yoast SEO and SureRank post and taxonomy metadata and front-page defaults. Yoast import also supports title and description templates for content types, taxonomies, archives, search results, and the 404 page.
 * Outputs connected Organization, WebSite, WebPage, BreadcrumbList, and BlogPosting JSON-LD, plus WooCommerce Product/ProductGroup schema with optional product facts and ratings.
 * Uses the assigned WooCommerce product brand when a custom Rejima brand is absent. SEO Audit lists published products that need a brand or valid GTIN for review.
@@ -38,7 +38,7 @@ Rejima SEO is an independent plugin and is not affiliated with or endorsed by Yo
 * Adds reusable custom JSON-LD property templates, content-type defaults, and per-item template selection with built-in type duplicate protection.
 * Includes WooCommerce short descriptions and saved featured, gallery, and up to 100 variation-image alt values in the product editor's content checks.
 * Supports one focus keyphrase, up to four related keyphrases, and up to ten synonyms in its local placement checks.
-* Manages exact and anchored regular-expression same-site redirects with 301, 302, 307, 308, 410, and 451 responses, local hit counts, automatic 301 redirects or optional administrator prompts when a published post URL changes, redirect or 410 prompts after public items are trashed or permanently deleted, bulk enable/disable/delete, and CSV import/export.
+* Manages exact and anchored regular-expression same-site redirects with 301, 302, 307, 308, 410, and 451 responses, local hit counts, automatic 301 redirects or optional administrator prompts when a published post URL changes, a lasting list of deleted pages that still need a redirect or 410 response, bulk enable/disable/delete, and CSV import/export.
 * Can copy supported Yoast SEO Premium redirect rules into Rejima SEO as disabled entries for review; the source data is retained.
 * Offers optional 404 path logging, disabled by default. With pretty permalinks enabled, it retains up to 500 distinct paths, expires paths 30 days after their last hit, omits query strings, and does not record IP addresses, user agents, or referrers. Logged paths can be used to create 301 redirects.
 * Provides a local SEO health audit for search visibility, HTTPS, permalinks, SEO plugin conflicts, media-library alt text, and saved meta descriptions. Findings link to relevant admin screens; the audit does not crawl external pages or make automatic changes.
@@ -57,7 +57,7 @@ When a supported SEO plugin is active, Rejima SEO suppresses its own metadata, s
 
 When a description template produces no text, Rejima uses available public excerpts, product details, archive titles and the site name. This runs locally when pages load. Edit a description to override it. No provider request or bulk write is needed.
 
-Redirects require pretty permalinks. Consecutive rules with the same permanent status can be served in one response. Query forwarding must be enabled throughout that part of the chain. Temporary redirects and changes of status remain separate. Only the requested rule receives a hit. Exact rules take precedence over anchored regex rules; incoming query strings are ignored when matching and dropped by default, with per-rule forwarding available. Regex rules support `$1`, `$2`, and later capture references and are bounded to 500 enabled rules. CSV import/export includes enabled, query-forwarding, and regex states; imports are limited to 1,000 rows and 1 MB per file. When Rejima manages SEO and an administrator trashes or permanently deletes a previously published, public, unprotected item other than an attachment, open **Rejima SEO → Redirects** within 24 hours. Choose a same-site 301 destination, return 410 Gone, or dismiss the prompt. No rule is created for a deletion without confirmation. The same screen shows optional prompts for changed post slugs. Query-based matching and automatic rules for changed taxonomy terms are unavailable. Optional 404 logging is off by default; when enabled, paths may contain personal information, so site owners should disclose it in their privacy policy. Variable product schema uses supported variation properties and each published variation's own offer data. Full feature coverage is tracked in `docs/feature-parity-roadmap.md` in the source repository.
+Redirects require pretty permalinks. Consecutive rules with the same permanent status can be served in one response. Query forwarding must be enabled throughout that part of the chain. Temporary redirects and changes of status remain separate. Only the requested rule receives a hit. Exact rules take precedence over anchored regex rules; incoming query strings are ignored when matching. New rules forward them. When you add a rule yourself, you can turn that off. To change a saved rule, delete it and add it again. Rules saved before 0.55.0 keep their setting. International addresses match as typed letters and in both percent-encoded forms. When a page is published at an address that already has an exact rule, that rule is deleted so the page can open. Regex rules support `$1`, `$2`, and later capture references and are bounded to 500 enabled rules. CSV import/export includes enabled, query-forwarding, and regex states; imports are limited to 1,000 rows and 1 MB per file. When Rejima manages SEO and a published, public, unprotected item other than an attachment is trashed or permanently deleted, it is listed under **Rejima SEO → Redirects**. Choose a same-site 301 destination, return 410 Gone, or dismiss the suggestion. It stays until you do, and the list screen for that content type links to it. Deletions by users who cannot delete other people's items are left out, unless the item had replaced a redirect. No rule is created for a deletion without confirmation. The same screen shows optional prompts for changed post slugs. Query-based matching and automatic rules for changed taxonomy terms are unavailable. Optional 404 logging is off by default; when enabled, paths may contain personal information, so site owners should disclose it in their privacy policy. Variable product schema uses supported variation properties and each published variation's own offer data. Full feature coverage is tracked in `docs/feature-parity-roadmap.md` in the source repository.
 
 The internal-link index stores only source post IDs, target post IDs, link counts, and update times. It scans at most 5 posts per background batch and at most 100 links per post. Counts are based on saved post content and can miss page-relative links, template-generated links, rendered shortcodes, or links added outside WordPress content. Rebuilding the index clears the old derived index and scans currently published public content types.
 
@@ -105,11 +105,20 @@ Back up the site, then deactivate the existing installation before you install a
 
 The internal-link index is started by an administrator and stores only source post IDs, target post IDs, link counts, and update times from saved content. The index is removed when the plugin is uninstalled.
 
-When Rejima SEO owns SEO output, moving a public item to Trash or permanently deleting it creates a temporary prompt on the Redirects screen with the item's post ID, title, and old URL path. The notice expires after one day or can be dismissed. Prompts stay on the site. If IndexNow is enabled, it separately receives eligible removed URLs.
+When Rejima SEO owns SEO output, moving a public item to Trash or permanently deleting it adds a suggestion to the Redirects screen with the item's post ID, content type, title, and old URL path. It is stored on the site until an administrator adds a redirect or dismisses it, the item is restored, or 200 newer suggestions replace it. If IndexNow is enabled, it separately receives eligible removed URLs.
 
 When an administrator enables the ask-before-redirecting option, a published post URL change creates a site-local transient containing the post ID, title, old path, and new path. It expires after one day and can be dismissed; no redirect is created unless an administrator confirms it. These prompts stay on the site.
 
 == Changelog ==
+
+= 0.55.0 =
+* Match redirects for Persian and other international addresses however they are written: typed, or percent-encoded in upper or lower case. Existing rules are updated once.
+* Show and search those addresses in readable letters on the Redirects screen.
+* Keep redirect suggestions for deleted pages until you handle them, include deletions by shop managers and editors, and point to them from the Products and other list screens.
+* Remove an older redirect when a page is published, also after a restore, or moved back to its address, so it no longer hides the page. The update also removes automatic redirects that hide a published page today.
+* Carry query parameters through new redirects by default, including Persian attribute names of product variations, and keep the final slash of the target to avoid a second redirect.
+* Give page 2 and later of archives their own canonical address.
+* Add the Bakery business type and publish opening hours as `openingHoursSpecification`.
 
 = 0.54.0 =
 * Redesign the Search Console page to match the settings dashboard, with cards, a labeled filter row, a connection badge, export buttons beside each report and empty states.
