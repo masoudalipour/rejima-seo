@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Rejima SEO
  * Description: A free, privacy-friendly SEO toolkit with metadata, sitemaps, redirects, and WooCommerce schema.
- * Version: 0.54.0
+ * Version: 0.55.0
  * Requires at least: 6.4
  * Requires PHP: 7.4
  * License: GPL-2.0-or-later
@@ -27,7 +27,7 @@ require_once __DIR__ . '/includes/class-rejima-seo-archive-robots.php';
 require_once __DIR__ . '/includes/class-rejima-seo-offer-price.php';
 
 final class Rejima_SEO {
-	const VERSION = '0.54.0';
+	const VERSION = '0.55.0';
 	const META_TITLE = '_rejima_seo_seo_title';
 	const META_DESCRIPTION = '_rejima_seo_meta_description';
 	const META_CANONICAL = '_rejima_seo_canonical_url';
@@ -353,7 +353,7 @@ final class Rejima_SEO {
 	}
 
 	private static function local_business_types() {
-		return array( 'LocalBusiness', 'Store', 'Restaurant', 'FoodEstablishment', 'MedicalBusiness', 'AutomotiveBusiness', 'ProfessionalService', 'LegalService', 'HomeAndConstructionBusiness', 'TravelAgency' );
+		return array( 'LocalBusiness', 'Store', 'Bakery', 'Restaurant', 'FoodEstablishment', 'MedicalBusiness', 'AutomotiveBusiness', 'ProfessionalService', 'LegalService', 'HomeAndConstructionBusiness', 'TravelAgency' );
 	}
 
 	private static function limit_schema_text( $value, $limit ) {
@@ -631,7 +631,7 @@ final class Rejima_SEO {
 		<tr><th scope="row"><label for="rejima-seo-local-business-country"><?php esc_html_e( 'Country', 'rejima-seo' ); ?></label></th><td><input class="regular-text" id="rejima-seo-local-business-country" name="rejima_seo_settings[local_business_country]" value="<?php echo esc_attr( $settings['local_business_country'] ); ?>"></td></tr>
 		<tr><th scope="row"><label for="rejima-seo-local-business-latitude"><?php esc_html_e( 'Latitude', 'rejima-seo' ); ?></label></th><td><input class="regular-text" type="number" step="any" min="-90" max="90" id="rejima-seo-local-business-latitude" name="rejima_seo_settings[local_business_latitude]" value="<?php echo esc_attr( $settings['local_business_latitude'] ); ?>"></td></tr>
 		<tr><th scope="row"><label for="rejima-seo-local-business-longitude"><?php esc_html_e( 'Longitude', 'rejima-seo' ); ?></label></th><td><input class="regular-text" type="number" step="any" min="-180" max="180" id="rejima-seo-local-business-longitude" name="rejima_seo_settings[local_business_longitude]" value="<?php echo esc_attr( $settings['local_business_longitude'] ); ?>"></td></tr>
-		<tr><th scope="row"><label for="rejima-seo-local-business-opening-hours"><?php esc_html_e( 'Opening hours', 'rejima-seo' ); ?></label></th><td><textarea class="large-text" rows="4" id="rejima-seo-local-business-opening-hours" name="rejima_seo_settings[local_business_opening_hours]"><?php echo esc_textarea( $settings['local_business_opening_hours'] ); ?></textarea><p class="description"><?php esc_html_e( 'One range per line, for example Mo-Fr 09:00-17:00. Use two-letter English day codes and 24-hour time.', 'rejima-seo' ); ?></p></td></tr>
+		<tr><th scope="row"><label for="rejima-seo-local-business-opening-hours"><?php esc_html_e( 'Opening hours', 'rejima-seo' ); ?></label></th><td><textarea class="large-text" rows="4" id="rejima-seo-local-business-opening-hours" name="rejima_seo_settings[local_business_opening_hours]"><?php echo esc_textarea( $settings['local_business_opening_hours'] ); ?></textarea><p class="description"><?php esc_html_e( 'One range per line, for example Mo-Fr 09:00-17:00. Use two-letter English day codes and 24-hour time. For a day that is open around the clock use 00:00-23:59, and leave out days when you are closed.', 'rejima-seo' ); ?></p></td></tr>
 		<tr><th scope="row"><label for="rejima-seo-local-business-area-served"><?php esc_html_e( 'Areas served', 'rejima-seo' ); ?></label></th><td><textarea class="large-text" rows="3" id="rejima-seo-local-business-area-served" name="rejima_seo_settings[local_business_area_served]"><?php echo esc_textarea( $settings['local_business_area_served'] ); ?></textarea><p class="description"><?php esc_html_e( 'Optional; enter one publicly served area per line, up to 20.', 'rejima-seo' ); ?></p></td></tr>
 		<tr><th scope="row"><label for="rejima-seo-local-business-price-range"><?php esc_html_e( 'Price range', 'rejima-seo' ); ?></label></th><td><input class="regular-text" id="rejima-seo-local-business-price-range" name="rejima_seo_settings[local_business_price_range]" value="<?php echo esc_attr( $settings['local_business_price_range'] ); ?>"></td></tr>
 		</tbody></table>
@@ -1399,7 +1399,7 @@ final class Rejima_SEO {
 			$description = self::automatic_description( $context, $settings, $post_id, $term_id );
 		}
 		$canonical = $post_id ? get_post_meta( $post_id, self::META_CANONICAL, true ) : ( $term_id ? get_term_meta( $term_id, self::META_CANONICAL, true ) : '' );
-		if ( ! $canonical ) { $canonical = $post_id ? get_permalink( $post_id ) : ( is_front_page() ? home_url( '/' ) : self::current_url() ); }
+		if ( ! $canonical ) { $canonical = $post_id ? get_permalink( $post_id ) : ( is_front_page() && ! is_paged() ? home_url( '/' ) : self::current_url() ); }
 		$image = $post_id && has_post_thumbnail( $post_id ) ? get_the_post_thumbnail_url( $post_id, 'full' ) : ( $term_id && get_term_meta( $term_id, '_rejima_seo_og_image', true ) ? get_term_meta( $term_id, '_rejima_seo_og_image', true ) : $settings['social_image'] );
 		$meta = $post_id ? 'get_post_meta' : 'get_term_meta';
 		$object_id = $post_id ? $post_id : $term_id;
@@ -1429,7 +1429,11 @@ final class Rejima_SEO {
 
 	private static function current_url() {
 		if ( is_search() ) { return get_search_link(); }
-		if ( is_paged() ) { return get_pagenum_link(); }
+		// Without mod_rewrite, the address needs its query or "index.php". Pretty permalinks carry everything in the path, so a sort order stays out.
+		if ( ! $GLOBALS['wp_rewrite']->using_mod_rewrite_permalinks() ) {
+			$url = get_pagenum_link( max( 1, (int) get_query_var( 'paged' ) ), false );
+			return get_option( 'permalink_structure' ) ? strtok( $url, '?' ) : $url;
+		}
 		global $wp;
 		$request_path = is_object( $wp ) && isset( $wp->request ) ? (string) $wp->request : '';
 		return home_url( user_trailingslashit( $request_path ) );
@@ -1478,6 +1482,22 @@ final class Rejima_SEO {
 		return $robots;
 	}
 
+	/** Turn lines such as "Sa-Th 17:00-22:00" into the day lists that search engines read. A range may pass the end of the week. */
+	private static function opening_hours( $text ) {
+		$days = array( 'Mo' => 'Monday', 'Tu' => 'Tuesday', 'We' => 'Wednesday', 'Th' => 'Thursday', 'Fr' => 'Friday', 'Sa' => 'Saturday', 'Su' => 'Sunday' );
+		$codes = array_keys( $days );
+		$hours = array();
+		foreach ( preg_split( '/\r\n|\r|\n/', $text ) as $line ) {
+			if ( ! preg_match( '/^(Mo|Tu|We|Th|Fr|Sa|Su)(?:-(Mo|Tu|We|Th|Fr|Sa|Su))?\s+(\d\d:\d\d)-(\d\d:\d\d)$/', trim( $line ), $match ) ) { continue; }
+			$first = (int) array_search( $match[1], $codes, true );
+			$last = '' === $match[2] ? $first : (int) array_search( $match[2], $codes, true );
+			$open = array();
+			for ( $day = $first; $day <= ( $last < $first ? $last + 7 : $last ); ++$day ) { $open[] = $days[ $codes[ $day % 7 ] ]; }
+			$hours[] = array( '@type' => 'OpeningHoursSpecification', 'dayOfWeek' => $open, 'opens' => $match[3], 'closes' => $match[4] );
+		}
+		return $hours;
+	}
+
 	private static function local_business_node( $settings, $home, $organization_id ) {
 		if ( empty( $settings['local_business_enabled'] ) ) { return false; }
 		$entity_name = $settings['local_business_name'] ? $settings['local_business_name'] : ( $settings['schema_name'] ? $settings['schema_name'] : get_bloginfo( 'name' ) );
@@ -1493,8 +1513,8 @@ final class Rejima_SEO {
 		foreach ( $address_fields as $schema_key => $setting_key ) { if ( $settings[ $setting_key ] ) { $address[ $schema_key ] = $settings[ $setting_key ]; } }
 		if ( count( $address ) > 1 ) { $node['address'] = $address; }
 		if ( '' !== $settings['local_business_latitude'] && '' !== $settings['local_business_longitude'] ) { $node['geo'] = array( '@type' => 'GeoCoordinates', 'latitude' => (float) $settings['local_business_latitude'], 'longitude' => (float) $settings['local_business_longitude'] ); }
-		$hours = array_values( array_filter( preg_split( '/\r\n|\r|\n/', $settings['local_business_opening_hours'] ) ) );
-		if ( $hours ) { $node['openingHours'] = $hours; }
+		$hours = self::opening_hours( $settings['local_business_opening_hours'] );
+		if ( $hours ) { $node['openingHoursSpecification'] = $hours; }
 		$areas = array_values( array_filter( preg_split( '/\r\n|\r|\n/', $settings['local_business_area_served'] ) ) );
 		if ( $areas ) { $node['areaServed'] = $areas; }
 		$logo_id = (int) get_theme_mod( 'custom_logo' );

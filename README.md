@@ -2,6 +2,10 @@
 
 An independent, free WordPress SEO plugin. Yoast and SureRank are referenced only to describe metadata import compatibility; their names belong to their respective owners.
 
+## Version 0.55.0
+
+Redirects now work for Persian and other international addresses however a browser or search engine writes them. Deleted pages stay on a list until you choose where they should lead, and an old redirect no longer hides a page that is live again. See the [release notes](docs/releases/v0.55.0.md) for changed defaults and upgrade guidance.
+
 ## Version 0.54.0
 
 **Rejima SEO → Search Console** now matches the settings dashboard. Rejima admin pages share one set of design tokens and components, so colors and layout can change in one place. See the [release notes](docs/releases/v0.54.0.md) for the translation change and upgrade guidance.
@@ -196,7 +200,7 @@ When a supported SEO plugin is active, Rejima SEO avoids duplicate SEO tags, sit
 
 - The sitemap index is `/rejima-seo-sitemap.xml`; child maps contain up to 1,000 URLs each, with owner-selected post types and taxonomies. Up to 500 post IDs and 500 term IDs can be excluded. Noindex and explicitly canonicalized items are omitted. Post maps include featured, embedded, and WooCommerce gallery image URLs when available.
 - The HTML sitemap is opt-in through the shortcode and uses the same selected content types, per-ID exclusions, noindex rules, and custom-canonical exclusions. It paginates at up to 200 items per section; it does not provide separate News or Video sitemap formats.
-- Redirects require pretty permalinks. Exact rules take precedence over anchored regex rules; incoming queries are ignored for matching and dropped by default, with per-rule forwarding available. CSV imports are limited to 1,000 rows and 1 MB. After deleting an eligible item, open Rejima SEO → Redirects within 24 hours to choose a 301 destination, a 410 response or dismissal. Query-based matching is unavailable. Optional 404 logging is disabled by default; request paths may contain personal information, so disclose it when enabling the feature.
+- Redirects require pretty permalinks. Exact rules take precedence over anchored regex rules; incoming queries are ignored for matching. New rules forward them. When you add a rule yourself, you can turn that off. CSV imports are limited to 1,000 rows and 1 MB. Deleted items stay listed under Rejima SEO → Redirects until you choose a 301 destination, a 410 response or dismissal. Query-based matching is unavailable. Optional 404 logging is disabled by default; request paths may contain personal information, so disclose it when enabling the feature.
 - AI drafts use the WordPress AI Client or an explicitly configured legacy OpenAI key. Provider fees may apply. Legacy keys are stored unencrypted. Content checks are heuristic and do not infer language-specific word forms; editors can enter forms manually. Custom schema validates JSON syntax but not Schema.org meaning or rich-result eligibility. The local SEO audit does not crawl links, validate rich results, or assess performance. Search Console reports cover seven search types, supported generative AI scope, optional query/page substring filtering, daily clicks/impressions charts, and Google's returned top rows for selectable periods in the latest 16 months; report history and complete query/page datasets remain on the roadmap. Broader variation-attribute mapping, bulk AI generation, and image alt-quality checks also remain. Optional IndexNow submissions include eligible same-host URLs, host, verification key and key-file URL.
 - Rewrite rules are flushed on activation; use the admin action after changing routes.
 - Host, CDN, or page-cache layers may require a separate purge.

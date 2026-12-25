@@ -61,4 +61,16 @@ $variation->update_meta_data( '_rejima_seo_brand', 'Variant brand' );
 $variation->update_meta_data( '_rejima_seo_gtin', '036000291452' );
 $node = $schema->invoke( null, $variation, $parent );
 $check( 'Variant brand' === $node['brand']['name'] && '036000291452' === $node['gtin12'], 'Variant identifiers' );
+$invoke = static function ( $method, ...$args ) {
+	$ref = new ReflectionMethod( Rejima_SEO::class, $method );
+	$ref->setAccessible( true );
+	return $ref->invoke( null, ...$args );
+};
+$business = $invoke( 'local_business_settings', array( 'local_business_enabled' => '1', 'local_business_type' => 'Bakery', 'local_business_opening_hours' => "Sa-Th 17:00-22:00\nFr 10:00-12:30\nJomeh 9-12" ) );
+$node = $invoke( 'local_business_node', array_merge( $invoke( 'settings' ), $business ), home_url( '/' ), home_url( '/#organization' ) );
+$check( 'Bakery' === $node['@type'] && ! isset( $node['openingHours'] ), 'Bakery type' );
+$check( array(
+	array( '@type' => 'OpeningHoursSpecification', 'dayOfWeek' => array( 'Saturday', 'Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday' ), 'opens' => '17:00', 'closes' => '22:00' ),
+	array( '@type' => 'OpeningHoursSpecification', 'dayOfWeek' => array( 'Friday' ), 'opens' => '10:00', 'closes' => '12:30' ),
+) === $node['openingHoursSpecification'], 'Opening hours across the end of the week' );
 echo "Visibility and identifier checks passed.\n";
