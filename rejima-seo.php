@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Rejima SEO
  * Description: A free, privacy-friendly SEO toolkit with metadata, sitemaps, redirects, and WooCommerce schema.
- * Version: 0.55.0
+ * Version: 0.55.1
  * Requires at least: 6.4
  * Requires PHP: 7.4
  * License: GPL-2.0-or-later
@@ -27,7 +27,7 @@ require_once __DIR__ . '/includes/class-rejima-seo-archive-robots.php';
 require_once __DIR__ . '/includes/class-rejima-seo-offer-price.php';
 
 final class Rejima_SEO {
-	const VERSION = '0.55.0';
+	const VERSION = '0.55.1';
 	const META_TITLE = '_rejima_seo_seo_title';
 	const META_DESCRIPTION = '_rejima_seo_meta_description';
 	const META_CANONICAL = '_rejima_seo_canonical_url';
@@ -1432,7 +1432,17 @@ final class Rejima_SEO {
 		// Without mod_rewrite, the address needs its query or "index.php". Pretty permalinks carry everything in the path, so a sort order stays out.
 		if ( ! $GLOBALS['wp_rewrite']->using_mod_rewrite_permalinks() ) {
 			$url = get_pagenum_link( max( 1, (int) get_query_var( 'paged' ) ), false );
-			return get_option( 'permalink_structure' ) ? strtok( $url, '?' ) : $url;
+			if ( get_option( 'permalink_structure' ) ) { return strtok( $url, '?' ); }
+			// Plain permalinks need archive routing variables, including custom taxonomy slugs.
+			$keys = array( 'post_type', 'page_id', 'cat', 'category_name', 'tag', 'tag_id', 'taxonomy', 'term', 'author', 'author_name', 'm', 'year', 'monthnum', 'day', 'w', 'hour', 'minute', 'second', 'paged' );
+			foreach ( get_taxonomies( array( 'public' => true ), 'objects' ) as $taxonomy ) {
+				if ( $taxonomy->query_var ) { $keys[] = $taxonomy->query_var; }
+			}
+			wp_parse_str( (string) wp_parse_url( $url, PHP_URL_QUERY ), $query );
+			$route = array_intersect_key( $query, array_flip( $keys ) );
+			ksort( $route );
+			$query_string = http_build_query( $route, '', '&', PHP_QUERY_RFC3986 );
+			return strtok( $url, '?' ) . ( '' === $query_string ? '' : '?' . $query_string );
 		}
 		global $wp;
 		$request_path = is_object( $wp ) && isset( $wp->request ) ? (string) $wp->request : '';

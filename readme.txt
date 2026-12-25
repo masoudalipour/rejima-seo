@@ -4,7 +4,7 @@ Tags: seo, sitemap, woocommerce, schema
 Requires at least: 6.4
 Requires PHP: 7.4
 Tested up to: 7.2
-Stable tag: 0.55.0
+Stable tag: 0.55.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -105,11 +105,19 @@ Back up the site, then deactivate the existing installation before you install a
 
 The internal-link index is started by an administrator and stores only source post IDs, target post IDs, link counts, and update times from saved content. The index is removed when the plugin is uninstalled.
 
-When Rejima SEO owns SEO output, moving a public item to Trash or permanently deleting it adds a suggestion to the Redirects screen with the item's post ID, content type, title, and old URL path. It is stored on the site until an administrator adds a redirect or dismisses it, the item is restored, or 200 newer suggestions replace it. If IndexNow is enabled, it separately receives eligible removed URLs.
+When Rejima SEO owns SEO output, moving a public item to Trash or permanently deleting it adds a suggestion to the Redirects screen with the item's post ID, content type, title, and old URL path. It is stored on the site until an administrator adds a redirect or dismisses it, the URL is public again, or 200 newer suggestions replace it. A restored item published under a different URL can have a separate suggestion for each deleted address. If IndexNow is enabled, it separately receives eligible removed URLs.
 
 When an administrator enables the ask-before-redirecting option, a published post URL change creates a site-local transient containing the post ID, title, old path, and new path. It expires after one day and can be dismissed; no redirect is created unless an administrator confirms it. These prompts stay on the site.
 
 == Changelog ==
+
+= 0.55.1 =
+* Keep intentional redirects when category edits leave a permalink unchanged.
+* Preserve repeated folder names in international addresses when reactivating the plugin.
+* Respect regex exclusions for upper- and lowercase percent-encoded addresses.
+* Keep and dismiss deleted URL suggestions separately for each address.
+* Keep disabled redirects until an administrator confirms a replacement when prompts are enabled.
+* Remove tracking and sort parameters from plain archive canonicals while preserving routing and pagination.
 
 = 0.55.0 =
 * Match redirects for Persian and other international addresses however they are written: typed, or percent-encoded in upper or lower case. Existing rules are updated once.

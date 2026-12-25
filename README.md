@@ -2,6 +2,10 @@
 
 An independent, free WordPress SEO plugin. Yoast and SureRank are referenced only to describe metadata import compatibility; their names belong to their respective owners.
 
+## Version 0.55.1
+
+This patch protects saved redirects during category edits, slug changes and plugin reactivation. It keeps deleted URLs separate, fixes regex exclusions for percent-encoded addresses and removes campaign and sort parameters from plain archive canonicals. See the [release notes](docs/releases/v0.55.1.md) for upgrade guidance.
+
 ## Version 0.55.0
 
 Redirects now work for Persian and other international addresses however a browser or search engine writes them. Deleted pages stay on a list until you choose where they should lead, and an old redirect no longer hides a page that is live again. See the [release notes](docs/releases/v0.55.0.md) for changed defaults and upgrade guidance.
