@@ -104,6 +104,18 @@ try {
 		$check( (bool) $rule( 'find_redirect_for_path', $prefix . '/e' . $index . '/other' ), $except . ' catches the rest' );
 	}
 
+	// A negative lookahead must never fall through to a 410 on a different spelling.
+	foreach ( array( '[0123456789ABCDEF]', '[0123456789abcdef]', '[0-9A-F]', '[0-9a-f]', '[\da-f]' ) as $index => $class ) {
+		$base = $prefix . '/except' . $index . '/';
+		$check( 'added' === $rule( 'store_redirect', '^' . $base . '(?!%' . $class . '{2})(.+)$', '', 410, false, true, false, true ), 'Save exclusion ' . $class );
+		foreach ( array( 'چای', rawurlencode( 'چای' ), strtolower( rawurlencode( 'چای' ) ) ) as $form ) {
+			$check( ! $rule( 'find_redirect_for_path', $rule( 'normalize_path', $base . $form ) ), 'Exclude ' . $form . ' using ' . $class );
+		}
+		$check( 410 === (int) $rule( 'find_redirect_for_path', $base . 'plain' )['status_code'], 'Keep the 410 for ordinary slugs' );
+	}
+	$check( ! $rule( 'match_regex', '^/[a-z]+/%[0-9a-f]{2}%[0-9A-F]{2}$', '/TEA/%d9%85' ), 'Ordinary letters remain case-sensitive' );
+	$check( $rule( 'match_regex', '^/[a-z]+/%[0-9a-f]{2}%[0-9A-F]{2}$', '/tea/%d9%85' ), 'Mixed hex classes in one rule' );
+
 	// Both spellings match, whatever classes the expression uses.
 	foreach ( array(
 		array( '%d9%85/([A-Fa-f0-9]{8})', '%D9%85/ab12CD34' ), array( '%d9%85%2B(.+)', '%D9%85%2Bab' ), array( '([A-Z0-9%-]+)', '%D9%85-A1' ),
@@ -151,6 +163,18 @@ try {
 	$rule( 'normalize_saved_rules' );
 	remove_filter( 'pre_option_home', $in_folder );
 	$check( $prefix . '/old' === $wpdb->get_var( $wpdb->prepare( 'SELECT source_path FROM %i WHERE id = %d', $table, $folder_id ) ), 'Remove the folder from an old rule' );
+	// A site-relative path can start with the site's own folder, even after reactivation.
+	$typed_home = static function () use ( $home ) { return $home . '/وب'; };
+	add_filter( 'pre_option_home', $typed_home );
+	$repeat = '/%d9%88%d8%a8' . $prefix . '/repeat';
+	$short = $prefix . '/repeat';
+	$check( 'added' === $rule( 'store_redirect', home_url( '/وب' . $short ), '/repeated', 301, false ), 'Save the repeated folder' );
+	$check( 'added' === $rule( 'store_redirect', home_url( $short ), '/ordinary', 301, false ), 'Save the shorter address' );
+	$manager::activate();
+	$manager::activate();
+	remove_filter( 'pre_option_home', $typed_home );
+	$check( '/repeated' === ( $rule( 'exact_rule', $repeat )['target_path'] ?? '' ) && '/ordinary' === ( $rule( 'exact_rule', $short )['target_path'] ?? '' ), 'Reactivation keeps both rules distinct' );
+	$rule( 'delete_rule', $rule( 'exact_rule', $repeat )['id'] );
 	$_GET = array( 'campaign' => 'a&b=c', 'term' => 'رشت', 'bad<>key' => 'x', 'q' => '<b>ok</b>' );
 	foreach ( array( '/23' => array( 301, '/new/23?campaign=a%26b%3Dc&term=' . rawurlencode( 'رشت' ) . '&q=ok' ), '/42' => array( 302, '/special' ) ) as $path => $expected ) {
 		$_SERVER['REQUEST_URI'] = $prefix . $path . '?campaign=anything';

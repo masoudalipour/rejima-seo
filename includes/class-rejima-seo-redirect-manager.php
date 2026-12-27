@@ -38,6 +38,10 @@ final class Rejima_SEO_Redirect_Manager {
 	// Validate raw bytes before decoding. Text-field sanitization would strip percent-encoded slugs and damage regexes.
 	private const RULE_FILTER = array( 'options' => array( 'regexp' => '/^[^<>\x00-\x1f\x7f]{1,4096}$/D' ) );
 
+	/** Permalinks before the first term change in a batch, keyed by taxonomy and object. */
+	private static $term_addresses = array();
+	private static $deleting = array();
+
 	public static function init() {
 		add_action( 'plugins_loaded', array( __CLASS__, 'maybe_upgrade' ), 5 );
 		add_action( 'admin_menu', array( __CLASS__, 'add_menu' ), 100 );
@@ -58,10 +62,14 @@ final class Rejima_SEO_Redirect_Manager {
 		add_action( 'rejima_seo_cleanup_404_log', array( __CLASS__, 'cleanup_expired_not_found_log' ) );
 		add_action( 'post_updated', array( __CLASS__, 'maybe_add_slug_redirect' ), 10, 3 );
 		add_action( 'wp_trash_post', array( __CLASS__, 'maybe_queue_deleted_url' ), 5, 1 );
-		add_action( 'before_delete_post', array( __CLASS__, 'maybe_queue_deleted_url' ), 5, 2 );
+		add_action( 'before_delete_post', array( __CLASS__, 'before_delete' ), 5, 2 );
+		add_action( 'after_delete_post', array( __CLASS__, 'after_delete' ) );
 		add_action( 'untrash_post', array( __CLASS__, 'clear_pending_on_restore' ), 10, 1 );
 		add_action( 'wp_after_insert_post', array( __CLASS__, 'release_published_address' ), 10, 4 );
-		add_action( 'set_object_terms', array( __CLASS__, 'release_moved_address' ), 10, 6 );
+		add_action( 'add_term_relationship', array( __CLASS__, 'remember_term_address' ), 10, 3 );
+		add_action( 'delete_term_relationships', array( __CLASS__, 'remember_term_address' ), 10, 3 );
+		add_action( 'deleted_term_relationships', array( __CLASS__, 'release_moved_address' ), 10, 3 );
+		add_action( 'set_object_terms', array( __CLASS__, 'finish_setting_terms' ), 10, 4 );
 		add_action( 'admin_notices', array( __CLASS__, 'render_list_screen_notice' ) );
 		add_action( 'template_redirect', array( __CLASS__, 'maybe_redirect' ), 0 );
 	}
@@ -126,14 +134,19 @@ final class Rejima_SEO_Redirect_Manager {
 		global $wpdb;
 		$table = self::table_name();
 		$home_path = untrailingslashit( (string) wp_parse_url( home_url( '/' ), PHP_URL_PATH ) );
+		$encoded_home = self::encode_path( $home_path );
 		$last_id = 0;
 		do {
 			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- One-time upgrade of the plugin table in bounded batches.
 			$rules = (array) $wpdb->get_results( $wpdb->prepare( 'SELECT id, source_path, target_path, enabled, hits FROM %i WHERE is_regex = 0 AND id > %d ORDER BY id ASC LIMIT %d', $table, $last_id, 500 ), ARRAY_A );
 			foreach ( $rules as $rule ) {
 				$last_id = (int) $rule['id'];
-				// Older versions kept the name of the site's folder if it was typed in another spelling.
-				$source = self::normalize_path( $rule['source_path'], '' !== $home_path && 0 !== strpos( $rule['source_path'], $home_path ) );
+				// Canonical rows are already home-relative. A repeated folder is part of the slug.
+				$source = self::normalize_path( $rule['source_path'], false );
+				if ( $source && '' !== $home_path && 0 !== strpos( $rule['source_path'], $home_path ) && 0 !== strpos( $rule['source_path'], $encoded_home ) ) {
+					// Before 0.55.0 a differently spelled folder could survive the initial save.
+					$source = self::normalize_path( $rule['source_path'] );
+				}
 				if ( ! $source ) { continue; }
 				if ( $source === self::normalize_path( $rule['target_path'], false ) ) {
 					// It led from one spelling to another of the same address, and would now stop every rule that leads there.
@@ -264,6 +277,9 @@ final class Rejima_SEO_Redirect_Manager {
 		if ( ! current_user_can( 'manage_options' ) ) { return; }
 		foreach ( self::pending_slug_redirects() as $item ) :
 			$nonce_key = substr( hash( 'sha256', $item['source_path'] ), 0, 12 );
+			$existing = self::exact_rule( $item['source_path'] );
+			if ( ! empty( $existing['enabled'] ) ) { continue; }
+			$replace_id = (int) ( $existing['id'] ?? 0 );
 			?>
 			<div class="notice notice-warning inline">
 				<p><strong><?php printf(
@@ -274,7 +290,11 @@ final class Rejima_SEO_Redirect_Manager {
 				<p><code dir="ltr"><?php echo esc_html( self::readable_path( $item['source_path'] ) ); ?></code> &rarr; <code dir="ltr"><?php echo esc_html( self::readable_path( $item['target_path'] ) ); ?></code></p>
 				<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" style="display:inline-block;margin-right:8px">
 					<input type="hidden" name="action" value="<?php echo esc_attr( self::ADD_ACTION ); ?>"><input type="hidden" name="source_path" value="<?php echo esc_attr( self::form_address( $item['source_path'] ) ); ?>"><input type="hidden" name="status_code" value="301"><input type="hidden" name="preserve_query" value="1"><input type="hidden" name="is_regex" value="0">
-					<?php wp_nonce_field( self::ADD_ACTION ); ?>
+					<?php if ( $replace_id ) : ?>
+						<input type="hidden" name="replace_disabled" value="<?php echo esc_attr( (string) $replace_id ); ?>">
+						<p><?php esc_html_e( 'Creating this redirect replaces the disabled rule at this address. Dismiss to keep that rule.', 'rejima-seo' ); ?></p>
+					<?php endif; ?>
+					<?php wp_nonce_field( $replace_id ? self::ADD_ACTION . '_' . $replace_id : self::ADD_ACTION ); ?>
 					<label for="rejima-seo-slug-target-<?php echo esc_attr( $nonce_key ); ?>"><?php esc_html_e( 'Redirect to', 'rejima-seo' ); ?></label>
 					<input id="rejima-seo-slug-target-<?php echo esc_attr( $nonce_key ); ?>" name="target_path" type="text" dir="ltr" value="<?php echo esc_attr( self::readable_path( self::form_address( $item['target_path'] ) ) ); ?>" required>
 					<button class="button button-primary" type="submit"><?php esc_html_e( 'Create 301 redirect', 'rejima-seo' ); ?></button>
@@ -298,6 +318,16 @@ final class Rejima_SEO_Redirect_Manager {
 		self::redirect_to_page( 'pending_dismissed' );
 	}
 
+	// WordPress removes all terms before deleting the row, while its status may still be publish.
+	public static function before_delete( $post_id, $post ) {
+		self::$deleting[ $post_id ] = true;
+		self::maybe_queue_deleted_url( $post_id, $post );
+	}
+
+	public static function after_delete( $post_id ) {
+		unset( self::$deleting[ $post_id ] );
+	}
+
 	public static function maybe_queue_deleted_url( $post_id, $post = null ) {
 		if ( ! get_option( 'permalink_structure' ) || ! Rejima_SEO::toolkit_owns_output() ) { return; }
 		$post = $post instanceof WP_Post ? $post : get_post( $post_id );
@@ -312,7 +342,8 @@ final class Rejima_SEO_Redirect_Manager {
 		if ( is_user_logged_in() && ! current_user_can( 'manage_options' ) && ! current_user_can( $post_type->cap->delete_others_posts ?? 'do_not_allow' ) && ! get_post_meta( $post->ID, self::RELEASED_META, true ) ) { return; }
 		$source = self::normalize_path( self::public_permalink( $post ) );
 		if ( ! $source || '/' === $source ) { return; }
-		self::remove_pending_redirect( 'post_id', $post->ID );
+		// A restored post may have been published and deleted again under a different slug.
+		self::remove_pending_redirect( 'source_path', $source );
 		$live = self::live_page( home_url( $source ) );
 		if ( ( $live && $live !== $post->ID ) || self::find_redirect_for_path( $source ) ) { return; }
 		$items = self::pending_redirects();
@@ -367,7 +398,7 @@ final class Rejima_SEO_Redirect_Manager {
 		<h2><?php esc_html_e( 'Deleted pages without a redirect', 'rejima-seo' ); ?></h2>
 		<p><?php esc_html_e( 'Old links and search results still lead to these addresses. Send each one to the closest page, or return 410 Gone if nothing replaces it. Suggestions stay here until you handle them.', 'rejima-seo' ); ?></p>
 		<table class="widefat striped"><thead><tr><th><?php esc_html_e( 'Deleted page', 'rejima-seo' ); ?></th><th><?php esc_html_e( 'Redirect to', 'rejima-seo' ); ?></th></tr></thead><tbody>
-		<?php foreach ( $shown as $item ) : $field_id = 'rejima-seo-pending-target-' . $item['post_id']; ?>
+		<?php foreach ( $shown as $item ) : $key = hash( 'sha256', $item['source_path'] ); $field_id = 'rejima-seo-pending-target-' . $key; ?>
 			<tr>
 				<td><strong><?php echo esc_html( $item['title'] ); ?></strong><br><code dir="ltr"><?php echo esc_html( self::readable_path( $item['source_path'] ) ); ?></code></td>
 				<td><div style="display:flex;flex-wrap:wrap;gap:8px"><form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>"><?php $hidden_fields( $item['source_path'], 301 ); ?>
@@ -378,7 +409,7 @@ final class Rejima_SEO_Redirect_Manager {
 				<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>"><?php $hidden_fields( $item['source_path'], 410 ); ?>
 					<button class="button" type="submit"><?php esc_html_e( 'Return 410 Gone', 'rejima-seo' ); ?></button>
 				</form>
-				<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>"><input type="hidden" name="action" value="<?php echo esc_attr( self::DISMISS_PENDING_ACTION ); ?>"><input type="hidden" name="post_id" value="<?php echo esc_attr( (string) $item['post_id'] ); ?>"><?php wp_nonce_field( self::DISMISS_PENDING_ACTION . '_' . $item['post_id'] ); ?>
+				<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>"><input type="hidden" name="action" value="<?php echo esc_attr( self::DISMISS_PENDING_ACTION ); ?>"><input type="hidden" name="pending_key" value="<?php echo esc_attr( $key ); ?>"><?php wp_nonce_field( self::DISMISS_PENDING_ACTION . '_' . $key ); ?>
 					<button class="button button-link" type="submit"><?php esc_html_e( 'Dismiss', 'rejima-seo' ); ?></button>
 				</form></div></td>
 			</tr>
@@ -390,17 +421,24 @@ final class Rejima_SEO_Redirect_Manager {
 				esc_html( number_format_i18n( count( $shown ) ) ),
 				esc_html( number_format_i18n( count( $items ) ) )
 			); ?>
-			<?php if ( count( $items ) > 1 ) : ?><input type="hidden" name="action" value="<?php echo esc_attr( self::DISMISS_PENDING_ACTION ); ?>"><input type="hidden" name="post_id" value="0"><?php wp_nonce_field( self::DISMISS_PENDING_ACTION . '_0' ); ?><button class="button button-link" type="submit"><?php esc_html_e( 'Dismiss all suggestions', 'rejima-seo' ); ?></button><?php endif; ?></p></form>
+			<?php if ( count( $items ) > 1 ) : ?><input type="hidden" name="action" value="<?php echo esc_attr( self::DISMISS_PENDING_ACTION ); ?>"><input type="hidden" name="pending_key" value="all"><?php wp_nonce_field( self::DISMISS_PENDING_ACTION . '_all' ); ?><button class="button button-link" type="submit"><?php esc_html_e( 'Dismiss all suggestions', 'rejima-seo' ); ?></button><?php endif; ?></p></form>
 		<?php
 	}
 
 	public static function dismiss_pending_redirect() {
-		$post_id = isset( $_POST['post_id'] ) && is_scalar( $_POST['post_id'] ) ? absint( wp_unslash( $_POST['post_id'] ) ) : 0;
 		self::require_admin_post();
-		check_admin_referer( self::DISMISS_PENDING_ACTION . '_' . $post_id );
-		// The "Dismiss all" form sends 0.
-		if ( $post_id ) { self::remove_pending_redirect( 'post_id', $post_id ); }
-		else { self::save_pending_redirects( array() ); }
+		$key = isset( $_POST['pending_key'] ) && is_string( $_POST['pending_key'] ) ? sanitize_key( wp_unslash( $_POST['pending_key'] ) ) : '';
+		check_admin_referer( self::DISMISS_PENDING_ACTION . '_' . $key );
+		if ( 'all' === $key ) {
+			self::save_pending_redirects( array() );
+		} else {
+			foreach ( self::pending_redirects() as $item ) {
+				if ( hash( 'sha256', $item['source_path'] ) === $key ) {
+					self::remove_pending_redirect( 'source_path', $item['source_path'] );
+					break;
+				}
+			}
+		}
 		self::redirect_to_page( 'pending_dismissed' );
 	}
 
@@ -663,17 +701,21 @@ final class Rejima_SEO_Redirect_Manager {
 
 	public static function add_redirect() {
 		self::require_admin_post();
-		check_admin_referer( self::ADD_ACTION );
+		$replace_id = isset( $_POST['replace_disabled'] ) && is_scalar( $_POST['replace_disabled'] ) ? absint( wp_unslash( $_POST['replace_disabled'] ) ) : 0;
+		check_admin_referer( $replace_id ? self::ADD_ACTION . '_' . $replace_id : self::ADD_ACTION );
 		$source_value = isset( $_POST['source_path'] ) && is_string( $_POST['source_path'] ) ? self::sanitize_rule( filter_var( wp_unslash( $_POST['source_path'] ), FILTER_VALIDATE_REGEXP, self::RULE_FILTER ) ) : '';
 		$target_value = isset( $_POST['target_path'] ) && is_string( $_POST['target_path'] ) ? self::sanitize_rule( filter_var( wp_unslash( $_POST['target_path'] ), FILTER_VALIDATE_REGEXP, self::RULE_FILTER ) ) : '';
 		$status_value = isset( $_POST['status_code'] ) && is_scalar( $_POST['status_code'] ) ? absint( wp_unslash( $_POST['status_code'] ) ) : 0;
 		$preserve_query = isset( $_POST['preserve_query'] ) && is_scalar( $_POST['preserve_query'] ) && '1' === sanitize_key( wp_unslash( $_POST['preserve_query'] ) );
 		$is_regex = isset( $_POST['is_regex'] ) && is_scalar( $_POST['is_regex'] ) && '1' === sanitize_key( wp_unslash( $_POST['is_regex'] ) );
-		$result = self::store_redirect( $source_value, $target_value, $status_value, false, true, $preserve_query, $is_regex );
+		if ( $replace_id && ( $is_regex || 301 !== $status_value || ! in_array( self::normalize_path( $source_value ), wp_list_pluck( self::pending_slug_redirects(), 'source_path' ), true ) ) ) {
+			self::redirect_to_page( 'invalid' );
+		}
+		$result = self::store_redirect( $source_value, $target_value, $status_value, false, true, $preserve_query, $is_regex, $replace_id );
 		self::redirect_to_page( 'added' === $result ? 'added' : ( 'loop' === $result ? 'loop' : ( 'limit' === $result ? 'limit' : ( 'duplicate' === $result ? 'duplicate' : 'invalid' ) ) ) );
 	}
 
-	private static function store_redirect( $source_value, $target_value, $status, $auto_created, $enabled = true, $preserve_query = false, $is_regex = false ) {
+	private static function store_redirect( $source_value, $target_value, $status, $auto_created, $enabled = true, $preserve_query = false, $is_regex = false, $replace_id = 0 ) {
 		$source = $is_regex ? self::normalize_regex( $source_value ) : self::normalize_path( $source_value );
 		$target = self::normalize_path( $target_value );
 		if ( ! $source || ! in_array( (int) $status, array( 301, 302, 307, 308, 410, 451 ), true ) ) { return 'invalid'; }
@@ -687,13 +729,19 @@ final class Rejima_SEO_Redirect_Manager {
 		global $wpdb;
 		if ( $is_regex && $enabled && count( self::regex_rules() ) >= self::MAX_ENABLED_REGEX_RULES ) { return 'limit'; }
 		$now = current_time( 'mysql', true );
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery -- The unique source hash enforces duplicate protection in the plugin table.
-		$insert = $wpdb->insert(
-			self::table_name(),
-			array( 'source_hash' => $is_regex ? hash( 'sha256', 'regex:' . $source ) : hash( 'sha256', $source ), 'source_path' => $source, 'target_path' => $target, 'status_code' => $status, 'enabled' => $enabled ? 1 : 0, 'auto_created' => $auto_created ? 1 : 0, 'preserve_query' => $preserve_query ? 1 : 0, 'is_regex' => $is_regex ? 1 : 0, 'created_at' => $now, 'updated_at' => $now ),
-			array( '%s', '%s', '%s', '%d', '%d', '%d', '%d', '%d', '%s', '%s' )
-		);
-		if ( false === $insert ) { return 'duplicate'; }
+		$hash = $is_regex ? hash( 'sha256', 'regex:' . $source ) : hash( 'sha256', $source );
+		$data = array( 'source_hash' => $hash, 'source_path' => $source, 'target_path' => $target, 'status_code' => $status, 'enabled' => $enabled ? 1 : 0, 'auto_created' => $auto_created ? 1 : 0, 'preserve_query' => $preserve_query ? 1 : 0, 'is_regex' => $is_regex ? 1 : 0, 'created_at' => $now, 'updated_at' => $now );
+		$formats = array( '%s', '%s', '%s', '%d', '%d', '%d', '%d', '%d', '%s', '%s' );
+		if ( $replace_id ) {
+			// A stale prompt must never replace a newly enabled or recreated rule.
+			$where = array( 'id' => $replace_id, 'source_hash' => $hash, 'is_regex' => 0, 'enabled' => 0 );
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery -- Replace the disabled rule atomically after validation.
+			$saved = $wpdb->update( self::table_name(), $data + array( 'hits' => 0, 'last_hit' => null ), $where, array_merge( $formats, array( '%d', '%s' ) ), array( '%d', '%s', '%d', '%d' ) );
+		} else {
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery -- The unique source hash enforces duplicate protection in the plugin table.
+			$saved = $wpdb->insert( self::table_name(), $data, $formats );
+		}
+		if ( ! $saved ) { return 'duplicate'; }
 		wp_cache_delete( 'last_changed', self::RULE_CACHE );
 		if ( $enabled ) { self::remove_pending_redirect( 'source_path', $source, $is_regex ); }
 		if ( ! $is_regex ) { self::remove_pending_slug_redirect( $source ); }
@@ -1115,14 +1163,26 @@ final class Rejima_SEO_Redirect_Manager {
 	/** %D9 and %d9 are the same code. Write the codes of the expression and of the address alike, and turn both into letters if the expression contains typed letters. */
 	private static function match_regex( $pattern, $path ) {
 		if ( false !== strpos( $path, '%' ) ) {
-			// Only a class such as %[0-9A-F] or [A-Z0-9%] needs capitals.
-			preg_match_all( '/%(?:[0-9a-f]|\[[^\]]*\])+|\[[^\]]*%[^\]]*\]/i', $pattern, $codes );
-			$codes = implode( ' ', $codes[0] );
-			$case = preg_match( '/[A-F]-[A-Z]/', $codes ) ? 'strtoupper' : 'strtolower';
-			$typed = preg_match( '/[\x80-\xff]/', $pattern );
-			foreach ( array( &$pattern, &$path ) as &$text ) {
-				$text = preg_replace_callback( '/%[0-9a-f]{1,2}/i', static function( $match ) use ( $case ) { return $case( $match[0] ); }, $text );
-				if ( $typed ) { $text = preg_replace_callback( '/(?:%[89a-f][0-9a-f])+/i', static function( $match ) { return rawurldecode( $match[0] ); }, $text ); }
+			// Use a single spelling even inside negative lookaheads. A second attempt in
+			// the opposite case could turn an exclusion into a redirect.
+			$path = self::uppercase_codes( $path );
+			$pattern = preg_replace_callback(
+				'/\\\\.|\[(?:\\\\.|[^\]\\\\])*\]|%[0-9a-fA-F]{1,2}/',
+				static function( $match ) {
+					$token = $match[0];
+					if ( '%' === $token[0] ) { return strtoupper( $token ); }
+					// Fold character classes only inside %HH. Keep ordinary slug text case-sensitive.
+					if ( '[' === $token[0] && preg_match( '/[a-f]/', $token ) ) {
+						return '(?(?=(?<=%|%[0-9A-F])[0-9A-F])(?i:' . $token . ')|' . $token . ')';
+					}
+					return $token;
+				},
+				$pattern
+			);
+			if ( preg_match( '/[\x80-\xff]/', $pattern ) ) {
+				$decode = static function( $match ) { return rawurldecode( $match[0] ); };
+				$pattern = preg_replace_callback( '/(?:%[89A-F][0-9A-F])+/', $decode, $pattern );
+				$path = preg_replace_callback( '/(?:%[89A-F][0-9A-F])+/', $decode, $path );
 			}
 		}
 		return 1 === @preg_match( self::compiled_regex( $pattern ), $path, $matches ) ? $matches : array();
@@ -1256,31 +1316,50 @@ final class Rejima_SEO_Redirect_Manager {
 		// A page and a post can share one address. The one that stays must not be hidden.
 		if ( self::live_page( home_url( $source ) ) ) { return; }
 		$existing_source = self::exact_rule( $source );
-		// A rule that is switched off helps nobody and would block the new one.
-		if ( $existing_source && ! $existing_source['enabled'] ) { self::delete_rule( (int) $existing_source['id'] ); $existing_source = null; }
+		if ( ! empty( $existing_source['enabled'] ) ) { return; }
 		if ( get_option( 'rejima_seo_slug_redirect_prompt', 0 ) ) {
-			if ( ! $existing_source ) { self::queue_pending_slug_redirect( $post_id, $source, $target, get_the_title( $post_after ) ); }
+			self::queue_pending_slug_redirect( $post_id, $source, $target, get_the_title( $post_after ) );
 			return;
 		}
 
-		self::store_redirect( $source_path, $target_path, 301, true, true, true );
+		self::store_redirect( $source_path, $target_path, 301, true, true, true, false, (int) ( $existing_source['id'] ?? 0 ) );
 	}
 
 	/** A page that becomes public must not stay hidden behind an older rule, for example after it is restored. */
 	public static function release_published_address( $post_id, $post, $update, $post_before ) {
 		if ( ! $post instanceof WP_Post || ( $post_before instanceof WP_Post && 'publish' === $post_before->post_status ) ) { return; }
 		// A new product has a temporary address until WooCommerce sets its category. release_moved_address() follows then.
-		if ( 'product' === $post->post_type && ! get_the_terms( $post, 'product_cat' ) && false !== strpos( (string) $GLOBALS['wp_rewrite']->get_extra_permastruct( 'product' ), '%product_cat%' ) ) { return; }
+		if ( 'product' === $post->post_type && 'publish' === $post->post_status && ! get_the_terms( $post, 'product_cat' ) && false !== strpos( (string) $GLOBALS['wp_rewrite']->get_extra_permastruct( 'product' ), '%product_cat%' ) ) {
+			self::$term_addresses['product_cat'][ $post_id ] = false;
+			return;
+		}
 		self::release_address( $post );
 	}
 
-	/** A category can be part of the address, and WooCommerce sets it after it has saved the product. */
-	public static function release_moved_address( $object_id, $terms, $tt_ids, $taxonomy, $append, $old_tt_ids ) {
+	/** Capture the actual permalink before WordPress adds or removes any terms. */
+	public static function remember_term_address( $object_id, $term_ids, $taxonomy ) {
+		if ( isset( self::$deleting[ $object_id ] ) || isset( self::$term_addresses[ $taxonomy ][ $object_id ] ) ) { return; }
 		$post = get_post( $object_id );
-		if ( ! $post ) { return; }
+		if ( ! $post || 'publish' !== $post->post_status ) { return; }
 		$structure = 'post' === $post->post_type ? get_option( 'permalink_structure' ) : $GLOBALS['wp_rewrite']->get_extra_permastruct( $post->post_type );
-		if ( false === strpos( (string) $structure, '%' . $taxonomy . '%' ) || ( ! array_diff( $tt_ids, $old_tt_ids ) && ! array_diff( $old_tt_ids, $tt_ids ) ) ) { return; }
-		self::release_address( $post );
+		if ( false !== strpos( (string) $structure, '%' . $taxonomy . '%' ) ) {
+			self::$term_addresses[ $taxonomy ][ $object_id ] = self::normalize_path( get_permalink( $post ) );
+		}
+	}
+
+	public static function finish_setting_terms( $object_id, $terms, $tt_ids, $taxonomy ) {
+		self::release_moved_address( $object_id, $tt_ids, $taxonomy );
+	}
+
+	/** WordPress clears the term cache after additions and after standalone removals. */
+	public static function release_moved_address( $object_id, $tt_ids, $taxonomy ) {
+		if ( ! isset( self::$term_addresses[ $taxonomy ][ $object_id ] ) ) { return; }
+		$before = self::$term_addresses[ $taxonomy ][ $object_id ];
+		unset( self::$term_addresses[ $taxonomy ][ $object_id ] );
+		$post = get_post( $object_id );
+		if ( $post && ! isset( self::$deleting[ $object_id ] ) && $before !== self::normalize_path( get_permalink( $post ) ) ) {
+			self::release_address( $post );
+		}
 	}
 
 	/** Delete the exact rule for the address of a public page. A rule that is only switched off would still block a later redirect. Child pages move with their parent. */

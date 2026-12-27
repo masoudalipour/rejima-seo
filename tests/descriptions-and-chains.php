@@ -20,10 +20,11 @@ $check( 0 === strpos( $summary, 'چای سبز' ) && preg_match( '/^.{1,159}…$
 $prefix = '/r52-' . wp_generate_password( 9, false, false );
 $posts = array();
 $suggestions = get_option( Rejima_SEO_Redirect_Manager::PENDING_OPTION, null );
-$old = array( $_GET, $_SERVER, $GLOBALS['wp_query'], $GLOBALS['post'] ?? null );
+$old = array( $_GET, $_POST, $_REQUEST, $_SERVER, $GLOBALS['wp_query'], $GLOBALS['post'] ?? null );
 $user_id = get_current_user_id();
 $member = 0;
 $term = 0;
+$extra_term = 0;
 $plugins = static function () { return array( 'wordpress-seo/wp-seo.php' ); };
 $on = static function () { return 1; };
 $intercept = static function ( $url, $status ) { throw new UnexpectedValueException( $url, $status ); };
@@ -167,6 +168,33 @@ try {
 	wp_delete_post( $long, true );
 	$check( $address === $listed( $long ), 'Suggest the full address when the trash is emptied: ' . $listed( $long ) );
 
+	// Handle two deleted URLs belonging to one post independently, through the actual forms.
+	$submit = static function ( $method, $action, $fields ) {
+		$_SERVER['REQUEST_METHOD'] = 'POST';
+		$_POST = $fields;
+		$_REQUEST = $_POST + array( '_wpnonce' => wp_create_nonce( $action ) );
+		try { Rejima_SEO_Redirect_Manager::$method(); }
+		catch ( UnexpectedValueException $result ) { return $result->getMessage(); }
+		throw new RuntimeException( 'No redirect after ' . $method );
+	};
+	wp_set_current_user( get_users( array( 'role' => 'administrator', 'number' => 1, 'fields' => 'ID' ) )[0] );
+	$twice = $page( 'once' );
+	$once = $rule( 'normalize_path', get_permalink( $twice ) );
+	wp_trash_post( $twice );
+	wp_untrash_post( $twice );
+	wp_update_post( array( 'ID' => $twice, 'post_name' => $slug . '-twice', 'post_status' => 'publish' ) );
+	$again_path = $rule( 'normalize_path', get_permalink( $twice ) );
+	wp_trash_post( $twice );
+	$check( $again_path . ',' . $once === $listed( $twice ), 'Keep both deleted addresses' );
+	$key = hash( 'sha256', $again_path );
+	ob_start();
+	Rejima_SEO_Redirect_Manager::render_pending_redirect_notices();
+	$html = ob_get_clean();
+	$check( false !== strpos( $html, 'name="pending_key" value="' . $key . '"' ), 'Address-specific dismiss button' );
+	$submit( 'dismiss_pending_redirect', Rejima_SEO_Redirect_Manager::DISMISS_PENDING_ACTION . '_' . $key, array( 'pending_key' => $key ) );
+	$check( $once === $listed( $twice ), 'Dismiss only the selected address' );
+	wp_set_current_user( $user_id );
+
 	// A parent and its child, deleted together.
 	$parent = $page( 'parent' );
 	$child = $page( 'child', array( 'post_parent' => $parent ) );
@@ -272,6 +300,32 @@ try {
 	$check( (bool) $asked(), 'Ask about a changed address' );
 	$page( 'about' );
 	$check( ! $asked(), 'Withdraw the question' );
+	// An unconfirmed rename must keep the original disabled rule, even after an invalid submission.
+	foreach ( array( 'dismiss', 'approve' ) as $choice ) {
+		$waiting = $page( 'wait-' . $choice );
+		$from = $rule( 'normalize_path', get_permalink( $waiting ) );
+		$check( 'added' === $rule( 'store_redirect', $from, '/original', 302, false, false ), 'Save disabled redirect' );
+		$disabled = $rule( 'exact_rule', $from );
+		wp_update_post( array( 'ID' => $waiting, 'post_name' => $slug . '-changed-' . $choice ) );
+		$check( $disabled === $rule( 'exact_rule', $from ), 'Keep disabled rule while waiting' );
+		ob_start();
+		Rejima_SEO_Redirect_Manager::render_pending_slug_redirect_notices();
+		$html = ob_get_clean();
+		$check( false !== strpos( $html, 'name="replace_disabled" value="' . $disabled['id'] . '"' ), 'Offer explicit replacement' );
+		if ( 'dismiss' === $choice ) {
+			$submit( 'dismiss_pending_slug_redirect', Rejima_SEO_Redirect_Manager::DISMISS_SLUG_PENDING_ACTION . '_' . substr( hash( 'sha256', $from ), 0, 12 ), array( 'source_path' => $from ) );
+			$check( $disabled === $rule( 'exact_rule', $from ), 'Dismissal keeps the disabled rule' );
+			continue;
+		}
+		$action = Rejima_SEO_Redirect_Manager::ADD_ACTION . '_' . $disabled['id'];
+		$form = array( 'source_path' => $from, 'status_code' => '301', 'replace_disabled' => $disabled['id'], 'preserve_query' => '1' );
+		$submit( 'add_redirect', $action, $form + array( 'target_path' => $from ) );
+		$check( $disabled === $rule( 'exact_rule', $from ), 'Invalid target leaves disabled rule intact' );
+		$submit( 'add_redirect', $action, $form + array( 'target_path' => '/approved/' ) );
+		$approved = $rule( 'exact_rule', $from );
+		$check( $approved['enabled'] && 301 === (int) $approved['status_code'] && '/approved/' === $approved['target_path'], 'Approve the replacement' );
+		$check( ! wp_list_filter( $rule( 'pending_slug_redirects' ), array( 'source_path' => $from ) ), 'Clear the approved prompt' );
+	}
 	remove_filter( 'pre_option_rejima_seo_slug_redirect_prompt', $on );
 
 	// WooCommerce sets the category, here part of the address, after it saves the product.
@@ -294,10 +348,24 @@ try {
 	$kept = (bool) $rule( 'exact_rule', $temporary );
 	// Moved to another category and back, with a rule added in between.
 	wp_set_object_terms( $bread->get_id(), array(), 'product_cat' );
+	$fallback = $rule( 'normalize_path', get_permalink( $bread->get_id() ) );
 	$rule( 'store_redirect', $address, '/', 301, false );
 	$other_live = $rule( 'live_page', home_url( $address ) );
 	wp_set_object_terms( $bread->get_id(), array( $term ), 'product_cat' );
 	$back = ! $rule( 'exact_rule', $address );
+	// A parent category added to a product in its child category cannot change the URL.
+	$extra_term = wp_insert_term( $slug . '-child', 'product_cat', array( 'parent' => $term ) )['term_id'];
+	wp_set_object_terms( $bread->get_id(), array( $extra_term ), 'product_cat' );
+	$manual = $rule( 'normalize_path', get_permalink( $bread->get_id() ) );
+	$check( 'added' === $rule( 'store_redirect', $manual, '/sale/', 302, false ), 'Manual redirect on live product' );
+	wp_set_object_terms( $bread->get_id(), array( $term ), 'product_cat', true );
+	$check( $manual === $rule( 'normalize_path', get_permalink( $bread->get_id() ) ) && $rule( 'exact_rule', $manual ), 'Adding a secondary category preserves the redirect' );
+	wp_remove_object_terms( $bread->get_id(), $term, 'product_cat' );
+	$check( (bool) $rule( 'exact_rule', $manual ), 'Removing the secondary category preserves the redirect' );
+	// Hard deletion briefly gives the still-published row its fallback category.
+	$check( 'added' === $rule( 'store_redirect', $fallback, '/sale/', 302, false ), 'Save a rule for the former fallback address' );
+	wp_delete_post( $bread->get_id(), true );
+	$check( (bool) $rule( 'exact_rule', $fallback ), 'Deleting the product keeps the fallback address rule' );
 	remove_filter( 'pre_option_rewrite_rules', $with_category );
 	$GLOBALS['wp_rewrite']->extra_permastructs['product']['struct'] = $struct;
 	$check( $address === $found && $opened, 'Open a new product with its category in the address' );
@@ -322,12 +390,14 @@ try {
 	$structure = $GLOBALS['wp_rewrite']->permalink_structure;
 	$GLOBALS['wp_rewrite']->permalink_structure = '';
 	add_filter( 'pre_option_permalink_structure', $plain );
-	$_SERVER['REQUEST_URI'] = '/?post_type=product&paged=2';
+	$_SERVER['REQUEST_URI'] = '/?post_type=product&orderby=price&utm_source=test&paged=2';
 	$plain_canonical = $seo( 'current_url' );
-	$_SERVER['REQUEST_URI'] = '/?post_type=product';
+	$_SERVER['REQUEST_URI'] = '/?post_type=product&utm_source=summer&orderby=price&gclid=test';
 	$GLOBALS['wp']->request = '';
 	$GLOBALS['wp_query'] = new WP_Query( array( 'post_type' => 'product' ) );
 	$plain_first = $seo( 'current_url' );
+	$_SERVER['REQUEST_URI'] = '/?product_cat=tea&orderby=price&utm_medium=email';
+	$check( home_url( '/?product_cat=tea' ) === $seo( 'current_url' ), 'Retain the taxonomy query variable' );
 	remove_filter( 'pre_option_permalink_structure', $plain );
 	$GLOBALS['wp_rewrite']->permalink_structure = '/index.php/%postname%/';
 	$_SERVER['REQUEST_URI'] = '/index.php/shop/page/2/?orderby=price';
@@ -339,7 +409,7 @@ try {
 	$check( home_url( user_trailingslashit( 'shop/page/2' ) ) === $canonical, 'Canonical of page 2: ' . $canonical );
 	$check( home_url( '/?post_type=product' ) === $plain_first, 'Canonical of page 1 with plain permalinks: ' . $plain_first );
 	$check( home_url( '/index.php/shop/page/2/' ) === $index_second, 'Canonical of page 2 with index.php permalinks: ' . $index_second );
-	$check( false !== strpos( $plain_canonical, 'paged=2' ), 'Canonical of page 2 with plain permalinks: ' . $plain_canonical );
+	$check( home_url( '/?paged=2&post_type=product' ) === $plain_canonical, 'Canonical of page 2 with plain permalinks: ' . $plain_canonical );
 	$protected = wp_insert_post( array( 'post_type' => 'page', 'post_status' => 'publish', 'post_password' => 'protected', 'post_title' => 'Private', 'post_content' => 'Secret text' ) );
 	$posts[] = $protected;
 	$GLOBALS['wp_query'] = new WP_Query( array( 'page_id' => $protected ) );
@@ -351,10 +421,11 @@ try {
 	$wpdb->query( $wpdb->prepare( 'DELETE FROM %i WHERE source_path LIKE %s', $wpdb->prefix . 'rejima_seo_redirects', '%' . $wpdb->esc_like( substr( $prefix, 1 ) ) . '%' ) );
 	wp_cache_delete( 'last_changed', Rejima_SEO_Redirect_Manager::RULE_CACHE );
 	foreach ( $posts as $post_id ) { wp_delete_post( $post_id, true ); }
+	if ( $extra_term ) { wp_delete_term( $extra_term, 'product_cat' ); }
 	if ( $term ) { wp_delete_term( $term, 'product_cat' ); }
 	require_once ABSPATH . 'wp-admin/includes/user.php';
 	if ( $member ) { wp_delete_user( $member ); }
 	if ( null === $suggestions ) { delete_option( Rejima_SEO_Redirect_Manager::PENDING_OPTION ); }
 	else { update_option( Rejima_SEO_Redirect_Manager::PENDING_OPTION, $suggestions, false ); }
-	list( $_GET, $_SERVER, $GLOBALS['wp_query'], $GLOBALS['post'] ) = $old;
+	list( $_GET, $_POST, $_REQUEST, $_SERVER, $GLOBALS['wp_query'], $GLOBALS['post'] ) = $old;
 }
